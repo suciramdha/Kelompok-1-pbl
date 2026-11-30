@@ -34,6 +34,7 @@ Jangan menduplikasi daftar itu di sini.
 | [`detail-menu.md`](detail-menu.md) | Detail Menu (`/menu/:id`) |
 | [`kustomisasi-menu.md`](kustomisasi-menu.md) | Kustomisasi Menu (`/menu/:id/customize`) |
 | [`keranjang.md`](keranjang.md) | Keranjang & Checkout (`/cart`) |
+| [`pesanan.md`](pesanan.md) | Pesanan (`/orders`) |
 | [`profil.md`](profil.md) | Profil (`/profile`) |
 | [`edit-profil.md`](edit-profil.md) | Edit Profil (`/profile/edit`) |
 
@@ -51,7 +52,7 @@ kosong.
 | Kustomisasi Menu | `/menu/:id/customize` | `done` | [`kustomisasi-menu.md`](kustomisasi-menu.md) |
 | Keranjang & Checkout | `/cart` | `done` | [`keranjang.md`](keranjang.md) |
 | Status Pesanan | `/orders/:id/tracking` | `todo` | `pelacakan-pesanan.md` (belum dibuat) |
-| Pesanan | `/orders` | `todo` | `pesanan.md` (belum dibuat) |
+| Pesanan | `/orders` | `done` | [`pesanan.md`](pesanan.md) |
 | Profil | `/profile` | `done` | [`profil.md`](profil.md) |
 | Edit Profil | `/profile/edit` | `in-progress` | [`edit-profil.md`](edit-profil.md) |
 
@@ -105,7 +106,7 @@ bukan dari ingatan atau asumsi.
 3. Kustomisasi Menu.
 4. Keranjang & Checkout.
 5. Status Pesanan.
-6. Pesanan.
+6. Pesanan — selesai.
 7. Profil.
 
 Urutan 3–5 mengikuti alur pemesanan. Pesanan dan Profil boleh ditukar jika
@@ -159,3 +160,4 @@ tempat.
 | 2026-11-24 | Keranjang dimulai kosong: seed item dihapus; Home sticky bar mengikuti state kosong |
 | 2026-11-30 | Keranjang: item menampilkan pilihan per baris (pedas/topping/suhu/kuah), foto di kanan, `Edit` membuka Detail/Kustomisasi terisi dan memperbarui item yang sama |
 | 2026-11-30 | Keranjang: opsi pengambilan Delivery/Pick Up; default belum dipilih, ongkir hanya muncul saat Delivery |
+| 2026-11-30 | Pesanan diimplementasikan: sections aktif/riwayat, kartu item 3+N, pencarian, batalkan, pesan lagi, badge nav dinamis |

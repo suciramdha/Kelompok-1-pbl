@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/theme_context.dart';
 
-enum AppButtonVariant { primary, secondary, neutral, onBrand, ghost, danger }
+enum AppButtonVariant {
+  primary,
+  secondary,
+  neutral,
+  onBrand,
+  ghost,
+  danger,
+  dangerTonal,
+}
 
 enum AppButtonIconPosition { leading, trailing }
 
@@ -51,6 +59,11 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.onBrand => (scheme.onPrimary, scheme.primary, null),
       AppButtonVariant.ghost => (Colors.transparent, scheme.primary, null),
       AppButtonVariant.danger => (scheme.error, scheme.onError, null),
+      AppButtonVariant.dangerTonal => (
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+        null,
+      ),
     };
 
     final disabledBackground = scheme.onSurface.withValues(alpha: 0.12);

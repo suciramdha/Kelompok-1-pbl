@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/layout/app_bottom_nav.dart';
@@ -7,6 +8,8 @@ import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/menu/presentation/mock/customize_mock.dart';
 import '../../features/menu/presentation/pages/menu_customize_page.dart';
 import '../../features/menu/presentation/pages/menu_detail_page.dart';
+import '../../features/orders/presentation/pages/orders_page.dart';
+import '../../features/orders/presentation/providers/orders_provider.dart';
 import '../../features/placeholder/presentation/placeholder_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
@@ -32,10 +35,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: AppRoutes.orders,
-              builder: (context, state) => const PlaceholderPage(
-                title: 'Pesanan',
-                icon: Icons.receipt_long_outlined,
-              ),
+              builder: (context, state) => const OrdersPage(),
             ),
           ],
         ),
@@ -83,8 +83,8 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.orderTracking,
       builder: (context, state) => const PlaceholderScreen(
-        title: 'Status Pesanan',
-        icon: Icons.delivery_dining_rounded,
+        title: 'Detail Pesanan',
+        icon: Icons.receipt_long_outlined,
       ),
     ),
     GoRoute(
@@ -94,17 +94,20 @@ final appRouter = GoRouter(
   ],
 );
 
-class _AppShell extends StatelessWidget {
+class _AppShell extends ConsumerWidget {
   const _AppShell({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeOrders = ref.watch(activeOrdersCountProvider);
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: AppBottomNav(
         currentIndex: navigationShell.currentIndex,
+        ordersBadgeCount: activeOrders,
         onTap: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,

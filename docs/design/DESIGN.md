@@ -477,6 +477,36 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Empty state:** `AppEmptyState` dengan ikon, judul, pesan, dan CTA kembali ke
   Beranda.
 
+### Pesanan
+
+- **Header:** judul `Pesanan`, subtitle ringkas, aksi bantuan; tanpa brand
+  header, alamat, ETA, atau tabs. Search full-width dengan clear action.
+- **Section:** `AppSectionHeader` untuk `Pesanan Sedang Diproses` (accent
+  `secondary-container`) dan `Riwayat Sebelumnya` (accent `outline-variant`);
+  count pill dinamis. Section kosong disembunyikan.
+- **Card:** satu card = satu checkout/keranjang, berisi 1..n item. Permukaan
+  `surface-container-lowest`, border `outline-variant`, radius `lg`, padding 16,
+  elevation card.
+- **Meta:** ID `label-md`, tanggal `body-sm`, status badge di kanan; metode
+  `Delivery`/`Pick Up` hanya untuk pesanan aktif. Saat text scale >1.5, badge
+  turun ke bawah meta dan memakai label ringkas.
+- **Item:** maksimal 3 baris per card; sisanya lewat `+N menu lainnya`.
+  Baris memakai `surface-container-low`, radius `md`, padding 12; thumbnail 56
+  di kanan + tag `Lv n`; nama `title-md`; opsi `body-sm` format
+  `Label: nilai`; qty `label-sm`; harga baris `priceDisplay` primary.
+- **Total:** `Total Pesanan` + metode bayar + catatan biaya di kiri, nominal
+  `priceDisplay` di kanan; menumpuk pada 320 dp/text scale >1.5.
+- **Aksi:** secondary di kiri, `Detail Pesanan` primary di kanan. `Batalkan`
+  hanya untuk `Dikonfirmasi`; `Hubungi Warung` untuk tahap masak/kirim;
+  `Pesan Lagi` untuk selesai; `Dibatalkan` hanya `Detail Pesanan`.
+  Tombol menumpuk pada 320 dp/text scale >1.5.
+- **Batal:** blok alasan memakai `error-container` + `on-error-container`;
+  dialog konfirmasi; nominal batal memakai `on-surface-variant`.
+- **Status:** `Dikonfirmasi`, `Sedang Dimasak`, `Dalam Pengiriman`,
+  `Pesanan Selesai`, `Dibatalkan`. Tidak ada ulasan, ETA, progress live, atau
+  peta.
+- **Lebar >600:** konten maksimal 600 dan center.
+
 ### Navigation & sticky bar
 
 - **Bottom nav:** 3 item (Beranda, Pesanan, Profil), tinggi 72, hit target 48,

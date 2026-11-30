@@ -9,7 +9,7 @@ class AppBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
-    this.ordersBadgeCount = 3,
+    this.ordersBadgeCount = 0,
   });
 
   final int currentIndex;
@@ -66,7 +66,9 @@ class AppBottomNav extends StatelessWidget {
                             ? _items[index].active
                             : _items[index].icon,
                         selected: currentIndex == index,
-                        badgeCount: index == 1 ? ordersBadgeCount : null,
+                        badgeCount: index == 1 && ordersBadgeCount > 0
+                            ? ordersBadgeCount
+                            : null,
                         textTheme: textTheme,
                         onTap: () => onTap(index),
                       ),

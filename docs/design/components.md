@@ -38,15 +38,16 @@ sengaja tidak digunakan.
 
 | Komponen desain | Sumber | Widget Flutter | Path | Varian | Status | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
-| Button / Primary | Stitch | `AppButton` | `lib/core/ui/app_button.dart` | primary, secondary, neutral, onBrand, ghost, danger | ada | content-sized + padding; hit target 48; icon leading/trailing; `labelMaxLines` untuk CTA 2 baris |
+| Button / Primary | Stitch | `AppButton` | `lib/core/ui/app_button.dart` | primary, secondary, neutral, onBrand, ghost, danger, dangerTonal | ada | content-sized + padding; hit target 48; icon leading/trailing; `labelMaxLines` untuk CTA 2 baris; `dangerTonal` = `error-container`/`on-error-container` |
 | Text field | Stitch | `AppTextField` | `lib/core/ui/app_text_field.dart` | default, error, read-only, disabled | ada | Label + trailing slot, leading icon, validator, helper, focus/error; counter tersembunyi saat `maxLength` |
 | Card/container | Stitch | `AppCard` | `lib/core/ui/app_card.dart` | elevated, outlined, filled | rencana | Radius/elevation theme |
 | Badge/chip | Stitch | `AppBadge` | `lib/core/ui/app_badge.dart` | neutral, brand, success, secondary, danger | ada | Pill; `label-small`; ikon opsional 14; tanpa putih di `secondary-container` |
 | App scaffold | Stitch | `AppScaffold` | `lib/core/layout/app_scaffold.dart` | default, with-bottom-nav | rencana | SafeArea, app bar, bottom nav |
-| Empty state | Stitch | `AppEmptyState` | `lib/shared/widgets/app_empty_state.dart` | default | ada | Icon, judul, pesan, CTA; dipakai Keranjang |
+| Empty state | Stitch | `AppEmptyState` | `lib/shared/widgets/app_empty_state.dart` | default | ada | Icon, judul, pesan, CTA; dipakai Keranjang + Pesanan |
+| Spice tag | Stitch | `AppSpiceTag` | `lib/shared/widgets/app_spice_tag.dart` | thumbnail overlay | ada | Pill `primary` + `Lv n`; dipakai `CartItemTile` + `OrderItemRow` |
 | Error state | Stitch | `AppErrorState` | `lib/shared/widgets/app_error_state.dart` | inline, full-screen | rencana | Pesan + retry |
 | Loading state | Stitch | `AppLoadingState` | `lib/shared/widgets/app_loading_state.dart` | spinner, skeleton | rencana | Tanpa delay palsu |
-| Bottom navigation | Stitch | `AppBottomNav` | `lib/core/layout/app_bottom_nav.dart` | Beranda/Pesanan/Profil | ada | 3 item; hit target 48 |
+| Bottom navigation | Stitch | `AppBottomNav` | `lib/core/layout/app_bottom_nav.dart` | Beranda/Pesanan/Profil | ada | 3 item; hit target 48; badge Pesanan dinamis dari jumlah aktif |
 | Add button | Stitch | `AppAddButton` | `lib/core/ui/app_add_button.dart` | circle 48 | ada | Default visual/hit 48; di Kustomisasi dipakai 32/32 untuk tombol + collapsed |
 | Remote image | RemoteImages | `AppNetworkImage` | `lib/core/ui/app_network_image.dart` | thumbnail, hero, avatar | ada | loading/error/fallback + semanticLabel |
 | Section header | Stitch | `AppSectionHeader` | `lib/core/ui/app_section_header.dart` | required, optional | ada | Aksen bar 8×20, judul, pill, deskripsi; badge turun di text scale >1.5 |
@@ -71,7 +72,7 @@ sengaja tidak digunakan.
 | Temperature selector | `AppTemperatureSelector` | `lib/core/ui/app_temperature_selector.dart` | ada | Radio card Dingin/Panas; tanpa default; hanya Jus Jeruk |
 | Note field | `AppNoteField` | `lib/core/ui/app_note_field.dart` | ada | Textarea 120 + counter; focus `secondary-container`; opsi `minLines`/`maxLines`/`showCounter` untuk catatan driver satu baris |
 | Order status timeline | `AppOrderStatusTimeline` | `lib/shared/widgets/app_order_status_timeline.dart` | rencana | Tracking; langkah + state |
-| Order history card | `AppOrderHistoryCard` | `lib/shared/widgets/app_order_history_card.dart` | rencana | Active/previous; state |
+| Order history card | `AppOrderHistoryCard` | `lib/shared/widgets/app_order_history_card.dart` | tidak dipakai | Diganti `OrderCard` di fitur orders; hanya satu fitur memakai |
 
 Catatan: tabel ini adalah **rencana**, bukan instruksi membuat semua file
 sekarang. Buat komponen saat screen pertama membutuhkannya.
@@ -109,6 +110,10 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill |
 | cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir kondisional (Delivery), layanan, total |
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
+| orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search, sections aktif/riwayat, empty/no results |
+| orders | `OrderCard` | `lib/features/orders/presentation/widgets/order_card.dart` | ada; satu card = satu checkout; meta + status; item 3+N; total; aksi per status; reason batal |
+| orders | `OrderItemRow` | `lib/features/orders/presentation/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; qty; harga baris |
+| orders | `OrderStatusBadge` | `lib/features/orders/presentation/widgets/order_status_badge.dart` | ada; `AppBadge`; label ringkas saat text scale >1.5 |
 | tracking | `CourierCard` | `lib/features/orders/presentation/widgets/courier_card.dart` | rencana |
 | profile | `ProfilePage` | `lib/features/profile/presentation/pages/profile_page.dart` | ada; shell branch 2; membaca `profileProvider` |
 | profile | `ProfileHeader` | `lib/features/profile/presentation/widgets/profile_header.dart` | ada; brand mark + bell 48 + avatar 32 |

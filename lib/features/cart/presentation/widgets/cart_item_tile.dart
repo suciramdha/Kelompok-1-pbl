@@ -6,6 +6,7 @@ import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
 import '../../../../core/ui/app_quantity_stepper.dart';
 import '../../../../core/utils/rupiah.dart';
+import '../../../../shared/widgets/app_spice_tag.dart';
 import '../models/cart_line_item.dart';
 
 /// Baris item keranjang: judul, pilihan, harga, edit, stepper, dan catatan.
@@ -246,6 +247,8 @@ class _Thumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.spacing;
     final spiceLevel = item.spiceLevel;
+    final showSpiceTag =
+        spiceLevel != null && MediaQuery.textScalerOf(context).scale(1) <= 1.25;
 
     return Stack(
       children: [
@@ -256,54 +259,13 @@ class _Thumbnail extends StatelessWidget {
           borderRadius: context.radius.mdRadius,
           semanticLabel: 'Foto ${item.name}',
         ),
-        if (spiceLevel != null)
+        if (showSpiceTag)
           Positioned(
             top: spacing.xs,
             left: spacing.xs,
-            child: _SpiceTag(level: spiceLevel),
+            child: AppSpiceTag(level: spiceLevel),
           ),
       ],
-    );
-  }
-}
-
-class _SpiceTag extends StatelessWidget {
-  const _SpiceTag({required this.level});
-
-  final int level;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.spacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: context.radius.fullRadius,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.local_fire_department_rounded,
-            size: 12,
-            color: scheme.onPrimary,
-          ),
-          const SizedBox(width: 2),
-          Text(
-            'Lv $level',
-            style: textTheme.labelSmall?.copyWith(
-              color: scheme.onPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
