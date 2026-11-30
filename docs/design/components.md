@@ -98,15 +98,16 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | menu | `CustomizeToppingRow` | `lib/features/menu/presentation/widgets/customize_topping_row.dart` | ada; thumbnail 80×80, harga + stepper dalam satu parent; stacked <300 dp / text scale >1.5 |
 | menu | `CustomizeBottomBar` | `lib/features/menu/presentation/widgets/customize_bottom_bar.dart` | ada; ringkasan racikan + total + CTA |
 | menu | `CustomizeToast` | `lib/features/menu/presentation/widgets/customize_toast.dart` | ada; feedback tambah racikan |
-| cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 5 section + sticky checkout + empty state |
+| cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 6 section + sticky checkout + empty state |
 | cart | `CartCardSurface` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; permukaan kartu putih + border + radius |
 | cart | `CartSectionCard` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; header ikon + judul + isi berjarak |
 | cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat, catatan, badge mitra, `Ubah` |
 | cart | `CartItemTile` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | ada; thumbnail 80 di kanan; nama + baris pilihan (`Tingkat Kepedasan`/`Topping`/`Suhu`/`Kuah`, maks. 2 baris + ellipsis) + harga di kiri; badge `Edit` pill border `primary` tinggi 32/hit = visual (jika `canEdit`) + stepper; tanpa deskripsi menu; `Edit` membuka Detail/Kustomisasi terisi lalu `updateItem`; tanpa icon hapus; `−` qty 1 memicu dialog konfirmasi; baris catatan membuka drawer |
 | cart | `CartItemNoteSheet` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | ada; bottom sheet edit catatan item, textarea borderless + `Simpan` |
-| cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; quick tag multi-select + input driver 120 |
+| cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; input driver 120 tanpa quick tag |
 | cart | `PaymentMethodCard` | `lib/features/cart/presentation/widgets/payment_method_card.dart` | ada; QRIS/COD single-select |
-| cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir, layanan, total |
+| cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill |
+| cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir kondisional (Delivery), layanan, total |
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
 | tracking | `CourierCard` | `lib/features/orders/presentation/widgets/courier_card.dart` | rencana |
 | profile | `ProfilePage` | `lib/features/profile/presentation/pages/profile_page.dart` | ada; shell branch 2; membaca `profileProvider` |

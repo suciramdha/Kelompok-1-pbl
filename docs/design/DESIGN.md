@@ -457,13 +457,20 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
   bottom sheet setinggi ±90%, judul `Tambah Catatan untuk Pembelian`, textarea
   borderless yang mengisi sheet, placeholder `tulis permintaan khusus di sini
   ya`, dan CTA `Simpan` full width. `Simpan` memperbarui catatan item yang sama.
-- **Catatan driver:** quick tag horizontal multi-select; selected `primary` +
-  `on-primary`; input satu baris maksimal 120 tanpa counter.
+- **Catatan driver:** hanya input satu baris maksimal 120 tanpa counter; tanpa
+  quick tag.
 - **Pembayaran:** dua kartu radio; QRIS default; selected `surface-container-low`
   dengan radio `primary`; status dibawa oleh semantics, bukan warna saja.
-- **Rincian:** baris subtotal, ongkir + jarak, biaya layanan; divider; `Total
-  Akhir` `title-lg` + nominal `headline-lg-mobile` primary. Tidak ada baris
-  diskon/kupon.
+- **Opsi pengambilan:** dua kartu 2 kolom, default belum dipilih; stacked pada
+  lebar <360 atau text scale >1.5. `Delivery` (ikon moped, `Diantar ke Alamat`)
+  dan `Pick Up` (ikon toko, `Ambil Sendiri di Outlet`). Selected: border
+  `primary` 2, fill `primary-fixed`, ikon lingkaran `primary`, judul `primary`.
+  Unselected: border `outline-variant`, fill `surface`, teks
+  `on-surface-variant`. Status pill di header: `Pilih Salah Satu` neutral,
+  `Delivery` primary solid, `Pick Up` `secondary-fixed`.
+- **Rincian:** baris subtotal, biaya layanan; ongkir + jarak hanya saat
+  `Delivery`; divider; `Total Akhir` `title-lg` + nominal `headline-lg-mobile`
+  primary. Tidak ada baris diskon/kupon.
 - **Sticky checkout:** bottom bar via scaffold, surface + border atas; label
   `Total Pembayaran` `title-md`, nominal `headline-lg-mobile`, CTA primary full
   width `Pesan Sekarang`; tanpa chevron dan tanpa jaminan makanan.

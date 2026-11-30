@@ -13,6 +13,7 @@ void main() {
     expect(cart.lineCount, 0);
     expect(cart.subtotal, 0);
     expect(cart.total, 0);
+    expect(cart.fulfillment, FulfillmentMode.none);
   });
 
   test('cart menambah item dan total', () {
@@ -34,7 +35,14 @@ void main() {
         );
 
     expect(container.read(cartProvider).itemCount, 1);
+    expect(container.read(cartProvider).total, 14000);
+
+    final notifier = container.read(cartProvider.notifier);
+    notifier.selectFulfillment(FulfillmentMode.delivery);
     expect(container.read(cartProvider).total, 22000);
+
+    notifier.selectFulfillment(FulfillmentMode.pickup);
+    expect(container.read(cartProvider).total, 14000);
   });
 
   test('cart menambah beberapa porsi sekaligus', () {
@@ -55,7 +63,33 @@ void main() {
         );
 
     expect(container.read(cartProvider).itemCount, 2);
-    expect(container.read(cartProvider).total, 42000);
+    expect(container.read(cartProvider).total, 34000);
+  });
+
+  test('ongkir hanya ditambahkan saat delivery dipilih', () {
+    final container = ProviderContainer.test();
+    final notifier = container.read(cartProvider.notifier);
+
+    notifier.addItem(
+      const CartLineItem(
+        id: 'fulfillment-item',
+        menuId: 'nasi-goreng-spesial',
+        name: 'Nasi Goreng',
+        imageSeed: 'nasi-goreng-spesial',
+        unitPrice: 10000,
+      ),
+    );
+
+    expect(container.read(cartProvider).appliedDeliveryFee, 0);
+    expect(container.read(cartProvider).total, 12000);
+
+    notifier.selectFulfillment(FulfillmentMode.delivery);
+    expect(container.read(cartProvider).appliedDeliveryFee, 8000);
+    expect(container.read(cartProvider).total, 20000);
+
+    notifier.selectFulfillment(FulfillmentMode.pickup);
+    expect(container.read(cartProvider).appliedDeliveryFee, 0);
+    expect(container.read(cartProvider).total, 12000);
   });
 
   test('item dengan pilihan berbeda tidak digabung', () {

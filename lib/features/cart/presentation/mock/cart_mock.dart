@@ -51,14 +51,6 @@ const cartPaymentOptions = <CartPaymentOption>[
 
 const cartDefaultPaymentMethodId = 'qris';
 
-const cartDriverNoteTags = <String>[
-  'Titip di pagar kost',
-  'Jangan klakson (malam)',
-  'Chat WA saat sampai',
-];
-
-const cartDefaultDriverNoteTag = 'Jangan klakson (malam)';
-
 const cartDeliveryFee = 8000;
 const cartServiceFee = 2000;
 const cartDistanceLabel = '1.8 km';

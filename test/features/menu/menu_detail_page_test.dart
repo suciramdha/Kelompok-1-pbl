@@ -228,7 +228,7 @@ void main() {
     expect(toastOpacity.opacity, 1);
 
     expect(container.read(cartProvider).itemCount, 2);
-    expect(container.read(cartProvider).total, 42000);
+    expect(container.read(cartProvider).total, 34000);
 
     await tester.pump(const Duration(milliseconds: 2500));
     await tester.pump(const Duration(milliseconds: 300));

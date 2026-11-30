@@ -45,10 +45,12 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 - Catatan item: baris catatan di kartu item dapat ditekan dan membuka drawer;
   drawer berisi judul, textarea borderless, dan placeholder
   `tulis permintaan khusus di sini ya`; `Simpan` memperbarui catatan item.
-- `Catatan untuk Driver`: quick tag multi-select dan input teks maksimal 120.
+- `Catatan untuk Driver`: input teks maksimal 120; tanpa quick tag.
 - `Metode Pembayaran`: QRIS / E-Wallet (default) dan Tunai / COD.
-- `Rincian Pembayaran`: subtotal, ongkos kirim + jarak, biaya layanan &
-  kemasan, dan total akhir.
+- `Opsi Pengambilan`: kartu `Delivery` dan `Pick Up` dua kolom; default belum
+  dipilih; status pill `Pilih Salah Satu`/`Delivery`/`Pick Up`.
+- `Rincian Pembayaran`: subtotal, biaya layanan & kemasan, dan total akhir.
+  Ongkos kirim + jarak hanya tampil saat `Delivery` dipilih.
 - Sticky checkout bar: label `Total Pembayaran` lebih besar, nominal, dan CTA
   `Pesan Sekarang`.
 - Empty state defensif saat cart kosong.
@@ -84,8 +86,9 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 | `/cart` | Edit pilihan | Detail Menu / Kustomisasi (reuse) | `primary`, `secondary`, `surface-container-low`, `outline-variant` | remote | prefilled; validation; CTA `Simpan Perubahan` | Tap `Edit` → buka halaman menu dengan pilihan item terisi → simpan memperbarui item yang sama |
 | `/cart` | Tambah menu | Tombol beige full-width | `surface-container-low`, `secondary` | icon | default; pressed | Kembali ke Beranda |
 | `/cart` | Catatan item | `CartItemNoteSheet` | `surface-container-lowest`, `primary`, `outline-variant`, `surface` | none | default; filled; empty; focused; keyboard; large text | Tap baris catatan item membuka drawer; `Simpan` memperbarui item; `Tutup`/back membatalkan |
-| `/cart` | Catatan driver | Quick tags + input | `primary`, `on-primary`, `surface-container-low`, `outline-variant` | icon | selected; unselected; focused; filled; large text | Pilih tag; input maks. 120 |
+| `/cart` | Catatan driver | Input catatan driver | `surface-container-low`, `outline-variant`, `primary` | icon | focused; filled; empty; large text | Input maks. 120 |
 | `/cart` | Pembayaran | Dua kartu radio | `surface-container-low`, `primary`, `on-primary`, `secondary-fixed`, `on-secondary-fixed` | icon | QRIS selected; COD selected; pressed; large text | Pilih satu metode |
+| `/cart` | Opsi pengambilan | Dua kartu opsi 2 kolom + status pill | `surface`, `primary`, `primary-fixed`, `on-primary`, `secondary-fixed`, `outline-variant` | icon | none; Delivery; Pick Up; pressed; large text | Pilih Delivery/Pick Up; ongkir muncul saat Delivery |
 | `/cart` | Rincian | Baris biaya + divider | `surface-container-lowest`, `on-surface-variant`, `primary`, `outline-variant` | icon | default; large text | None |
 | `/cart` | Sticky bar | Total + CTA | `surface`, `primary`, `on-primary`, `outline-variant` | icon | normal; large text column | `Pesan Sekarang` SnackBar |
 | `/cart` | Empty | `AppEmptyState` | `surface-container`, `primary`, `on-surface-variant` | icon | empty | CTA ke Beranda |
@@ -107,8 +110,9 @@ label `Total Pembayaran` diperbesar.
 | Item keranjang | `CartItemTile` (rencana) | `create` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | Thumbnail, racikan, harga, qty, catatan; baris catatan membuka drawer |
 | Dialog konfirmasi hapus | — | `create` | `lib/features/cart/presentation/pages/cart_page.dart` | `AlertDialog` qty 1: Batal/Hapus; private di halaman |
 | Drawer catatan item | — | `create` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | `showModalBottomSheet` tinggi, judul, textarea borderless, Simpan; dipicu baris catatan item |
-| Catatan driver | — | `create` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | Quick tag + input khusus driver |
+| Catatan driver | — | `create` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | Input khusus driver; tanpa quick tag |
 | Metode pembayaran | `AppOptionCard` (pola) | `create` | `lib/features/cart/presentation/widgets/payment_method_card.dart` | Butuh ikon leading dan radio trailing, bukan layout opsi kuah |
+| Opsi pengambilan | `AppOptionCard` (pola) | `create` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | Dua kartu 2 kolom dengan ikon, status pill, dan single-select Delivery/Pick Up |
 | Rincian pembayaran | `OrderSummary` (rencana) | `create` | `lib/features/cart/presentation/widgets/order_summary.dart` | Baris biaya + divider + total |
 | Sticky checkout | `AppStickyOrderBar` (pola) | `create` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | Label total besar + CTA checkout; bukan ringkasan Beranda |
 | Empty state | `AppEmptyState` (rencana) | `create` | `lib/shared/widgets/app_empty_state.dart` | State kosong yang dapat dipakai ulang |
@@ -129,7 +133,7 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | State | Trigger | Perilaku | Widget |
 | --- | --- | --- | --- |
 | Default | Buka `/cart` tanpa item | Empty state `Keranjang masih kosong`; tanpa sticky bar | `CartPage` + `AppEmptyState` |
-| Isi keranjang | Item ditambahkan dari Detail Menu/Kustomisasi | Section pesanan, catatan driver, pembayaran, dan rincian tampil; QRIS aktif; tag `Jangan klakson (malam)` aktif; input driver kosong; total dihitung dari line item + ongkir + layanan | `CartPage` + `cartProvider` |
+| Isi keranjang | Item ditambahkan dari Detail Menu/Kustomisasi | Section pesanan, catatan driver, pembayaran, opsi pengambilan, dan rincian tampil; QRIS aktif; opsi pengambilan belum dipilih; input driver kosong; total dihitung dari line item + layanan | `CartPage` + `cartProvider` |
 | Ubah qty | Tap `+`/`−` saat qty > 1 | 1–20; subtotal, item count, dan total dihitung ulang; item count di ringkasan memakai total porsi | `AppQuantityStepper` |
 | Edit pilihan | Tap `Edit` pada item `canEdit` | Halaman Detail Menu atau Kustomisasi dibuka dengan pedas/topping/suhu/kuah, quantity, dan catatan item terisi | `CartPage`, `MenuDetailPage`, `MenuCustomizePage` |
 | Simpan perubahan | Tap `Simpan Perubahan` di halaman edit | Item keranjang yang sama diganti lewat `updateItem`; SnackBar `Perubahan {nama} disimpan.`; kembali ke Keranjang | `CartNotifier.updateItem` |
@@ -141,7 +145,9 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Tutup catatan item | Tap `Tutup`, back, atau tap di luar sheet | Sheet menutup tanpa mengubah catatan item | `CartItemNoteSheet` |
 | Tambah menu | Tap `Tambah Menu Lainnya` | Kembali ke Beranda (pop bila memungkinkan) | Tombol section |
 | Pilih pembayaran | Tap kartu QRIS/COD | Single-select; status radio + semantics berubah | `PaymentMethodCard` |
-| Pilih tag driver | Tap quick tag | Multi-select; tag aktif memakai primary; dapat dilepas | `DriverNoteCard` |
+| Pilih pengambilan | Tap kartu Delivery/Pick Up | Single-select; status pill berubah; pilihan tidak bisa dikosongkan | `CartFulfillmentCard` |
+| Ongkir muncul | `Delivery` terpilih | Baris `Ongkos Kirim` + jarak tampil; total bertambah `deliveryFee` | `OrderSummary` |
+| Ongkir tersembunyi | `none`/`Pick Up` | Baris `Ongkos Kirim` tidak tampil; total tanpa ongkir | `OrderSummary` |
 | Input driver | Fokus + ketik | Maksimal 120 karakter; tanpa counter; keyboard tidak menutup field | `AppNoteField` |
 | Bantuan | Tap ikon `?` | SnackBar `Pusat bantuan belum tersedia di prototype.` | App bar |
 | Ubah alamat | Tap `Ubah` | SnackBar `Ubah alamat belum tersedia di prototype.` | `CartAddressCard` |
@@ -150,7 +156,7 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Image error | Thumbnail gagal | Fallback ikon restoran | `AppNetworkImage` |
 | Empty | Item terakhir dihapus | Empty state + CTA Beranda; tanpa sticky bar | `AppEmptyState` |
 | Large text | Text scale > 1.5 | Nama membungkus; baris pilihan maksimal dua baris lalu ellipsis; foto tetap 80; harga pindah ke bawah baris atas; baris Edit + stepper tetap satu baris; total sticky bar terbaca | Semua |
-| Lebar < 360 | Layout sempit | Kolom teks menyusut dan membungkus; harga pindah ke bawah baris atas; foto tetap di kanan; tidak overflow; tag driver tetap horizontal scroll | `CartItemTile` |
+| Lebar < 360 | Layout sempit | Kolom teks menyusut dan membungkus; harga pindah ke bawah baris atas; foto tetap di kanan; tidak overflow | `CartItemTile` |
 
 Tidak ada loading/error screen-level; data mock statis. Error hanya pada gambar
 remote.
@@ -165,15 +171,16 @@ remote.
   - `cartDeliveryFee = 8000`, `cartServiceFee = 2000`,
     `cartDistanceLabel = '1.8 km'`.
   - `cartPaymentOptions`: QRIS (tag `Bebas Biaya`) dan Tunai / COD.
-  - `cartDriverNoteTags`: 3 tag; default `Jangan klakson (malam)`.
 - `cart_provider.dart`:
+  - `FulfillmentMode`: `none`, `delivery`, `pickup`.
   - `CartState` menyimpan `items`, `deliveryFee`, `serviceFee`,
-    `distanceLabel`, dan `paymentMethodId`.
+    `distanceLabel`, `paymentMethodId`, dan `fulfillment` (default `none`).
   - Getter: `itemCount` (total porsi), `lineCount` (jumlah baris),
-    `subtotal`, `total` (subtotal + ongkir + layanan; 0 saat kosong), `isEmpty`.
+    `subtotal`, `isDelivery`, `appliedDeliveryFee` (0 kecuali Delivery),
+    `total` (subtotal + layanan + ongkir kondisional; 0 saat kosong), `isEmpty`.
   - `CartNotifier`: `addItem`, `updateItem`, `itemById`, `setQuantity`,
     `incrementItem`, `decrementItem`, `removeItem`, `selectPaymentMethod`,
-    `setItemNote`.
+    `selectFulfillment`, `setItemNote`.
   - `CartLineItem` menyimpan `menuId`, `optionLines`, `spiceLevel`,
     `temperature`, `toppingIds`, `kuahId`, `toppingQuantities`, `canEdit`, dan
     `isCustomize`.
@@ -216,8 +223,9 @@ remote.
 | Item | `{nama}`, `Tingkat Kepedasan: {nilai}`, `Topping: {nilai}`, `Suhu: {nilai}`, `Kuah: {nilai}`, `{harga}`, `{catatan}` |
 | Edit item | `Edit`, `Simpan Perubahan` |
 | Drawer catatan item | `Tambah Catatan untuk Pembelian`, placeholder `tulis permintaan khusus di sini ya`, `Tutup`, `Simpan` |
-| Catatan driver | `Catatan untuk Driver`, `Titip di pagar kost`, `Jangan klakson (malam)`, `Chat WA saat sampai`, placeholder `Tulis instruksi tambahan bagi driver...` |
+| Catatan driver | `Catatan untuk Driver`, placeholder `Tulis instruksi tambahan bagi driver...` |
 | Pembayaran | `Metode Pembayaran`, `Pilih 1 metode`, `QRIS / E-Wallet`, `Bebas Biaya`, `GoPay, OVO, ShopeePay, DANA, BCA`, `Tunai / COD saat Tiba`, `Siapkan uang pas ke driver` |
+| Opsi pengambilan | `Opsi Pengambilan`, `Pilih Salah Satu`, `Delivery`, `Diantar ke Alamat`, `Pick Up`, `Ambil Sendiri di Outlet` |
 | Rincian | `Rincian Pembayaran`, `Subtotal Pesanan ({n} Item)`, `Ongkos Kirim`, `1.8 km`, `Biaya Layanan & Kemasan`, `Total Akhir` |
 | Sticky bar | `Total Pembayaran`, `{total}`, `Pesan Sekarang` |
 | Dialog hapus | `Hapus item?`, `{nama item} akan dihapus dari keranjang.`, `Batal`, `Hapus` |
@@ -245,12 +253,12 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
       menutup textarea/tombol.
 - [ ] Payment card: `button`, `checked`, `inMutuallyExclusiveGroup`; status tidak
       hanya warna.
-- [ ] Quick tag driver: `button` + `selected`; tetap dapat diakses saat scroll
-      horizontal.
+- [ ] Opsi pengambilan: `button`, `checked`, `inMutuallyExclusiveGroup`; status
+      pill dan border tidak hanya warna.
 - [ ] Hit target minimal 48; badge `Edit` 32, stepper 32, dan tombol `Ubah`
       (seukuran pill visual) adalah pengecualian yang disetujui.
-- [ ] Text scale 1.0–2.0 tanpa clipping; opsi membungkus dan baris Edit +
-      stepper tetap terbaca.
+- [ ] Text scale 1.0–2.0 tanpa clipping; opsi maksimal dua baris + ellipsis;
+      baris Edit + stepper tetap terbaca.
 - [ ] Lebar 320–430 dp aman; 320 dan text scale 2.0 tidak overflow.
 - [ ] Landscape phone tidak overflow.
 - [ ] Kontras aman; tidak ada putih di `secondary-container`.
@@ -286,8 +294,12 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
       `Tutup`/back tidak mengubah.
 - [x] `Tambah Menu Lainnya` kembali ke Beranda.
 - [x] QRIS/COD single-select; default QRIS.
-- [x] Tag driver multi-select; input maksimal 120 karakter.
-- [x] Rincian: subtotal dari line item, ongkir Rp 8.000, layanan Rp 2.000;
+- [x] Opsi pengambilan Delivery/Pick Up single-select; default belum dipilih;
+      status pill mengikuti pilihan.
+- [x] Ongkir Rp 8.000 hanya tampil dan dihitung saat Delivery; Pick Up dan
+      belum dipilih tanpa ongkir.
+- [x] Input driver maksimal 120 karakter; tanpa quick tag.
+- [x] Rincian: subtotal dari line item, layanan Rp 2.000, ongkir kondisional;
       tanpa baris diskon.
 - [x] Sticky bar tanpa jaminan/chevron; CTA memberi SnackBar.
 - [x] Empty state + CTA Beranda tampil setelah item terakhir dihapus.
@@ -304,9 +316,9 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 | --- | --- |
 | `dart format` file yang berubah | Lulus |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Lulus (36 test existing); widget test baru tidak ditambahkan |
+| `flutter test` | Lulus (37 test); mencakup total tanpa ongkir dan ongkir saat Delivery |
 | E2E / `flutter run` | Diserahkan ke pengguna |
-| Visual Stitch | HTML screen `bf1c60e...` diperbarui: foto di kanan, baris pilihan, Edit, sampel Jus Jeruk; screenshot cache Stitch belum diregenerasi |
+| Visual Stitch | HTML screen `bf1c60e...`: foto di kanan, baris pilihan, Edit, sampel Jus Jeruk, opsi pengambilan Delivery/Pick Up; screenshot cache Stitch belum diregenerasi |
 | Drawer catatan item | Diimplementasikan di Flutter; belum diuji di perangkat |
 | Layout 320 / text scale 2.0 / landscape | Belum dijalankan |
 | Gambar remote / fallback | Diverifikasi lewat kode; e2e pengguna |
@@ -331,10 +343,9 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
    Jangan membuat route pesanan/tracking palsu di task ini.
 6. **Empty state** — tidak ada frame Stitch; copy dan CTA ditetapkan sebagai
    state minimum prototype. Empty state tampil setelah item terakhir dihapus.
-7. **Tag driver** — multi-select; semua tag boleh aktif bersamaan. Input teks
-   terpisah dan tidak menimpa tag.
-8. **Test** — sesuai instruksi pengguna, `flutter test` dan e2e tidak dijalankan.
-   Assertion total di test mengikuti keranjang yang dimulai kosong.
+7. **Catatan driver** — hanya input teks; tidak ada quick tag.
+8. **Test** — unit test provider dijalankan; e2e dan visual perangkat diserahkan
+   ke pengguna. Assertion total di test mengikuti keranjang yang dimulai kosong.
 9. **Hapus item** — icon delete/trash tidak ditampilkan. Penghapusan hanya lewat
    tombol `−` pada qty 1, yang membuka `AlertDialog` konfirmasi (Batal/Hapus).
    `CartNotifier.removeItem` dipanggil setelah konfirmasi.
@@ -356,3 +367,6 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
     pilihan dari item, lalu `updateItem` mengganti baris yang sama; quantity
     item dipertahankan saat edit Seblak karena halaman Kustomisasi tidak punya
     stepper quantity.
+15. **Opsi pengambilan** — default belum dipilih. Ongkir hanya muncul dan
+    dihitung saat `Delivery`; `Pick Up` dan state belum dipilih tanpa ongkir.
+    Pilihan tidak bisa dikosongkan setelah dipilih.

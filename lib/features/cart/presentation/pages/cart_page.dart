@@ -11,6 +11,7 @@ import '../models/cart_line_item.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/cart_address_card.dart';
 import '../widgets/cart_checkout_bar.dart';
+import '../widgets/cart_fulfillment_card.dart';
 import '../widgets/cart_item_tile.dart';
 import '../widgets/cart_section_card.dart';
 import '../widgets/driver_note_card.dart';
@@ -27,7 +28,6 @@ class CartPage extends ConsumerStatefulWidget {
 
 class _CartPageState extends ConsumerState<CartPage> {
   final TextEditingController _driverNoteController = TextEditingController();
-  final Set<String> _selectedNoteTags = {cartDefaultDriverNoteTag};
 
   @override
   void dispose() {
@@ -110,14 +110,6 @@ class _CartPageState extends ConsumerState<CartPage> {
     ref.read(cartProvider.notifier).setQuantity(id, quantity);
   }
 
-  void _toggleNoteTag(String tag) {
-    setState(() {
-      if (!_selectedNoteTags.add(tag)) {
-        _selectedNoteTags.remove(tag);
-      }
-    });
-  }
-
   void _addMoreMenu() {
     if (context.canPop()) {
       context.pop();
@@ -174,8 +166,6 @@ class _CartPageState extends ConsumerState<CartPage> {
           : _CartContent(
               cart: cart,
               driverNoteController: _driverNoteController,
-              selectedNoteTags: _selectedNoteTags,
-              onToggleNoteTag: _toggleNoteTag,
               onQuantityChanged: _setQuantity,
               onRemoveRequested: _confirmRemoveItem,
               onEditItemOptions: _openItemEditor,
@@ -185,6 +175,8 @@ class _CartPageState extends ConsumerState<CartPage> {
                   _showMessage('Ubah alamat belum tersedia di prototype.'),
               onSelectPayment: (id) =>
                   ref.read(cartProvider.notifier).selectPaymentMethod(id),
+              onSelectFulfillment: (mode) =>
+                  ref.read(cartProvider.notifier).selectFulfillment(mode),
             ),
       bottomNavigationBar: cart.isEmpty
           ? null
@@ -201,8 +193,6 @@ class _CartContent extends StatelessWidget {
   const _CartContent({
     required this.cart,
     required this.driverNoteController,
-    required this.selectedNoteTags,
-    required this.onToggleNoteTag,
     required this.onQuantityChanged,
     required this.onRemoveRequested,
     required this.onEditItemOptions,
@@ -210,12 +200,11 @@ class _CartContent extends StatelessWidget {
     required this.onAddMore,
     required this.onEditAddress,
     required this.onSelectPayment,
+    required this.onSelectFulfillment,
   });
 
   final CartState cart;
   final TextEditingController driverNoteController;
-  final Set<String> selectedNoteTags;
-  final ValueChanged<String> onToggleNoteTag;
   final void Function(String id, int quantity) onQuantityChanged;
   final ValueChanged<CartLineItem> onRemoveRequested;
   final ValueChanged<CartLineItem> onEditItemOptions;
@@ -223,6 +212,7 @@ class _CartContent extends StatelessWidget {
   final VoidCallback onAddMore;
   final VoidCallback onEditAddress;
   final ValueChanged<String> onSelectPayment;
+  final ValueChanged<FulfillmentMode> onSelectFulfillment;
 
   @override
   Widget build(BuildContext context) {
@@ -265,18 +255,17 @@ class _CartContent extends StatelessWidget {
             ],
           ),
           SizedBox(height: spacing.md),
-          DriverNoteCard(
-            controller: driverNoteController,
-            maxLength: 120,
-            tags: cartDriverNoteTags,
-            selectedTags: selectedNoteTags,
-            onToggleTag: onToggleNoteTag,
-          ),
+          DriverNoteCard(controller: driverNoteController, maxLength: 120),
           SizedBox(height: spacing.md),
           PaymentMethodCard(
             options: cartPaymentOptions,
             selectedId: cart.paymentMethodId,
             onSelect: onSelectPayment,
+          ),
+          SizedBox(height: spacing.md),
+          CartFulfillmentCard(
+            mode: cart.fulfillment,
+            onChanged: onSelectFulfillment,
           ),
           SizedBox(height: spacing.md),
           OrderSummary(cart: cart),

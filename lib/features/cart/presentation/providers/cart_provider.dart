@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../mock/cart_mock.dart';
 import '../models/cart_line_item.dart';
 
+/// Opsi pengambilan; default belum dipilih.
+enum FulfillmentMode { none, delivery, pickup }
+
 class CartState {
   const CartState({
     required this.items,
@@ -11,6 +14,7 @@ class CartState {
     this.serviceFee = cartServiceFee,
     this.distanceLabel = cartDistanceLabel,
     this.paymentMethodId = cartDefaultPaymentMethodId,
+    this.fulfillment = FulfillmentMode.none,
   });
 
   final List<CartLineItem> items;
@@ -18,6 +22,7 @@ class CartState {
   final int serviceFee;
   final String distanceLabel;
   final String paymentMethodId;
+  final FulfillmentMode fulfillment;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -25,17 +30,26 @@ class CartState {
 
   int get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
 
-  int get total => isEmpty ? 0 : subtotal + deliveryFee + serviceFee;
+  bool get isDelivery => fulfillment == FulfillmentMode.delivery;
+
+  int get appliedDeliveryFee => isDelivery ? deliveryFee : 0;
+
+  int get total => isEmpty ? 0 : subtotal + serviceFee + appliedDeliveryFee;
 
   bool get isEmpty => items.isEmpty;
 
-  CartState copyWith({List<CartLineItem>? items, String? paymentMethodId}) {
+  CartState copyWith({
+    List<CartLineItem>? items,
+    String? paymentMethodId,
+    FulfillmentMode? fulfillment,
+  }) {
     return CartState(
       items: items ?? this.items,
       deliveryFee: deliveryFee,
       serviceFee: serviceFee,
       distanceLabel: distanceLabel,
       paymentMethodId: paymentMethodId ?? this.paymentMethodId,
+      fulfillment: fulfillment ?? this.fulfillment,
     );
   }
 }
@@ -102,6 +116,10 @@ class CartNotifier extends Notifier<CartState> {
   void selectPaymentMethod(String id) {
     if (!cartPaymentOptions.any((option) => option.id == id)) return;
     state = state.copyWith(paymentMethodId: id);
+  }
+
+  void selectFulfillment(FulfillmentMode mode) {
+    state = state.copyWith(fulfillment: mode);
   }
 
   void setItemNote(String id, String value) {

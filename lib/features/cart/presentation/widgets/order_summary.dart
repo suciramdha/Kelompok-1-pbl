@@ -25,11 +25,12 @@ class OrderSummary extends StatelessWidget {
           label: 'Subtotal Pesanan (${cart.itemCount} Item)',
           amount: cart.subtotal,
         ),
-        _SummaryRow(
-          label: 'Ongkos Kirim',
-          amount: cart.deliveryFee,
-          labelTrailing: _DistanceTag(label: cart.distanceLabel),
-        ),
+        if (cart.isDelivery)
+          _SummaryRow(
+            label: 'Ongkos Kirim',
+            amount: cart.appliedDeliveryFee,
+            labelTrailing: _DistanceTag(label: cart.distanceLabel),
+          ),
         _SummaryRow(
           label: 'Biaya Layanan & Kemasan',
           amount: cart.serviceFee,

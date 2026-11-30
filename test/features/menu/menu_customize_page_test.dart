@@ -211,7 +211,7 @@ void main() {
     await tester.pump();
 
     expect(container.read(cartProvider).itemCount, 1);
-    expect(container.read(cartProvider).total, 13500);
+    expect(container.read(cartProvider).total, 5500);
 
     final toastOpacity = tester.widget<AnimatedOpacity>(
       find
