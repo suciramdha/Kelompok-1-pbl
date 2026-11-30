@@ -53,10 +53,17 @@ final appRouter = GoRouter(
       path: AppRoutes.menuDetail,
       redirect: (context, state) {
         final id = state.pathParameters['id'] ?? '';
-        return customizeById(id) != null ? AppRoutes.customizePath(id) : null;
+        if (customizeById(id) == null) return null;
+        final editId = state.uri.queryParameters['edit'];
+        final path = AppRoutes.customizePath(id);
+        return editId == null
+            ? path
+            : Uri(path: path, queryParameters: {'edit': editId}).toString();
       },
-      builder: (context, state) =>
-          MenuDetailPage(id: state.pathParameters['id'] ?? ''),
+      builder: (context, state) => MenuDetailPage(
+        id: state.pathParameters['id'] ?? '',
+        editItemId: state.uri.queryParameters['edit'],
+      ),
     ),
     GoRoute(
       path: AppRoutes.menuCustomize,
@@ -64,8 +71,10 @@ final appRouter = GoRouter(
         final id = state.pathParameters['id'] ?? '';
         return customizeById(id) == null ? AppRoutes.menuPath(id) : null;
       },
-      builder: (context, state) =>
-          MenuCustomizePage(id: state.pathParameters['id'] ?? ''),
+      builder: (context, state) => MenuCustomizePage(
+        id: state.pathParameters['id'] ?? '',
+        editItemId: state.uri.queryParameters['edit'],
+      ),
     ),
     GoRoute(
       path: AppRoutes.cart,

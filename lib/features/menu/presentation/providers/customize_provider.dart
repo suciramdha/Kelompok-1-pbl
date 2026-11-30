@@ -108,6 +108,22 @@ class CustomizeNotifier extends Notifier<CustomizeState> {
     state = state.copyWith(note: value);
   }
 
+  /// Mengisi state dari item keranjang yang sedang diedit.
+  void hydrateFromCart({
+    String? kuahId,
+    int? spiceLevel,
+    Map<String, int> quantities = const {},
+    String note = '',
+  }) {
+    state = CustomizeState(
+      product: state.product,
+      kuahId: kuahId,
+      spiceLevel: spiceLevel,
+      quantities: Map<String, int>.unmodifiable(quantities),
+      note: note,
+    );
+  }
+
   void reset() {
     final product = state.product;
     state = CustomizeState(

@@ -157,3 +157,4 @@ tempat.
 | 2026-11-22 | Keranjang: catatan item dapat diedit lewat drawer textarea borderless (Flutter) |
 | 2026-11-24 | Edit Profil diimplementasikan: route `/profile/edit`, form identitas + validasi, kartu alamat, `AppTextField`/`AppBadge`, state profil in-memory |
 | 2026-11-24 | Keranjang dimulai kosong: seed item dihapus; Home sticky bar mengikuti state kosong |
+| 2026-11-30 | Keranjang: item menampilkan pilihan per baris (pedas/topping/suhu/kuah), foto di kanan, `Edit` membuka Detail/Kustomisasi terisi dan memperbarui item yang sama |

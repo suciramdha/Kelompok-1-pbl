@@ -23,9 +23,12 @@ import '../widgets/customize_topping_row.dart';
 import '../widgets/menu_hero.dart';
 
 class MenuCustomizePage extends ConsumerStatefulWidget {
-  const MenuCustomizePage({super.key, required this.id});
+  const MenuCustomizePage({super.key, required this.id, this.editItemId});
 
   final String id;
+
+  /// ID item keranjang yang sedang diedit; `null` untuk racikan baru.
+  final String? editItemId;
 
   @override
   ConsumerState<MenuCustomizePage> createState() => _MenuCustomizePageState();
@@ -37,6 +40,33 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
   Timer? _toastTimer;
 
   CustomizeModel? get _product => customizeById(widget.id);
+
+  @override
+  void initState() {
+    super.initState();
+    // Modifikasi provider tidak boleh terjadi saat widget tree sedang build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(customizeProvider.notifier);
+      final editId = widget.editItemId;
+      if (editId == null) {
+        notifier.reset();
+        return;
+      }
+      final item = ref.read(cartProvider.notifier).itemById(editId);
+      if (item == null) {
+        notifier.reset();
+        return;
+      }
+      _noteController.text = item.note ?? '';
+      notifier.hydrateFromCart(
+        kuahId: item.kuahId,
+        spiceLevel: item.spiceLevel,
+        quantities: item.toppingQuantities,
+        note: item.note ?? '',
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -73,56 +103,70 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
       return;
     }
     final note = state.note.trim();
-    ref
-        .read(cartProvider.notifier)
-        .addItem(
-          CartLineItem(
-            id: 'cart-${DateTime.now().microsecondsSinceEpoch}',
-            name: state.product.name,
-            details: _cartDetails(state),
-            imageSeed: state.product.imageSeed,
-            unitPrice: state.total,
-            spiceLevel: state.spiceLevel,
-            note: note.isEmpty ? null : note,
-          ),
-        );
+    final editId = widget.editItemId;
+    final existing = editId == null
+        ? null
+        : ref.read(cartProvider.notifier).itemById(editId);
+    final item = CartLineItem(
+      id: editId ?? 'cart-${DateTime.now().microsecondsSinceEpoch}',
+      menuId: state.product.id,
+      name: state.product.name,
+      imageSeed: state.product.imageSeed,
+      unitPrice: state.total,
+      quantity: existing?.quantity ?? 1,
+      note: note.isEmpty ? null : note,
+      spiceLevel: state.spiceLevel,
+      kuahId: state.kuahId,
+      toppingQuantities: Map<String, int>.unmodifiable(state.quantities),
+      optionLines: _optionLines(state),
+      canEdit: true,
+      isCustomize: true,
+    );
+    final cart = ref.read(cartProvider.notifier);
+    if (editId != null) {
+      cart.updateItem(item);
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go(AppRoutes.cart);
+      }
+      return;
+    }
+    cart.addItem(item);
     _showAddedToast();
   }
 
-  String _cartDetails(CustomizeState state) {
-    CustomizeKuahOption? kuah;
+  List<CartItemOptionLine> _optionLines(CustomizeState state) {
+    final lines = <CartItemOptionLine>[];
     for (final option in state.product.kuahOptions) {
-      if (option.id == state.kuahId) {
-        kuah = option;
-        break;
-      }
+      if (option.id != state.kuahId) continue;
+      lines.add(CartItemOptionLine(label: 'Kuah', values: [option.name]));
+      break;
     }
-    CustomizeSpiceLevel? spice;
     for (final level in state.product.spiceLevels) {
-      if (level.level == state.spiceLevel) {
-        spice = level;
-        break;
-      }
+      if (level.level != state.spiceLevel) continue;
+      lines.add(
+        CartItemOptionLine(
+          label: 'Tingkat Kepedasan',
+          values: ['Level ${level.level} ${level.name}'],
+        ),
+      );
+      break;
     }
-    final toppingParts = <String>[];
-    var toppingCount = 0;
+    final toppings = <String>[];
     for (final group in state.product.toppingGroups) {
       for (final topping in group.toppings) {
         final quantity = state.quantityOf(topping.id);
         if (quantity <= 0) continue;
-        toppingCount += quantity;
-        toppingParts.add(
+        toppings.add(
           quantity > 1 ? '${topping.name} ($quantity)' : topping.name,
         );
       }
     }
-    final parts = <String>[];
-    if (kuah != null) parts.add(kuah.name);
-    if (spice != null) parts.add('Level ${spice.level} ${spice.name}');
-    if (toppingParts.isNotEmpty) {
-      parts.add('$toppingCount Topping: ${toppingParts.join(', ')}');
+    if (toppings.isNotEmpty) {
+      lines.add(CartItemOptionLine(label: 'Topping', values: toppings));
     }
-    return parts.isEmpty ? state.product.description : parts.join(' • ');
+    return lines;
   }
 
   String? _validationMessage(CustomizeState state) {
@@ -362,6 +406,9 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
       bottomNavigationBar: CustomizeBottomBar(
         unitCount: state.unitCount,
         total: state.total,
+        actionLabel: widget.editItemId != null
+            ? 'Simpan Perubahan'
+            : 'Tambah ke Keranjang',
         onSubmit: _submit,
       ),
     );

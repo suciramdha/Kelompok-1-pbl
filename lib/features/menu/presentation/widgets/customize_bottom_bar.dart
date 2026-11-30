@@ -13,11 +13,13 @@ class CustomizeBottomBar extends StatelessWidget {
     required this.unitCount,
     required this.total,
     required this.onSubmit,
+    this.actionLabel = 'Tambah ke Keranjang',
   });
 
   final int unitCount;
   final int total;
   final VoidCallback onSubmit;
+  final String actionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +111,7 @@ class CustomizeBottomBar extends StatelessWidget {
                     ),
                   SizedBox(height: context.spacing.sm),
                   AppButton(
-                    label: 'Tambah ke Keranjang',
+                    label: actionLabel,
                     icon: Icons.shopping_bag_outlined,
                     expand: true,
                     labelMaxLines: 2,

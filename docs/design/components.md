@@ -102,7 +102,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartCardSurface` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; permukaan kartu putih + border + radius |
 | cart | `CartSectionCard` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; header ikon + judul + isi berjarak |
 | cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat, catatan, badge mitra, `Ubah` |
-| cart | `CartItemTile` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | ada; thumbnail 80, racikan, harga, qty, catatan; tanpa icon hapus; `−` qty 1 memicu dialog konfirmasi; baris catatan membuka drawer |
+| cart | `CartItemTile` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | ada; thumbnail 80 di kanan; nama + baris pilihan (`Tingkat Kepedasan`/`Topping`/`Suhu`/`Kuah`, maks. 2 baris + ellipsis) + harga di kiri; badge `Edit` pill border `primary` tinggi 32/hit = visual (jika `canEdit`) + stepper; tanpa deskripsi menu; `Edit` membuka Detail/Kustomisasi terisi lalu `updateItem`; tanpa icon hapus; `−` qty 1 memicu dialog konfirmasi; baris catatan membuka drawer |
 | cart | `CartItemNoteSheet` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | ada; bottom sheet edit catatan item, textarea borderless + `Simpan` |
 | cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; quick tag multi-select + input driver 120 |
 | cart | `PaymentMethodCard` | `lib/features/cart/presentation/widgets/payment_method_card.dart` | ada; QRIS/COD single-select |

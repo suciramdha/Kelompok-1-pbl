@@ -46,11 +46,7 @@ class CartNotifier extends Notifier<CartState> {
 
   void addItem(CartLineItem item) {
     final index = state.items.indexWhere(
-      (existing) =>
-          existing.name == item.name &&
-          existing.details == item.details &&
-          existing.note == item.note &&
-          existing.unitPrice == item.unitPrice,
+      (existing) => existing.signature == item.signature,
     );
     if (index < 0) {
       final quantity = item.quantity.clamp(1, 20);
@@ -89,6 +85,15 @@ class CartNotifier extends Notifier<CartState> {
     setQuantity(id, item.quantity - 1);
   }
 
+  /// Mengganti item dengan `id` yang sama, mis. setelah mengedit pilihan.
+  void updateItem(CartLineItem item) {
+    final index = state.items.indexWhere((existing) => existing.id == item.id);
+    if (index < 0) return;
+    final next = [...state.items];
+    next[index] = item;
+    state = state.copyWith(items: List.unmodifiable(next));
+  }
+
   void removeItem(String id) {
     final next = state.items.where((item) => item.id != id).toList();
     state = state.copyWith(items: List.unmodifiable(next));
@@ -107,6 +112,8 @@ class CartNotifier extends Notifier<CartState> {
     next[index] = next[index].withNote(trimmed.isEmpty ? null : trimmed);
     state = state.copyWith(items: List.unmodifiable(next));
   }
+
+  CartLineItem? itemById(String id) => _itemById(id);
 
   CartLineItem? _itemById(String id) {
     for (final item in state.items) {

@@ -23,10 +23,13 @@ void main() {
         .addItem(
           const CartLineItem(
             id: 'test-item',
+            menuId: 'teh-es-jumbo',
             name: 'Es Teh Test',
-            details: 'Manis sedang',
             imageSeed: 'teh-es-jumbo',
             unitPrice: 12000,
+            optionLines: [
+              CartItemOptionLine(label: 'Suhu', values: ['Dingin']),
+            ],
           ),
         );
 
@@ -42,15 +45,108 @@ void main() {
         .addItem(
           const CartLineItem(
             id: 'test-porsi',
+            menuId: 'seblak-prasmanan-komplit',
             name: 'Porsi Test',
-            details: 'Porsi ganda',
             imageSeed: 'seblak-prasmanan',
             unitPrice: 16000,
             quantity: 2,
+            isCustomize: true,
           ),
         );
 
     expect(container.read(cartProvider).itemCount, 2);
     expect(container.read(cartProvider).total, 42000);
+  });
+
+  test('item dengan pilihan berbeda tidak digabung', () {
+    final container = ProviderContainer.test();
+    final notifier = container.read(cartProvider.notifier);
+
+    notifier.addItem(
+      const CartLineItem(
+        id: 'level-1',
+        menuId: 'mie-rawit-hijau',
+        name: 'Mie Rawit Hijau',
+        imageSeed: 'mie-rawit-hijau',
+        unitPrice: 12000,
+        canEdit: true,
+        optionLines: [
+          CartItemOptionLine(
+            label: 'Tingkat Kepedasan',
+            values: ['Level 1 - Pedas Santai'],
+          ),
+        ],
+      ),
+    );
+    notifier.addItem(
+      const CartLineItem(
+        id: 'level-2',
+        menuId: 'mie-rawit-hijau',
+        name: 'Mie Rawit Hijau',
+        imageSeed: 'mie-rawit-hijau',
+        unitPrice: 12000,
+        canEdit: true,
+        optionLines: [
+          CartItemOptionLine(
+            label: 'Tingkat Kepedasan',
+            values: ['Level 2 - Pedas Nampol'],
+          ),
+        ],
+      ),
+    );
+
+    expect(container.read(cartProvider).lineCount, 2);
+  });
+
+  test('updateItem mengganti pilihan item yang sama', () {
+    final container = ProviderContainer.test();
+    final notifier = container.read(cartProvider.notifier);
+
+    notifier.addItem(
+      const CartLineItem(
+        id: 'edit-item',
+        menuId: 'mie-rawit-hijau',
+        name: 'Mie Rawit Hijau',
+        imageSeed: 'mie-rawit-hijau',
+        unitPrice: 12000,
+        canEdit: true,
+        optionLines: [
+          CartItemOptionLine(
+            label: 'Tingkat Kepedasan',
+            values: ['Level 1 - Pedas Santai'],
+          ),
+        ],
+      ),
+    );
+    notifier.updateItem(
+      const CartLineItem(
+        id: 'edit-item',
+        menuId: 'mie-rawit-hijau',
+        name: 'Mie Rawit Hijau',
+        imageSeed: 'mie-rawit-hijau',
+        unitPrice: 20000,
+        quantity: 2,
+        canEdit: true,
+        optionLines: [
+          CartItemOptionLine(
+            label: 'Tingkat Kepedasan',
+            values: ['Level 3 - Pedas Narako'],
+          ),
+          CartItemOptionLine(
+            label: 'Topping',
+            values: [
+              'Telur Mata Sapi / Dadar Ekstra',
+              'Bakso Sapi Goreng Crispy',
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final cart = container.read(cartProvider);
+    expect(cart.lineCount, 1);
+    expect(cart.items.single.quantity, 2);
+    expect(cart.items.single.optionLines.length, 2);
+    expect(cart.subtotal, 40000);
   });
 }

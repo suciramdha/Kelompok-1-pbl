@@ -8,7 +8,7 @@ import '../../../../core/ui/app_quantity_stepper.dart';
 import '../../../../core/utils/rupiah.dart';
 import '../models/cart_line_item.dart';
 
-/// Baris item keranjang: thumbnail, judul, detail, harga, stepper, catatan.
+/// Baris item keranjang: judul, pilihan, harga, edit, stepper, dan catatan.
 class CartItemTile extends StatelessWidget {
   const CartItemTile({
     super.key,
@@ -16,12 +16,14 @@ class CartItemTile extends StatelessWidget {
     required this.onQuantityChanged,
     required this.onRemoveRequested,
     required this.onNoteTap,
+    this.onEditTap,
   });
 
   final CartLineItem item;
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onRemoveRequested;
   final VoidCallback onNoteTap;
+  final VoidCallback? onEditTap;
 
   @override
   Widget build(BuildContext context) {
@@ -30,11 +32,12 @@ class CartItemTile extends StatelessWidget {
     final spacing = context.spacing;
     final width = MediaQuery.sizeOf(context).width;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
-    final stacked = width < 360 || largeText;
+    final stackPrice = width < 360 || largeText;
 
     final price = Text(
       formatRupiah(item.lineTotal),
       maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: AppTypography.price.copyWith(color: scheme.primary),
     );
 
@@ -61,8 +64,6 @@ class CartItemTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Thumbnail(item: item),
-              SizedBox(width: spacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,30 +76,58 @@ class CartItemTile extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      item.details,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                    for (final line in item.optionLines)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${line.label}: ',
+                                style: textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              TextSpan(
+                                text: line.valueText,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: spacing.sm),
-                    if (stacked)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          price,
-                          SizedBox(height: spacing.xs),
-                          stepper,
-                        ],
-                      )
-                    else
-                      Row(children: [price, const Spacer(), stepper]),
+                    if (!stackPrice) ...[SizedBox(height: spacing.sm), price],
                   ],
                 ),
               ),
+              SizedBox(width: spacing.sm),
+              _Thumbnail(item: item),
             ],
+          ),
+          if (stackPrice) ...[SizedBox(height: spacing.sm), price],
+          Container(
+            margin: EdgeInsets.only(top: spacing.sm),
+            padding: EdgeInsets.only(top: spacing.xs),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                if (onEditTap != null)
+                  _EditBadge(itemName: item.name, onTap: onEditTap!),
+                const Spacer(),
+                stepper,
+              ],
+            ),
           ),
           if (item.note != null) ...[
             SizedBox(height: spacing.xs),
@@ -153,6 +182,56 @@ class CartItemTile extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _EditBadge extends StatelessWidget {
+  const _EditBadge({required this.itemName, required this.onTap});
+
+  final String itemName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final spacing = context.spacing;
+
+    return Semantics(
+      button: true,
+      label: 'Edit pilihan $itemName',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: Container(
+            height: 32,
+            padding: EdgeInsets.symmetric(horizontal: spacing.sm + 2),
+            decoration: BoxDecoration(
+              border: Border.all(color: scheme.primary),
+              borderRadius: context.radius.fullRadius,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.edit_rounded, size: 14, color: scheme.primary),
+                SizedBox(width: spacing.xs),
+                Text(
+                  'Edit',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

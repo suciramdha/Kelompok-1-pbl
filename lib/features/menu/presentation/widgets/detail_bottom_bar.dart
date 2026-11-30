@@ -15,12 +15,14 @@ class DetailBottomBar extends StatelessWidget {
     required this.total,
     required this.onQuantityChanged,
     required this.onAdd,
+    this.actionLabel = 'Tambah ke Keranjang',
   });
 
   final int quantity;
   final int total;
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onAdd;
+  final String actionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +97,7 @@ class DetailBottomBar extends StatelessWidget {
                     ),
                   SizedBox(height: context.spacing.sm),
                   AppButton(
-                    label: 'Tambah ke Keranjang',
+                    label: actionLabel,
                     icon: Icons.shopping_bag_outlined,
                     expand: true,
                     labelMaxLines: 2,

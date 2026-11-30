@@ -93,6 +93,19 @@ class _CartPageState extends ConsumerState<CartPage> {
     ref.read(cartProvider.notifier).setItemNote(item.id, note);
   }
 
+  Future<void> _openItemEditor(CartLineItem item) async {
+    final basePath = item.isCustomize
+        ? AppRoutes.customizePath(item.menuId)
+        : AppRoutes.menuPath(item.menuId);
+    final location = Uri(
+      path: basePath,
+      queryParameters: {'edit': item.id},
+    ).toString();
+    final saved = await context.push<bool>(location);
+    if (saved != true || !mounted) return;
+    _showMessage('Perubahan ${item.name} disimpan.');
+  }
+
   void _setQuantity(String id, int quantity) {
     ref.read(cartProvider.notifier).setQuantity(id, quantity);
   }
@@ -165,6 +178,7 @@ class _CartPageState extends ConsumerState<CartPage> {
               onToggleNoteTag: _toggleNoteTag,
               onQuantityChanged: _setQuantity,
               onRemoveRequested: _confirmRemoveItem,
+              onEditItemOptions: _openItemEditor,
               onEditItemNote: _openItemNoteDrawer,
               onAddMore: _addMoreMenu,
               onEditAddress: () =>
@@ -191,6 +205,7 @@ class _CartContent extends StatelessWidget {
     required this.onToggleNoteTag,
     required this.onQuantityChanged,
     required this.onRemoveRequested,
+    required this.onEditItemOptions,
     required this.onEditItemNote,
     required this.onAddMore,
     required this.onEditAddress,
@@ -203,6 +218,7 @@ class _CartContent extends StatelessWidget {
   final ValueChanged<String> onToggleNoteTag;
   final void Function(String id, int quantity) onQuantityChanged;
   final ValueChanged<CartLineItem> onRemoveRequested;
+  final ValueChanged<CartLineItem> onEditItemOptions;
   final ValueChanged<CartLineItem> onEditItemNote;
   final VoidCallback onAddMore;
   final VoidCallback onEditAddress;
@@ -234,6 +250,9 @@ class _CartContent extends StatelessWidget {
                   onQuantityChanged: (quantity) =>
                       onQuantityChanged(item.id, quantity),
                   onRemoveRequested: () => onRemoveRequested(item),
+                  onEditTap: item.canEdit
+                      ? () => onEditItemOptions(item)
+                      : null,
                   onNoteTap: () => onEditItemNote(item),
                 ),
               AppButton(

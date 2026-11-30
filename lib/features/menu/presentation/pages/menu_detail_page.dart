@@ -20,9 +20,12 @@ import '../widgets/menu_hero.dart';
 import '../widgets/menu_info_section.dart';
 
 class MenuDetailPage extends ConsumerStatefulWidget {
-  const MenuDetailPage({super.key, required this.id});
+  const MenuDetailPage({super.key, required this.id, this.editItemId});
 
   final String id;
+
+  /// ID item keranjang yang sedang diedit; `null` untuk tambah item baru.
+  final String? editItemId;
 
   @override
   ConsumerState<MenuDetailPage> createState() => _MenuDetailPageState();
@@ -45,6 +48,17 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
     _detail = menuDetailById(widget.id);
     _selectedSpiceLevel = null;
     _selectedTemperature = null;
+    final editItemId = widget.editItemId;
+    if (editItemId != null) {
+      final item = ref.read(cartProvider.notifier).itemById(editItemId);
+      if (item != null) {
+        _selectedSpiceLevel = item.spiceLevel;
+        _selectedTemperature = item.temperature;
+        _selectedToppingIds.addAll(item.toppingIds);
+        _quantity = item.quantity.clamp(1, 20);
+        _noteController.text = item.note ?? '';
+      }
+    }
   }
 
   @override
@@ -79,17 +93,34 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
 
   int _total(MenuDetailModel detail) => _unitPrice(detail) * _quantity;
 
-  String _cartDetails(MenuDetailModel detail) {
-    final parts = <String>[
-      ...detail.spiceOptions
-          .where((option) => option.level == _selectedSpiceLevel)
-          .map((option) => option.title),
-      if (_selectedTemperature != null) 'Suhu $_selectedTemperature',
-      ...detail.toppings
-          .where((topping) => _selectedToppingIds.contains(topping.id))
-          .map((topping) => topping.name),
-    ];
-    return parts.isEmpty ? detail.description : parts.join(' • ');
+  List<CartItemOptionLine> _optionLines(MenuDetailModel detail) {
+    final lines = <CartItemOptionLine>[];
+    if (_selectedSpiceLevel != null) {
+      for (final option in detail.spiceOptions) {
+        if (option.level == _selectedSpiceLevel) {
+          lines.add(
+            CartItemOptionLine(
+              label: 'Tingkat Kepedasan',
+              values: [option.title],
+            ),
+          );
+          break;
+        }
+      }
+    }
+    if (_selectedTemperature != null) {
+      lines.add(
+        CartItemOptionLine(label: 'Suhu', values: [_selectedTemperature!]),
+      );
+    }
+    final toppingNames = detail.toppings
+        .where((topping) => _selectedToppingIds.contains(topping.id))
+        .map((topping) => topping.name)
+        .toList();
+    if (toppingNames.isNotEmpty) {
+      lines.add(CartItemOptionLine(label: 'Topping', values: toppingNames));
+    }
+    return lines;
   }
 
   void _toggleTopping(String id) {
@@ -107,21 +138,36 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
       return;
     }
     final note = _noteController.text.trim();
-    ref
-        .read(cartProvider.notifier)
-        .addItem(
-          CartLineItem(
-            id: 'cart-${DateTime.now().microsecondsSinceEpoch}',
-            name: detail.name,
-            details: _cartDetails(detail),
-            imageSeed: detail.imageSeed,
-            unitPrice: _unitPrice(detail),
-            quantity: _quantity,
-            note: note.isEmpty ? null : note,
-            spiceLevel: _selectedSpiceLevel,
-          ),
-        );
-    _showAddedToast();
+    final item = CartLineItem(
+      id: widget.editItemId ?? 'cart-${DateTime.now().microsecondsSinceEpoch}',
+      menuId: detail.id,
+      name: detail.name,
+      imageSeed: detail.imageSeed,
+      unitPrice: _unitPrice(detail),
+      quantity: _quantity,
+      note: note.isEmpty ? null : note,
+      spiceLevel: _selectedSpiceLevel,
+      temperature: _selectedTemperature,
+      toppingIds: _selectedToppingIds.toList(),
+      optionLines: _optionLines(detail),
+      canEdit:
+          detail.spiceOptions.isNotEmpty ||
+          detail.toppings.isNotEmpty ||
+          detail.temperatureOptions.isNotEmpty,
+      isCustomize: false,
+    );
+    final cart = ref.read(cartProvider.notifier);
+    if (widget.editItemId == null) {
+      cart.addItem(item);
+      _showAddedToast();
+      return;
+    }
+    cart.updateItem(item);
+    if (context.canPop()) {
+      context.pop(true);
+    } else {
+      context.go(AppRoutes.cart);
+    }
   }
 
   String? _validationMessage(MenuDetailModel detail) {
@@ -374,6 +420,9 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
       bottomNavigationBar: DetailBottomBar(
         quantity: _quantity,
         total: _total(detail),
+        actionLabel: widget.editItemId == null
+            ? 'Tambah ke Keranjang'
+            : 'Simpan Perubahan',
         onQuantityChanged: (quantity) => setState(() => _quantity = quantity),
         onAdd: () => _addToCart(detail),
       ),

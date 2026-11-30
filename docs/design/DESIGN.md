@@ -435,10 +435,21 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Alamat:** ikon lokasi `primary`; nama alamat `title-md`; badge `Alamat Utama`
   memakai `secondary-fixed`; kotak catatan `surface-container-low`; aksi `Ubah`
   pill dengan hit area seukuran pill (pengecualian 48).
-- **Item:** thumbnail 80×80 radius `md`; badge level pedas `primary`; judul,
-  ringkasan racikan `body-sm`, harga `price-display`, stepper qty, dan kotak
-  catatan item. Tidak ada icon hapus. Harga dan stepper menumpuk pada lebar
-  <360 atau text scale >1.5.
+- **Item:** thumbnail 80×80 radius `md` di kanan; badge level pedas `primary`;
+  kolom kiri berisi judul, maksimal dua baris per pilihan terpilih (ellipsis),
+  lalu harga `price-display`. Format baris pilihan: label `body-sm` tebal
+  `on-surface-variant` + `: ` + nilai `body-sm` `on-surface`; nilai digabung
+  ` + `. Label yang dipakai: `Tingkat Kepedasan`, `Topping`, `Suhu`, `Kuah`.
+  Deskripsi menu tidak ditampilkan. Baris aksi dipisah garis tipis
+  `outline-variant`, berisi badge `Edit` di kiri dan stepper qty di kanan.
+  Badge `Edit`: ikon pensil 14, pill border `primary`, radius full, tinggi 32,
+  teks `label-md` `primary`; hit area sama dengan ukuran badge (pengecualian
+  a11y yang disetujui). `Edit` hanya muncul untuk item dengan pilihan. Kotak
+  catatan item di bawah. Harga turun ke bawah baris atas pada lebar <360 atau
+  text scale >1.5. Tidak ada icon hapus.
+- **Edit item:** membuka Detail Menu atau Kustomisasi dengan pilihan item
+  terisi; CTA `Simpan Perubahan` memperbarui item keranjang yang sama lalu
+  kembali ke Keranjang.
 - **Konfirmasi hapus:** tombol `−` pada qty 1 membuka `AlertDialog`; judul
   `Hapus item?`, isi `{nama item} akan dihapus dari keranjang.`, aksi `Batal`
   dan `Hapus` (warna `error`). Tap di luar dialog sama dengan Batal.

@@ -12,7 +12,7 @@
 | Screen ID Stitch | `bf1c60ee794b45788adcd987f8f81168` |
 | Status | `done` |
 | Mock | `lib/features/cart/presentation/mock/cart_mock.dart` |
-| Terakhir diperbarui | 2026-11-24 |
+| Terakhir diperbarui | 2026-11-30 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `done`: implementasi selesai dan `flutter analyze` bersih; e2e, widget
@@ -33,9 +33,13 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 - App bar: back, judul `Keranjang & Checkout`, bantuan prototype.
 - Kartu alamat: nama alamat, badge `Alamat Utama`, alamat, catatan alamat,
   dan aksi `Ubah`.
-- Kartu `Pesanan Kamu (n Menu)`: daftar line item, thumbnail, badge level pedas,
-  ringkasan racikan, catatan item, harga, quantity stepper, dan
-  `Tambah Menu Lainnya`.
+- Kartu `Pesanan Kamu (n Menu)`: daftar line item; thumbnail di kanan; nama,
+  maksimal dua baris per pilihan terpilih (ellipsis), harga, badge `Edit` (pill
+  border `primary`, hit area sama dengan badge), quantity stepper, dan catatan
+  item; deskripsi menu tidak ditampilkan; `Tambah Menu Lainnya`.
+- `Edit` hanya muncul untuk item yang punya pilihan; membuka Detail Menu atau
+  Kustomisasi dengan pilihan terisi, lalu `Simpan Perubahan` memperbarui item
+  keranjang yang sama.
 - Konfirmasi hapus: tombol `−` saat qty 1 membuka dialog; `Hapus` menghapus item,
   `Batal` tidak mengubah apa pun.
 - Catatan item: baris catatan di kartu item dapat ditekan dan membuka drawer;
@@ -76,7 +80,8 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 | --- | --- | --- | --- | --- | --- | --- |
 | `/cart` | App bar | Back, judul, bantuan | `surface`, `on-surface`, `on-surface-variant`, `outline-variant` | icon | default; pressed; large text | Back; SnackBar bantuan |
 | `/cart` | Alamat | `CartAddressCard`, badge alamat | `surface-container-lowest`, `surface-container-low`, `secondary-fixed`, `on-secondary-fixed`, `outline-variant` | icon | default; pressed; large text | `Ubah` memunculkan SnackBar |
-| `/cart` | Pesanan | `CartItemTile`, `AppQuantityStepper`, `AppNetworkImage` | `surface-container-low`, `primary`, `on-primary`, `price`, `outline-variant` | remote 80×80 | default; qty 1–20; pressed; image loading/error; large text; stacked; dialog konfirmasi | Ubah qty; `−` pada qty 1 membuka dialog hapus |
+| `/cart` | Pesanan | `CartItemTile`, `AppQuantityStepper`, `AppNetworkImage` | `surface-container-low`, `primary`, `on-primary`, `price`, `outline-variant` | remote 80×80 di kanan | default; qty 1–20; pressed; image loading/error; text scale 2.0; dengan/tanpa pilihan; dialog konfirmasi | Ubah qty; `Edit` pilihan; `−` pada qty 1 membuka dialog hapus |
+| `/cart` | Edit pilihan | Detail Menu / Kustomisasi (reuse) | `primary`, `secondary`, `surface-container-low`, `outline-variant` | remote | prefilled; validation; CTA `Simpan Perubahan` | Tap `Edit` → buka halaman menu dengan pilihan item terisi → simpan memperbarui item yang sama |
 | `/cart` | Tambah menu | Tombol beige full-width | `surface-container-low`, `secondary` | icon | default; pressed | Kembali ke Beranda |
 | `/cart` | Catatan item | `CartItemNoteSheet` | `surface-container-lowest`, `primary`, `outline-variant`, `surface` | none | default; filled; empty; focused; keyboard; large text | Tap baris catatan item membuka drawer; `Simpan` memperbarui item; `Tutup`/back membatalkan |
 | `/cart` | Catatan driver | Quick tags + input | `primary`, `on-primary`, `surface-container-low`, `outline-variant` | icon | selected; unselected; focused; filled; large text | Pilih tag; input maks. 120 |
@@ -126,6 +131,9 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Default | Buka `/cart` tanpa item | Empty state `Keranjang masih kosong`; tanpa sticky bar | `CartPage` + `AppEmptyState` |
 | Isi keranjang | Item ditambahkan dari Detail Menu/Kustomisasi | Section pesanan, catatan driver, pembayaran, dan rincian tampil; QRIS aktif; tag `Jangan klakson (malam)` aktif; input driver kosong; total dihitung dari line item + ongkir + layanan | `CartPage` + `cartProvider` |
 | Ubah qty | Tap `+`/`−` saat qty > 1 | 1–20; subtotal, item count, dan total dihitung ulang; item count di ringkasan memakai total porsi | `AppQuantityStepper` |
+| Edit pilihan | Tap `Edit` pada item `canEdit` | Halaman Detail Menu atau Kustomisasi dibuka dengan pedas/topping/suhu/kuah, quantity, dan catatan item terisi | `CartPage`, `MenuDetailPage`, `MenuCustomizePage` |
+| Simpan perubahan | Tap `Simpan Perubahan` di halaman edit | Item keranjang yang sama diganti lewat `updateItem`; SnackBar `Perubahan {nama} disimpan.`; kembali ke Keranjang | `CartNotifier.updateItem` |
+| Batal edit | Back dari halaman edit | Tidak ada perubahan pada item keranjang | `context.pop` |
 | Konfirmasi hapus | Tap `−` saat qty 1 | Dialog `Hapus item?` tampil; `Batal` menutup tanpa perubahan; `Hapus` menghapus item | `AlertDialog` |
 | Setelah hapus | Tap `Hapus` di dialog | Item hilang, SnackBar `Item dihapus dari keranjang.`; jika item terakhir, empty state dan sticky bar hilang | `CartPage` + `cartProvider` |
 | Buka catatan item | Tap baris catatan pada kartu item | Bottom sheet muncul setinggi ±90% layar; textarea borderless terisi catatan item saat ini; keyboard menyesuaikan | `CartItemTile`, `CartItemNoteSheet` |
@@ -141,8 +149,8 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Image loading | Thumbnail dimuat | Placeholder progres `AppNetworkImage` | `AppNetworkImage` |
 | Image error | Thumbnail gagal | Fallback ikon restoran | `AppNetworkImage` |
 | Empty | Item terakhir dihapus | Empty state + CTA Beranda; tanpa sticky bar | `AppEmptyState` |
-| Large text | Text scale > 1.5 | Harga dan stepper item menumpuk; total sticky bar tetap terbaca | Semua |
-| Lebar < 360 | Layout sempit | Harga dan stepper item menumpuk; tag driver tetap horizontal scroll | `CartItemTile` |
+| Large text | Text scale > 1.5 | Nama membungkus; baris pilihan maksimal dua baris lalu ellipsis; foto tetap 80; harga pindah ke bawah baris atas; baris Edit + stepper tetap satu baris; total sticky bar terbaca | Semua |
+| Lebar < 360 | Layout sempit | Kolom teks menyusut dan membungkus; harga pindah ke bawah baris atas; foto tetap di kanan; tidak overflow; tag driver tetap horizontal scroll | `CartItemTile` |
 
 Tidak ada loading/error screen-level; data mock statis. Error hanya pada gambar
 remote.
@@ -163,19 +171,33 @@ remote.
     `distanceLabel`, dan `paymentMethodId`.
   - Getter: `itemCount` (total porsi), `lineCount` (jumlah baris),
     `subtotal`, `total` (subtotal + ongkir + layanan; 0 saat kosong), `isEmpty`.
-  - `CartNotifier`: `addItem`, `setQuantity`, `incrementItem`,
-    `decrementItem`, `removeItem`, `selectPaymentMethod`, `setItemNote`.
-  - `addItem` menggabungkan line dengan nama, detail, catatan, dan harga sama;
-    quantity selalu dijaga 1–20.
+  - `CartNotifier`: `addItem`, `updateItem`, `itemById`, `setQuantity`,
+    `incrementItem`, `decrementItem`, `removeItem`, `selectPaymentMethod`,
+    `setItemNote`.
+  - `CartLineItem` menyimpan `menuId`, `optionLines`, `spiceLevel`,
+    `temperature`, `toppingIds`, `kuahId`, `toppingQuantities`, `canEdit`, dan
+    `isCustomize`.
+  - `optionLines` adalah daftar `CartItemOptionLine(label, values)` yang
+    dirender satu baris per pilihan; nilai digabung ` + `.
+  - `addItem` menggabungkan line dengan `signature` yang sama (`menuId` +
+    `optionLines` + catatan + harga); quantity selalu dijaga 1–20.
+  - `updateItem` mengganti item dengan `id` yang sama setelah edit pilihan.
   - `setItemNote` mengubah catatan line item; kosong menghapus catatan.
 - Entry dari Detail Menu: line item membawa nama, gambar, harga (termasuk
-  topping), quantity, level pedas, ringkasan pedas/suhu/topping, dan catatan.
+  topping), quantity, level pedas, suhu, `toppingIds`, `optionLines` per
+  pilihan terpilih, `canEdit`, dan catatan.
 - Catatan item dari Detail Menu tampil di masing-masing item. Baris catatan
   tersebut dapat ditekan untuk membuka drawer dan mengedit catatan item yang
   sama; `Simpan` langsung memperbarui catatan pada item.
-- Entry dari Kustomisasi: line item membawa racikan kuah/level/topping, catatan,
-  dan `state.total` (total topping; tanpa harga dasar, sesuai keputusan
-  Kustomisasi).
+- Entry dari Kustomisasi: line item membawa `kuahId`, level pedas,
+  `toppingQuantities`, `optionLines` (kuah/pedas/topping dengan porsi), catatan,
+  `canEdit: true`, `isCustomize: true`, dan `state.total` (total topping; tanpa
+  harga dasar, sesuai keputusan Kustomisasi).
+- Edit item: `CartPage` membuka
+  `AppRoutes.menuPath(menuId)` atau `AppRoutes.customizePath(menuId)` dengan
+  query `?edit=<cartItemId>`. Halaman sumber mengisi pilihan dari item tersebut;
+  CTA `Simpan Perubahan` memanggil `updateItem` dan `context.pop(true)`;
+  `CartPage` menampilkan SnackBar konfirmasi.
 - Home sticky bar membaca `itemCount` dan `total` yang sama dan
   disembunyikan saat keranjang kosong.
 - Gambar: `RemoteImages.dish(imageSeed, width: 200, height: 200)`;
@@ -191,7 +213,8 @@ remote.
 | App bar | `Keranjang & Checkout`, tooltip `Kembali`, `Bantuan` |
 | Alamat | `Kost Mahasiswa UI Depok`, `Alamat Utama`, `Jl. Melati No. 14, Beji, Depok`, `Catatan:`, `Ubah` |
 | Pesanan | `Pesanan Kamu ({n} Menu)`, `Tambah Menu Lainnya` |
-| Item | `{nama}`, `{ringkasan racikan}`, `{harga}`, `{catatan}` |
+| Item | `{nama}`, `Tingkat Kepedasan: {nilai}`, `Topping: {nilai}`, `Suhu: {nilai}`, `Kuah: {nilai}`, `{harga}`, `{catatan}` |
+| Edit item | `Edit`, `Simpan Perubahan` |
 | Drawer catatan item | `Tambah Catatan untuk Pembelian`, placeholder `tulis permintaan khusus di sini ya`, `Tutup`, `Simpan` |
 | Catatan driver | `Catatan untuk Driver`, `Titip di pagar kost`, `Jangan klakson (malam)`, `Chat WA saat sampai`, placeholder `Tulis instruksi tambahan bagi driver...` |
 | Pembayaran | `Metode Pembayaran`, `Pilih 1 metode`, `QRIS / E-Wallet`, `Bebas Biaya`, `GoPay, OVO, ShopeePay, DANA, BCA`, `Tunai / COD saat Tiba`, `Siapkan uang pas ke driver` |
@@ -199,7 +222,7 @@ remote.
 | Sticky bar | `Total Pembayaran`, `{total}`, `Pesan Sekarang` |
 | Dialog hapus | `Hapus item?`, `{nama item} akan dihapus dari keranjang.`, `Batal`, `Hapus` |
 | Empty | `Keranjang masih kosong`, `Yuk pilih menu favoritmu dulu.`, `Kembali ke Beranda` |
-| SnackBar | `Pusat bantuan belum tersedia di prototype.`, `Ubah alamat belum tersedia di prototype.`, `Item dihapus dari keranjang.`, `Checkout belum tersedia di prototype.` |
+| SnackBar | `Pusat bantuan belum tersedia di prototype.`, `Ubah alamat belum tersedia di prototype.`, `Item dihapus dari keranjang.`, `Checkout belum tersedia di prototype.`, `Perubahan {nama} disimpan.` |
 
 Copy yang **tidak boleh muncul lagi di halaman Keranjang**: `Estimasi
 Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
@@ -212,6 +235,9 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 
 - [ ] Semantics: stepper berlabel `Kurangi/Tambah porsi <nama>`; pada qty 1 label
       tombol `−` menjadi `Hapus <nama> dari keranjang`.
+- [ ] Badge `Edit` berlabel `Edit pilihan <nama>`, pill border `primary`, dan
+      hit area sama dengan visual badge 32; baris pilihan terbaca sebagai teks
+      `{label}: {nilai}`.
 - [ ] Dialog hapus: judul/isi terbaca, aksi `Batal`/`Hapus` fokus, dan status
       destruktif tidak hanya warna.
 - [ ] Catatan item: baris catatan `button` + label edit; drawer memfokuskan
@@ -221,9 +247,10 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
       hanya warna.
 - [ ] Quick tag driver: `button` + `selected`; tetap dapat diakses saat scroll
       horizontal.
-- [ ] Hit target minimal 48; stepper 32 dan tombol `Ubah` (seukuran pill visual)
-      adalah pengecualian yang disetujui.
-- [ ] Text scale 1.0–2.0 tanpa clipping; harga/stepper item menumpuk bila perlu.
+- [ ] Hit target minimal 48; badge `Edit` 32, stepper 32, dan tombol `Ubah`
+      (seukuran pill visual) adalah pengecualian yang disetujui.
+- [ ] Text scale 1.0–2.0 tanpa clipping; opsi membungkus dan baris Edit +
+      stepper tetap terbaca.
 - [ ] Lebar 320–430 dp aman; 320 dan text scale 2.0 tidak overflow.
 - [ ] Landscape phone tidak overflow.
 - [ ] Kontras aman; tidak ada putih di `secondary-container`.
@@ -242,6 +269,12 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
       bar tampil.
 - [x] Keranjang dimulai kosong; empty state tampil sebelum ada item.
 - [x] Qty 1–20 mengubah subtotal, item count, dan total.
+- [x] Item menampilkan nama, foto di kanan, maksimal dua baris per pilihan
+      terpilih (ellipsis), dan harga; deskripsi menu tidak tampil.
+- [x] `Edit` hanya tampil untuk item dengan pilihan, membuka Detail/Kustomisasi
+      dengan pilihan terisi, dan `Simpan Perubahan` memperbarui item yang sama.
+- [x] Badge `Edit` memakai pill border `primary` tinggi 32; hit area sama dengan
+      visual badge.
 - [x] Tidak ada icon trash; hapus item hanya lewat tombol `−` pada qty 1.
 - [x] `−` pada qty 1 membuka dialog; `Batal` tidak mengubah cart.
 - [x] `Hapus` di dialog menghapus item dan menampilkan SnackBar.
@@ -271,9 +304,9 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 | --- | --- |
 | `dart format` file yang berubah | Lulus |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Tidak dijalankan atas permintaan pengguna |
+| `flutter test` | Lulus (36 test existing); widget test baru tidak ditambahkan |
 | E2E / `flutter run` | Diserahkan ke pengguna |
-| Visual Stitch | Base screen `bf1c60e...` tidak diubah untuk drawer; screenshot 585×2240 tetap |
+| Visual Stitch | HTML screen `bf1c60e...` diperbarui: foto di kanan, baris pilihan, Edit, sampel Jus Jeruk; screenshot cache Stitch belum diregenerasi |
 | Drawer catatan item | Diimplementasikan di Flutter; belum diuji di perangkat |
 | Layout 320 / text scale 2.0 / landscape | Belum dijalankan |
 | Gambar remote / fallback | Diverifikasi lewat kode; e2e pengguna |
@@ -287,8 +320,9 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
    makanan, dan chevron dihapus. Total dihitung dari line item + ongkir
    Rp 8.000 + layanan Rp 2.000.
 2. **Line item** — `CartState` diubah dari agregat `itemCount/total` menjadi
-   daftar `CartLineItem`; Detail Menu dan Kustomisasi sekarang mengirim item
-   lengkap, bukan hanya harga.
+   daftar `CartLineItem`; Detail Menu dan Kustomisasi mengirim item lengkap
+   (harga, quantity, pilihan terstruktur, catatan). `optionLines` menjadi
+   sumber tampilan pilihan; `signature` menjadi kunci penggabungan.
 3. **Home sticky bar** — ikut membaca total keranjang dan disembunyikan saat
    keranjang kosong.
 4. **Kustomisasi** — harga line item tetap `state.total` (total topping tanpa
@@ -317,3 +351,8 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 13. **Hit box `Ubah`** — tombol pada kartu alamat memakai area sentuh seukuran
     pill visual, bukan perluasan 48×48, sesuai permintaan. Ini pengecualian
     a11y; tombol lain tetap 48.
+14. **Edit item** — memakai ulang halaman Detail Menu/Kustomisasi dengan query
+    `?edit=<cartItemId>`, bukan editor inline baru. Halaman sumber mengisi
+    pilihan dari item, lalu `updateItem` mengganti baris yang sama; quantity
+    item dipertahankan saat edit Seblak karena halaman Kustomisasi tidak punya
+    stepper quantity.
