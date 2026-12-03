@@ -13,7 +13,7 @@
 | Screen ID Stitch | `a72f939cff8c40baa006a93c868fe84b` |
 | Status | `done` |
 | Mock | `lib/features/profile/presentation/mock/profile_mock.dart` |
-| Terakhir diperbarui | 2026-11-22 |
+| Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `done`: implementasi selesai, `flutter analyze` bersih, dan e2e/visual
@@ -41,8 +41,9 @@ aksi non-final hanya memberi feedback prototype.
 - Data identitas dibaca dari `profileProvider`; hasil simpan Edit Profil
   langsung terlihat tanpa restart.
 - Kartu `Menu Favorit Saya (5)` dengan ringkasan nama menu.
-- Section `Preferensi`: Alamat Tersimpan (badge `Utama`), Riwayat Transaksi &
-  E-Nota, dan Notifikasi Pesanan & Promo dengan toggle.
+- Section `Preferensi`: Alamat Tersimpan (badge `Utama`, membuka
+  `/profile/addresses`), Riwayat Transaksi & E-Nota, dan Notifikasi Pesanan &
+  Promo dengan toggle.
 - Section `Lainnya`: Chat Admin, Ketentuan, Beri Nilai, dan baris versi dengan
   label `Terbaru`.
 - Tombol `Keluar dari Akun` dan footer ID pengguna.
@@ -53,8 +54,8 @@ aksi non-final hanya memberi feedback prototype.
 
 ## 3. Di luar scope
 
-- Ganti foto, pemilih alamat, riwayat transaksi, chat admin, ketentuan, rating,
-  dan logout sungguhan.
+- Ganti foto, riwayat transaksi, chat admin, ketentuan, rating, dan logout
+  sungguhan. Pengelolaan alamat ada di halaman terpisah `/profile/addresses`.
 - Wallet, koin loyalitas, voucher, preferensi selera bawaan, dan metode
   pembayaran: dihapus dari desain dan tidak boleh dikembalikan tanpa keputusan
   produk baru.
@@ -71,7 +72,7 @@ aksi non-final hanya memberi feedback prototype.
 | `/profile` | Header | `ProfileHeader`, `AppUmkmBadge`, `AppNetworkImage` | `surface`, `primary`, `on-primary`, `on-surface-variant`, `outline-variant`, `elevation.header` | icon + avatar remote | default; image loading/error; large text | Notifikasi memunculkan SnackBar |
 | `/profile` | Kartu profil | `ProfileSummaryCard`, `AppNetworkImage` | `surface-container`, `surface-container-low`, `outline-variant`, `secondary` | avatar remote | default; image loading/error; pressed edit; large text | Edit membuka `/profile/edit` |
 | `/profile` | Favorit | `_FavoritesCard`, ikon `favorite` | `surface-container-lowest`, `surface-container`, `surface-container-low`, `primary` | icon | default; pressed; large text | Seluruh kartu memunculkan SnackBar |
-| `/profile` | Preferensi | `ProfileSectionCard`, `PreferenceTile` | `surface-container-lowest`, `outline-variant`, `secondary-fixed`, `on-secondary-fixed`, `primary` | icon | default; pressed; toggle on/off; large text | Alamat/Riwayat SnackBar; toggle mengubah state |
+| `/profile` | Preferensi | `ProfileSectionCard`, `PreferenceTile` | `surface-container-lowest`, `outline-variant`, `secondary-fixed`, `on-secondary-fixed`, `primary` | icon | default; pressed; toggle on/off; large text | Alamat membuka `/profile/addresses`; Riwayat SnackBar; toggle mengubah state |
 | `/profile` | Lainnya | `ProfileSectionCard`, `PreferenceTile` | `surface-container-lowest`, `surface-container-low`, `outline`, `secondary-container` | icon | default; pressed; baris versi non-interaktif; large text | Chat/Ketentuan/Nilai SnackBar |
 | `/profile` | Keluar | `_LogoutButton` | `surface-container-high`, `primary` | icon | default; pressed | SnackBar prototype |
 | `/profile` | Footer | Teks ID pengguna | `body-sm`, `on-surface-variant` | none | default; large text | None |
@@ -157,7 +158,7 @@ tetap state lokal.
 | Section Lainnya | `Lainnya`, `Chat Admin Warung 24 Jam`, `Ketentuan Pemesanan & Mitra UMKM`, `Beri Nilai Aplikasi Seblak Lokuak`, `Seblak Lokuak`, `Terbaru` |
 | Aksi | `Keluar dari Akun` |
 | Footer | `ID Pengguna: SLK-ID-9824-JKT • Terdaftar sejak Maret 2023` |
-| SnackBar | `Belum ada notifikasi baru.`, `Menu favorit belum tersedia di prototype.`, `Ubah alamat belum tersedia di prototype.`, `Riwayat transaksi belum tersedia di prototype.`, `Chat admin belum tersedia di prototype.`, `Ketentuan pemesanan belum tersedia di prototype.`, `Beri nilai aplikasi belum tersedia di prototype.`, `Keluar dari akun belum tersedia di prototype.` |
+| SnackBar | `Belum ada notifikasi baru.`, `Menu favorit belum tersedia di prototype.`, `Riwayat transaksi belum tersedia di prototype.`, `Chat admin belum tersedia di prototype.`, `Ketentuan pemesanan belum tersedia di prototype.`, `Beri nilai aplikasi belum tersedia di prototype.`, `Keluar dari akun belum tersedia di prototype.` |
 
 ---
 

@@ -121,6 +121,20 @@ Detail: `docs/rules/flutter.md` bagian remote image.
 
 Jika MCP gagal atau rate-limited: berhenti dan laporkan. Jangan berhalusinasi.
 
+### Layar turunan non-Stitch
+
+Jika layar baru tidak ada di Stitch dan pengguna menyetujui turunan design
+system:
+
+- Catat referensi screenshot/link di dokumen tugas; jangan menganggapnya
+  sebagai screen Stitch.
+- Pakai token dan komponen Seblak Lokuak; **jangan** menyalin warna, font, atau
+  radius dari screenshot.
+- Tambahkan baris screen inventory di `docs/design/components.md` dengan
+  Screen ID `—` dan status `active`.
+- Dokumentasikan layout dan state di `docs/design/DESIGN.md` dan task doc.
+- Verifikasi visual tetap di HP fisik; screenshot hanya referensi.
+
 ---
 
 ## Gate 3 — Inventory

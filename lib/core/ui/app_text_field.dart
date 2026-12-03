@@ -26,6 +26,8 @@ class AppTextField extends StatelessWidget {
     this.maxLength,
     this.helperText,
     this.focusNode,
+    this.minLines,
+    this.maxLines = 1,
   });
 
   final TextEditingController controller;
@@ -53,6 +55,12 @@ class AppTextField extends StatelessWidget {
   /// Teks bantuan di bawah input; tertimpa oleh pesan validasi saat error.
   final String? helperText;
   final FocusNode? focusNode;
+
+  /// Jumlah baris minimum saat field multiline; `null` mengikuti satu baris.
+  final int? minLines;
+
+  /// Jumlah baris maksimum; nilai 1 mempertahankan perilaku field satu baris.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +127,8 @@ class AppTextField extends StatelessWidget {
             textCapitalization: textCapitalization,
             obscureText: obscureText,
             maxLength: maxLength,
+            minLines: minLines,
+            maxLines: maxLines,
             style: textTheme.bodyMedium?.copyWith(color: effectiveForeground),
             decoration: InputDecoration(
               hintText: hintText,

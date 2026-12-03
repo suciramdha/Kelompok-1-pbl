@@ -13,7 +13,7 @@
 | Screen ID Stitch | `54c4f90aaeed4c4bb07def3ad1d3b0c5` |
 | Status | `done` |
 | Mock | `lib/features/home/presentation/mock/home_mock.dart`, `lib/features/cart/presentation/providers/cart_provider.dart` |
-| Terakhir diperbarui | 2026-11-22 |
+| Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `done` berarti implementasi dan verifikasi utama sudah lulus.
@@ -31,7 +31,8 @@ berpindah tab.
 
 ## 2. Scope
 
-- Header brand, badge UMKM, status buka/ETA, notifikasi, dan alamat.
+- Header brand, badge UMKM, status buka/ETA, notifikasi, dan alamat utama
+  dari `primaryAddressProvider`; tap alamat membuka `/profile/addresses`.
 - Hero promo dengan CTA ke menu unggulan.
 - Filter kategori horizontal: Semua, Seblak, Makanan, Cemilan, Minuman.
 - Section Menu Juara & Best Seller.
@@ -40,7 +41,8 @@ berpindah tab.
 - Kartu menu dapat ditekan untuk membuka `/menu/:id`.
 - Sticky order bar dengan ringkasan keranjang.
 - Bottom navigation Beranda/Pesanan/Profil.
-- Feedback prototype untuk notifikasi dan ubah alamat.
+- Feedback prototype untuk notifikasi; alamat dikelola di
+  `/profile/addresses`.
 
 ---
 
@@ -52,7 +54,8 @@ berpindah tab.
   ada tombol `+`.
 - Halaman Keranjang, Pesanan, Tracking, dan Profil.
 - Backend, API, database, auth, dan repository.
-- Layar notifikasi dan pemilih alamat; saat ini hanya SnackBar.
+- Layar notifikasi; saat ini hanya SnackBar. Pengelolaan alamat ada di
+  `/profile/addresses`.
 - Search, favorit, dan dark mode.
 
 ---
@@ -61,7 +64,7 @@ berpindah tab.
 
 | Screen | Section | Komponen desain | Token | Gambar | State | Interaksi |
 | --- | --- | --- | --- | --- | --- | --- |
-| `/home` | Header | `HomeHeader`, `AppUmkmBadge` | `surface`, `primary`, `outline-variant`, `elevation.header` | icon | default; pressed | Notifikasi dan `Ubah` memunculkan SnackBar |
+| `/home` | Header | `HomeHeader`, `AppUmkmBadge` | `surface`, `primary`, `outline-variant`, `elevation.header` | icon | default; pressed; belum ada alamat | Notifikasi SnackBar; `Ubah` membuka `/profile/addresses` |
 | `/home` | Hero promo | `HeroBanner`, `AppButton`, `AppNetworkImage` | `primary`, `primary-container`, `on-primary`, `radius.xl`, `radius.full` | remote, foto bulat | default; compact; pressed | CTA membuka menu unggulan |
 | `/home` | Filter kategori | `CategoryFilterBar`, `AppCategoryChip` | `secondary-container`, `surface-container-low`, `outline-variant` | none | selected; unselected | Tap mengubah section yang tampil |
 | `/home` | Menu Juara | `FeaturedCard`, `AppButton`, `AppNetworkImage` | `surface-container-lowest`, `primary`, `price` | remote 16:9 | default; compact; pressed | CTA `Pilih Topping` membuka Detail Menu |
@@ -112,7 +115,7 @@ memakai private widget `_FeaturedSection` di `home_page.dart`.
 | Keranjang kosong | Semua item dihapus | Sticky bar disembunyikan; konten tetap dapat digulir |
 | Pindah tab | Tap bottom nav | `goBranch` ke Beranda/Pesanan/Profil |
 | Notifikasi | Tap icon lonceng | SnackBar `Belum ada notifikasi baru.` |
-| Ubah alamat | Tap `Ubah` | SnackBar `Ubah alamat belum tersedia di prototype.` |
+| Ubah alamat | Tap `Ubah` | Membuka `/profile/addresses` |
 | Lebar < 360 | Layout | Hero dan FeaturedCard memakai varian compact |
 | Text scale > 1.5 | Layout | Hero/Featured compact; harga `AppDishCard` turun full-width; sticky bar menjadi kolom |
 | Text scale > 1.25 | Layout | Grid Cemilan fallback ke list |
@@ -142,7 +145,7 @@ Loading/error hanya berlaku untuk gambar remote.
 
 | Lokasi | Copy |
 | --- | --- |
-| Header | `Seblak Lokuak`, `UMKM`, `Buka`, `• 15–25 menit`, `Kirim ke: Jl. Melati No. 14, RT 03/05`, `Ubah` |
+| Header | `Seblak Lokuak`, `UMKM`, `Buka`, `• 15–25 menit`, `Kirim ke: {alamat utama}`, `Ubah`; tanpa alamat: `Atur alamat pengantaran` |
 | Hero badge | `PROMO SPESIAL HARI INI` (normal), `PROMO SPESIAL` (compact) |
 | Hero judul | `Seblak Prasmanan Juara` |
 | Hero deskripsi | `Bebas racik topping & level pedas cabai rawit asli. Mulai 10rb langsung kenyang poll!` (normal), `Bebas racik topping & level pedas. Mulai Rp10rb!` (compact) |
@@ -154,7 +157,7 @@ Loading/error hanya berlaku untuk gambar remote.
 | Featured CTA | `Pilih Topping` (normal), `Pilih` (compact) |
 | Sticky bar | `{n} Item di Keranjang`, `Rp {total}`, `Lihat Pesanan` (normal), `Lihat` (compact), `Lihat Pesanan` (large text) |
 | Bottom nav | `Beranda`, `Pesanan`, `Profil`; badge `3` |
-| SnackBar | `Belum ada notifikasi baru.`, `Ubah alamat belum tersedia di prototype.` |
+| SnackBar | `Belum ada notifikasi baru.` |
 
 ---
 
@@ -189,7 +192,7 @@ adalah verifikasi lanjutan yang belum tercatat.
 - [x] Kartu menu membuka `/menu/:id`.
 - [x] CTA hero dan featured membuka menu unggulan.
 - [x] Sticky bar membuka `/cart`; bottom nav berpindah tab.
-- [x] SnackBar notifikasi dan ubah alamat muncul.
+- [x] SnackBar notifikasi muncul; alamat membuka `/profile/addresses`.
 - [x] Tidak ada tombol `+` pada kartu menu.
 - [x] Gambar remote memakai `AppNetworkImage`.
 - [x] Tidak ada overflow pada 320, 390, dan text scale 2.0.
@@ -223,8 +226,8 @@ Tidak ada artefak screenshot yang disimpan di repo.
 1. **Keranjang masih mock.** State awal kosong. Detail Menu sekarang
    menambah item dan total, tetapi Beranda sendiri belum punya aksi tambah
    langsung. Perlu keputusan produk untuk alur tambah item.
-2. **Notifikasi dan alamat masih SnackBar.** Belum ada layar notifikasi atau
-   pemilih alamat.
+2. **Notifikasi masih SnackBar.** Belum ada layar notifikasi; pengelolaan
+   alamat sudah ada di `/profile/addresses`.
 3. **Sinkronisasi `DESIGN.md` §5 selesai.** Dokumen sudah memakai kartu
    tap-only, thumbnail 96×96, `Lihat Pesanan`, dan nav 72.
 4. **Hit target chip kategori.** Perlu dipastikan 48 dp atau ditambah perluasan

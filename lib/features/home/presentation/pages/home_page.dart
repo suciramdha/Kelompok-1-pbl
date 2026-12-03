@@ -6,6 +6,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/remote_images.dart';
 import '../../../../core/layout/app_sticky_order_bar.dart';
+import '../../../address/presentation/providers/address_provider.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../mock/home_mock.dart';
 import '../providers/home_filter_provider.dart';
@@ -22,6 +23,7 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(homeFilterProvider);
     final cart = ref.watch(cartProvider);
+    final primaryAddress = ref.watch(primaryAddressProvider);
 
     void showInfo(String message) {
       ScaffoldMessenger.of(context)
@@ -74,9 +76,9 @@ class HomePage extends ConsumerWidget {
     return Column(
       children: [
         HomeHeader(
+          address: primaryAddress?.addressLine,
           onNotifications: () => showInfo('Belum ada notifikasi baru.'),
-          onChangeAddress: () =>
-              showInfo('Ubah alamat belum tersedia di prototype.'),
+          onChangeAddress: () => context.push(AppRoutes.profileAddresses),
         ),
         Expanded(
           child: Stack(

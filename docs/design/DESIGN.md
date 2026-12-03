@@ -599,8 +599,33 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Aksi:** `Simpan Perubahan` primary full-width dengan label `label-lg` dan
   ikon check 18, sama dengan CTA lain; `Batal` varian neutral full-width.
 - **State:** error validasi per field, sukses lewat SnackBar, loading/error
-  avatar lewat `AppNetworkImage`. Aksi foto dan kelola alamat hanya feedback
-  prototype karena belum ada image picker/route alamat.
+  avatar lewat `AppNetworkImage`. Aksi foto masih feedback prototype;
+  `Kelola Daftar Alamat` membuka `/profile/addresses`.
+
+### Kelola Alamat & Pilih Lokasi
+
+- **Daftar alamat:** app bar back 48 + judul `Alamat Tersimpan` + tambah 48;
+  kartu putih `surface-container-lowest`, border `outline-variant`, radius
+  `lg`, padding 16; ikon label, judul, badge `Utama` (`primary-fixed`),
+  penerima, nomor HP, alamat maks. 2 baris, patokan; menu aksi 48. Jarak antar
+  kartu 16.
+- **Form:** app bar back + judul; section `Lokasi Pengantaran` dan
+  `Detail Alamat`; kartu putih; field `AppTextField`; chip label
+  `Rumah`/`Kantor`/`Lainnya`; toggle alamat utama; CTA sticky `Simpan Alamat`;
+  aksi hapus `dangerTonal` di mode ubah.
+- **Lokasi:** preview statis 140 dp (bukan peta jaringan) dengan pin; tombol
+  `Pilih di Peta`/`Ubah Lokasi`; error lokasi `error`.
+- **Peta:** full-screen OSM raster, filter desaturasi hanya pada tile; pin
+  tetap 48 `primary` + border `on-primary`; tombol back/recenter bulat 48
+  `surface-container-lowest` + border; atribusi OSM terlihat di kiri bawah.
+- **Sheet:** `surface-container-lowest`, radius atas `xl`, handle
+  `outline-variant`, judul `Pilih lokasi`, aksi `Cari` secondary, blok alamat
+  `surface-container-low`, CTA `Konfirmasi` primary full-width; maks. 55%
+  tinggi layar + scroll saat teks besar.
+- **State:** reverse geocode loading/gagal; izin ditolak/permanen; layanan
+  lokasi mati; pencarian kosong; simpan/ubah/hapus sukses lewat SnackBar.
+- **Tile:** OSM `tile.openstreetmap.org`, User-Agent `id.lokuak.app`, atribusi
+  `© OpenStreetMap contributors`; tidak ada API key.
 
 ---
 
@@ -700,6 +725,7 @@ spesifikasi baru.
 | Riwayat Pesanan | `c60bf40707b647c783bdaf626116aa1f` | active |
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | active |
+| Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | active, non-Stitch |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | hidden legacy |
 
 **Source of truth:** `namedColors`, `typography`, `rounded`, dan `spacing` dari

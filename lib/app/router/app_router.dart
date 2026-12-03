@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/layout/app_bottom_nav.dart';
+import '../../features/address/presentation/models/saved_address.dart';
+import '../../features/address/presentation/pages/address_form_page.dart';
+import '../../features/address/presentation/pages/address_list_page.dart';
+import '../../features/address/presentation/pages/address_map_picker_page.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/menu/presentation/mock/customize_mock.dart';
@@ -93,6 +97,28 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.profileEdit,
       builder: (context, state) => const EditProfilePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.profileAddresses,
+      builder: (context, state) => const AddressListPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.profileAddressNew,
+      builder: (context, state) => const AddressFormPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.profileAddressEdit,
+      builder: (context, state) =>
+          AddressFormPage(addressId: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: AppRoutes.profileAddressPicker,
+      builder: (context, state) {
+        final extra = state.extra;
+        return AddressMapPickerPage(
+          args: extra is AddressPickerArgs ? extra : null,
+        );
+      },
     ),
   ],
 );

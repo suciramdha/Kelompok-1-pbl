@@ -28,9 +28,12 @@ sengaja tidak digunakan.
 | Riwayat Pesanan | `c60bf40707b647c783bdaf626116aa1f` | `/orders` | active |
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | `/profile` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | `/profile/edit` | active |
+| Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | `/profile/addresses` | active |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
 
-**Jangan implementasikan** screen hidden legacy.
+Kelola Alamat adalah layar turunan non-Stitch; referensi layout berasal dari
+screenshot pengguna dan diadaptasi ke token Seblak Lokuak. **Jangan
+implementasikan** screen hidden legacy.
 
 ---
 
@@ -39,7 +42,7 @@ sengaja tidak digunakan.
 | Komponen desain | Sumber | Widget Flutter | Path | Varian | Status | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
 | Button / Primary | Stitch | `AppButton` | `lib/core/ui/app_button.dart` | primary, secondary, neutral, onBrand, ghost, danger, dangerTonal | ada | content-sized + padding; hit target 48; icon leading/trailing; `labelMaxLines` untuk CTA 2 baris; `dangerTonal` = `error-container`/`on-error-container` |
-| Text field | Stitch | `AppTextField` | `lib/core/ui/app_text_field.dart` | default, error, read-only, disabled | ada | Label + trailing slot, leading icon, validator, helper, focus/error; counter tersembunyi saat `maxLength` |
+| Text field | Stitch | `AppTextField` | `lib/core/ui/app_text_field.dart` | default, error, read-only, disabled, multiline | ada | Label + trailing slot, leading icon, validator, helper, focus/error; counter tersembunyi saat `maxLength`; `minLines`/`maxLines` untuk alamat dan catatan |
 | Card/container | Stitch | `AppCard` | `lib/core/ui/app_card.dart` | elevated, outlined, filled | rencana | Radius/elevation theme |
 | Badge/chip | Stitch | `AppBadge` | `lib/core/ui/app_badge.dart` | neutral, brand, success, secondary, danger | ada | Pill; `label-small`; ikon opsional 14; tanpa putih di `secondary-container` |
 | App scaffold | Stitch | `AppScaffold` | `lib/core/layout/app_scaffold.dart` | default, with-bottom-nav | rencana | SafeArea, app bar, bottom nav |
@@ -102,7 +105,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 6 section + sticky checkout + empty state |
 | cart | `CartCardSurface` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; permukaan kartu putih + border + radius |
 | cart | `CartSectionCard` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; header ikon + judul + isi berjarak |
-| cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat, catatan, badge mitra, `Ubah` |
+| cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat utama dari provider, catatan kondisional, badge, `Ubah`; state kosong + CTA tambah |
 | cart | `CartItemTile` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | ada; thumbnail 80 di kanan; nama + baris pilihan (`Tingkat Kepedasan`/`Topping`/`Suhu`/`Kuah`, maks. 2 baris + ellipsis) + harga di kiri; badge `Edit` pill border `primary` tinggi 32/hit = visual (jika `canEdit`) + stepper; tanpa deskripsi menu; `Edit` membuka Detail/Kustomisasi terisi lalu `updateItem`; tanpa icon hapus; `−` qty 1 memicu dialog konfirmasi; baris catatan membuka drawer |
 | cart | `CartItemNoteSheet` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | ada; bottom sheet edit catatan item, textarea borderless + `Simpan` |
 | cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; input driver 120 tanpa quick tag |
@@ -136,6 +139,19 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | payment | `QrisErrorState` | `lib/features/payment/presentation/widgets/qris_error_state.dart` | ada; copy per `QrisFailure` + `Coba Lagi` |
 | payment | `QrisSuccessCard` | `lib/features/payment/presentation/widgets/qris_success_card.dart` | ada; konfirmasi lokal (mock) setelah `Saya Sudah Bayar` |
 | payment | `QrisActionBar` | `lib/features/payment/presentation/widgets/qris_action_bar.dart` | ada; CTA primary full width + safe area |
+| address | `AddressListPage` | `lib/features/address/presentation/pages/address_list_page.dart` | ada; `/profile/addresses`, daftar kartu, empty state, tambah/ubah/hapus/utama |
+| address | `AddressFormPage` | `lib/features/address/presentation/pages/address_form_page.dart` | ada; `/profile/addresses/new` dan `/:id/edit`, validasi, lokasi wajib, toggle utama, hapus |
+| address | `AddressMapPickerPage` | `lib/features/address/presentation/pages/address_map_picker_page.dart` | ada; peta OSM full-screen, pin tengah, lokasi saat ini, cari, konfirmasi |
+| address | `SavedAddressCard` | `lib/features/address/presentation/widgets/saved_address_card.dart` | ada; label + ikon, badge `Utama`, penerima, HP, alamat, patokan, menu aksi |
+| address | `AddressFormSection` | `lib/features/address/presentation/widgets/address_form_section.dart` | ada; kartu putih berjudul + ikon untuk field form |
+| address | `AddressLocationCard` | `lib/features/address/presentation/widgets/address_location_card.dart` | ada; preview lokasi statis 140 dp, error, tombol pilih/ubah |
+| address | `AddressMapPin` | `lib/features/address/presentation/widgets/address_map_pin.dart` | ada; pin tengah 48 `primary` + border `on-primary` |
+| address | `AddressPickerSheet` | `lib/features/address/presentation/widgets/address_picker_sheet.dart` | ada; handle, judul, `Cari`, blok alamat loading/error, `Konfirmasi` |
+| address | `AddressSearchSheet` | `lib/features/address/presentation/widgets/address_search_sheet.dart` | ada; pencarian native, min. 3 karakter, hasil, empty state |
+| address | `MapConfig` | `lib/core/constants/map_config.dart` | ada; tile OSM, UA `id.lokuak.app`, atribusi, zoom, debounce |
+
+Catatan: `AddressMapPickerPage` memakai tile raster OSM dengan filter
+desaturasi; tidak ada Google Maps atau API key. Atribusi OSM wajib terlihat.
 
 ---
 
@@ -153,7 +169,8 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 
 ## 6. Aturan gambar
 
-- URL map: `lib/core/constants/remote_images.dart`.
+- URL gambar: `lib/core/constants/remote_images.dart`.
+- Tile peta: `lib/core/constants/map_config.dart` (bukan `RemoteImages`).
 - Foto makanan/hero: curated Unsplash direct URL; fallback Picsum seed.
 - Avatar: Pravatar; placeholder: Placehold.co.
 - `Image.network` hanya di `AppNetworkImage`.

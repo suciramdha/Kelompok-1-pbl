@@ -247,6 +247,29 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
 - Screenshot desain di `docs/design/refs/` hanya referensi QA, bukan asset
   aplikasi.
 
+### 7.1 Peta, lokasi & alamat
+
+- Peta memakai `flutter_map` + tile raster OSM; konfigurasi URL, User-Agent,
+  atribusi, zoom, dan debounce terpusat di
+  `lib/core/constants/map_config.dart`.
+- Jangan menaruh URL tile atau `userAgentPackageName` langsung di widget.
+- **DILARANG** memakai `com.example.*` sebagai User-Agent tile; OSM dapat
+  memblokir tile. Gunakan `id.lokuak.app` sampai applicationId diganti.
+- Atribusi `© OpenStreetMap contributors` wajib terlihat dan tidak boleh
+  tertutup sheet/tombol.
+- Lokasi memakai `geolocator` foreground saja; deklarasikan izin Android
+  `ACCESS_COARSE_LOCATION`/`ACCESS_FINE_LOCATION` dan iOS
+  `NSLocationWhenInUseUsageDescription`. Jangan menambah background location.
+- Geocoding memakai `geocoding` native dengan locale `id_ID`; reverse geocode
+  di-debounce dan pencarian hanya saat pengguna menekan `Cari`, bukan per
+  ketikan.
+- Jangan memakai Google Maps, Mapbox, atau API berbayar tanpa keputusan produk
+  dan persetujuan dependency.
+- Alamat tersimpan tetap state UI in-memory; tidak ada database/backend/
+  repository/persistence sampai backend disetujui.
+- Widget test tidak boleh memuat tile jaringan; uji service/provider dan UI di
+  luar peta, atau override provider geocoding/lokasi.
+
 ---
 
 ## 8. State, form, dan interaksi

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
+import '../../../address/presentation/providers/address_provider.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/preference_tile.dart';
 import '../widgets/profile_header.dart';
@@ -33,6 +34,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
+    final primaryAddress = ref.watch(primaryAddressProvider);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -78,15 +80,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   PreferenceTile(
                     icon: Icons.location_on_outlined,
                     title: 'Alamat Tersimpan',
-                    trailing: _PillBadge(
-                      label: 'Utama',
-                      background: scheme.secondaryFixed,
-                      foreground: scheme.onSecondaryFixed,
-                    ),
+                    trailing: primaryAddress == null
+                        ? null
+                        : _PillBadge(
+                            label: 'Utama',
+                            background: scheme.secondaryFixed,
+                            foreground: scheme.onSecondaryFixed,
+                          ),
                     showChevron: true,
-                    onTap: () => _showMessage(
-                      'Ubah alamat belum tersedia di prototype.',
-                    ),
+                    onTap: () => context.push(AppRoutes.profileAddresses),
                   ),
                   PreferenceTile(
                     icon: Icons.receipt_long_outlined,

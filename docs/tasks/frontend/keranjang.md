@@ -12,7 +12,7 @@
 | Screen ID Stitch | `bf1c60ee794b45788adcd987f8f81168` |
 | Status | `done` |
 | Mock | `lib/features/cart/presentation/mock/cart_mock.dart` |
-| Terakhir diperbarui | 2026-11-30 |
+| Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `done`: implementasi selesai dan `flutter analyze` bersih; e2e, widget
@@ -31,8 +31,10 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 ## 2. Scope
 
 - App bar: back, judul `Keranjang & Checkout`, bantuan prototype.
-- Kartu alamat: nama alamat, badge `Alamat Utama`, alamat, catatan alamat,
-  dan aksi `Ubah`.
+- Kartu alamat: alamat utama dari `primaryAddressProvider` (label, badge
+  `Alamat Utama`, alamat, patokan/catatan) dan aksi `Ubah` yang membuka
+  `/profile/addresses`. Jika belum ada alamat utama, tampil kartu kosong dengan
+  CTA `Tambah Alamat`.
 - Kartu `Pesanan Kamu (n Menu)`: daftar line item; thumbnail di kanan; nama,
   maksimal dua baris per pilihan terpilih (ellipsis), harga, badge `Edit` (pill
   border `primary`, hit area sama dengan badge), quantity stepper, dan catatan
@@ -56,14 +58,17 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 - Empty state defensif saat cart kosong.
 - Riverpod untuk line item, quantity, pembayaran, dan total; state catatan
   driver bersifat lokal halaman.
-- Feedback prototype lewat SnackBar untuk bantuan, ubah alamat, dan checkout.
+- Feedback prototype lewat SnackBar untuk bantuan dan checkout; alamat dikelola
+  di halaman `/profile/addresses`.
 
 ---
 
 ## 3. Di luar scope
 
 - Pembuatan pesanan, checkout final, pembayaran nyata, dan halaman tracking.
-- Pemilih alamat, pusat bantuan, dan integrasi payment gateway.
+- Pemilihan alamat langsung dari checkout; pengelolaan alamat ada di
+  `/profile/addresses`. Pusat bantuan dan integrasi payment gateway juga di luar
+  scope.
 - Kupon, voucher, potongan ongkir, dan diskon.
 - Transfer bank / virtual account.
 - Hapus item tanpa konfirmasi; penghapusan hanya lewat dialog qty 1.
@@ -81,7 +86,7 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
 | Screen | Section | Komponen desain | Token | Gambar | State | Interaksi |
 | --- | --- | --- | --- | --- | --- | --- |
 | `/cart` | App bar | Back, judul, bantuan | `surface`, `on-surface`, `on-surface-variant`, `outline-variant` | icon | default; pressed; large text | Back; SnackBar bantuan |
-| `/cart` | Alamat | `CartAddressCard`, badge alamat | `surface-container-lowest`, `surface-container-low`, `secondary-fixed`, `on-secondary-fixed`, `outline-variant` | icon | default; pressed; large text | `Ubah` memunculkan SnackBar |
+| `/cart` | Alamat | `CartAddressCard`, badge alamat | `surface-container-lowest`, `surface-container-low`, `secondary-fixed`, `on-secondary-fixed`, `outline-variant` | icon | default; pressed; large text; belum ada alamat | `Ubah` membuka `/profile/addresses`; kartu kosong menampilkan `Tambah Alamat` |
 | `/cart` | Pesanan | `CartItemTile`, `AppQuantityStepper`, `AppNetworkImage` | `surface-container-low`, `primary`, `on-primary`, `price`, `outline-variant` | remote 80×80 di kanan | default; qty 1–20; pressed; image loading/error; text scale 2.0; dengan/tanpa pilihan; dialog konfirmasi | Ubah qty; `Edit` pilihan; `−` pada qty 1 membuka dialog hapus |
 | `/cart` | Edit pilihan | Detail Menu / Kustomisasi (reuse) | `primary`, `secondary`, `surface-container-low`, `outline-variant` | remote | prefilled; validation; CTA `Simpan Perubahan` | Tap `Edit` → buka halaman menu dengan pilihan item terisi → simpan memperbarui item yang sama |
 | `/cart` | Tambah menu | Tombol beige full-width | `surface-container-low`, `secondary` | icon | default; pressed | Kembali ke Beranda |
@@ -106,7 +111,7 @@ label `Total Pembayaran` diperbesar.
 | --- | --- | --- | --- | --- |
 | Halaman keranjang | — | `create` | `lib/features/cart/presentation/pages/cart_page.dart` | Layar baru; `/cart` masih placeholder |
 | Kartu section | — | `create` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | Container putih + border + radius konsisten untuk section berjudul |
-| Kartu alamat | — | `create` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | Struktur alamat, badge alamat, catatan, dan aksi `Ubah` |
+| Kartu alamat | `CartAddressCard` | `extend` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | Alamat utama dari provider + state kosong dengan CTA tambah |
 | Item keranjang | `CartItemTile` (rencana) | `create` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | Thumbnail, racikan, harga, qty, catatan; baris catatan membuka drawer |
 | Dialog konfirmasi hapus | — | `create` | `lib/features/cart/presentation/pages/cart_page.dart` | `AlertDialog` qty 1: Batal/Hapus; private di halaman |
 | Drawer catatan item | — | `create` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | `showModalBottomSheet` tinggi, judul, textarea borderless, Simpan; dipicu baris catatan item |
@@ -150,7 +155,8 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Ongkir tersembunyi | `none`/`Pick Up` | Baris `Ongkos Kirim` tidak tampil; total tanpa ongkir | `OrderSummary` |
 | Input driver | Fokus + ketik | Maksimal 120 karakter; tanpa counter; keyboard tidak menutup field | `AppNoteField` |
 | Bantuan | Tap ikon `?` | SnackBar `Pusat bantuan belum tersedia di prototype.` | App bar |
-| Ubah alamat | Tap `Ubah` | SnackBar `Ubah alamat belum tersedia di prototype.` | `CartAddressCard` |
+| Ubah alamat | Tap `Ubah` | Membuka `/profile/addresses` | `CartAddressCard` |
+| Alamat kosong | Belum ada alamat utama | Kartu `Alamat pengantaran belum dipilih` + CTA `Tambah Alamat` | `CartAddressCard` |
 | Checkout | Tap `Pesan Sekarang` | SnackBar `Checkout belum tersedia di prototype.` | `CartCheckoutBar` |
 | Image loading | Thumbnail dimuat | Placeholder progres `AppNetworkImage` | `AppNetworkImage` |
 | Image error | Thumbnail gagal | Fallback ikon restoran | `AppNetworkImage` |
@@ -166,8 +172,9 @@ remote.
 ## 7. Data & mock
 
 - `cart_mock.dart` (`// MOCK ONLY — hapus saat backend tersedia.`):
-  - `CartAddress`: `Kost Mahasiswa UI Depok`, `Alamat Utama`,
-    `Jl. Melati No. 14, Beji, Depok`, catatan kamar.
+  - `CartAddress` adalah model tampilan kartu; nilainya dipetakan dari
+    `primaryAddressProvider` (`SavedAddress`), bukan konstanta alamat statis.
+    Seed alamat ada di `AddressMock` (Bandung primary + kantor Jakarta).
   - `cartDeliveryFee = 8000`, `cartServiceFee = 2000`,
     `cartDistanceLabel = '1.8 km'`.
   - `cartPaymentOptions`: QRIS (tag `Bebas Biaya`) dan Tunai / COD.
@@ -218,7 +225,8 @@ remote.
 | Lokasi | Copy |
 | --- | --- |
 | App bar | `Keranjang & Checkout`, tooltip `Kembali`, `Bantuan` |
-| Alamat | `Kost Mahasiswa UI Depok`, `Alamat Utama`, `Jl. Melati No. 14, Beji, Depok`, `Catatan:`, `Ubah` |
+| Alamat | `{label alamat utama}`, `Alamat Utama`, `{alamat lengkap}`, `Catatan:`, `Ubah` |
+| Alamat kosong | `Alamat pengantaran belum dipilih`, `Tambahkan alamat supaya pesanan bisa diantar ke tempat yang tepat.`, `Tambah Alamat` |
 | Pesanan | `Pesanan Kamu ({n} Menu)`, `Tambah Menu Lainnya` |
 | Item | `{nama}`, `Tingkat Kepedasan: {nilai}`, `Topping: {nilai}`, `Suhu: {nilai}`, `Kuah: {nilai}`, `{harga}`, `{catatan}` |
 | Edit item | `Edit`, `Simpan Perubahan` |
@@ -230,7 +238,7 @@ remote.
 | Sticky bar | `Total Pembayaran`, `{total}`, `Pesan Sekarang` |
 | Dialog hapus | `Hapus item?`, `{nama item} akan dihapus dari keranjang.`, `Batal`, `Hapus` |
 | Empty | `Keranjang masih kosong`, `Yuk pilih menu favoritmu dulu.`, `Kembali ke Beranda` |
-| SnackBar | `Pusat bantuan belum tersedia di prototype.`, `Ubah alamat belum tersedia di prototype.`, `Item dihapus dari keranjang.`, `Checkout belum tersedia di prototype.`, `Perubahan {nama} disimpan.` |
+| SnackBar | `Pusat bantuan belum tersedia di prototype.`, `Item dihapus dari keranjang.`, `Checkout belum tersedia di prototype.`, `Perubahan {nama} disimpan.` |
 
 Copy yang **tidak boleh muncul lagi di halaman Keranjang**: `Estimasi
 Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
@@ -273,8 +281,10 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 - [x] Revisi Stitch diterapkan: ETA, badge brand, badge `Mitra Juara UMKM`,
       kupon, VA, diskon, jaminan, dan chevron hilang; label
       `Total Pembayaran` besar.
-- [x] App bar, alamat, pesanan, catatan driver, pembayaran, rincian, dan sticky
-      bar tampil.
+- [x] App bar, alamat utama, pesanan, catatan driver, pembayaran, rincian, dan
+      sticky bar tampil.
+- [x] Alamat mengikuti `primaryAddressProvider`; `Ubah` membuka
+      `/profile/addresses`; state tanpa alamat menampilkan CTA tambah.
 - [x] Keranjang dimulai kosong; empty state tampil sebelum ada item.
 - [x] Qty 1–20 mengubah subtotal, item count, dan total.
 - [x] Item menampilkan nama, foto di kanan, maksimal dua baris per pilihan

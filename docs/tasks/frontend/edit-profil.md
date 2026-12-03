@@ -13,7 +13,7 @@
 | Screen ID Stitch | `9da500fabcac4eac9947a449383b3616` |
 | Status | `in-progress` |
 | Mock | `lib/features/profile/presentation/mock/profile_mock.dart`, `lib/features/profile/presentation/providers/profile_provider.dart` |
-| Terakhir diperbarui | 2026-11-24 |
+| Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `in-progress`: implementasi selesai dan `flutter analyze` bersih; e2e,
@@ -38,8 +38,9 @@ autentikasi, backend, atau persistence.
 - Kartu `Data Diri Pengguna`: Nama, Username + badge `Tersedia`, Nomor
   Handphone/WhatsApp + badge `Terverifikasi`, Email, ID Pengguna read-only +
   catatan `Terdaftar sejak`.
-- Kartu `Alamat Pengiriman Utama` dengan badge `Utama`, alamat tersimpan, dan
-  aksi `Kelola Daftar Alamat`.
+- Kartu `Alamat Pengiriman Utama` dengan badge `Utama`, alamat utama dari
+  `primaryAddressProvider`, dan aksi `Kelola Daftar Alamat` yang membuka
+  `/profile/addresses`.
 - Validasi field, CTA `Simpan Perubahan`, dan `Batal`.
 - Perubahan tersimpan ke provider UI-only dan terlihat di `/profile` setelah
   kembali.
@@ -50,7 +51,8 @@ autentikasi, backend, atau persistence.
 
 - Pemilih foto/galeri/kamera dan unggah berkas; belum ada dependency atau
   endpoint.
-- Pengelolaan daftar alamat; route alamat belum ada.
+- Form tambah/ubah alamat dan peta ada di `/profile/addresses`; halaman ini
+  hanya menampilkan alamat utama dan tautan ke pengelolaan alamat.
 - Persistence, database, backend, API, repository, auth, dan schema.
 - Autentikasi dan guard route palsu.
 - Dark mode.
@@ -66,7 +68,7 @@ autentikasi, backend, atau persistence.
 | `/profile/edit` | Header | `AppBar`, `AppButton` `Simpan`, back 48 | `surface`, `outline-variant`, `primary`, `on-primary` | icon | default; pressed; large text | Back; Simpan memvalidasi lalu menyimpan |
 | `/profile/edit` | Avatar | `EditProfileAvatarSection`, `AppNetworkImage`, badge kamera | `surface-container-low`, `secondary-container`, `on-secondary-container`, `primary`, `on-surface-variant`, `elevation.card` | avatar remote | default; image loading/error; pressed; large text | Kamera/`Ubah Foto Profil` memberi SnackBar prototype |
 | `/profile/edit` | Data diri | `EditProfileDataCard`, `AppTextField`, `AppBadge` | `surface-container-lowest`, `outline-variant`, `surface-container-low`, `secondary-container`, `primary-fixed`, `secondary-fixed`, `tertiary`, `error` | icon | default; focused; error validasi; read-only; large text | Input teks; validasi saat interaksi dan Simpan |
-| `/profile/edit` | Alamat | `EditProfileAddressCard`, `AppBadge` | `surface-container-lowest`, `surface-container-low`, `surface-container`, `outline-variant`, `primary-fixed`, `secondary`, `on-surface` | icon | default; pressed; large text | `Kelola Daftar Alamat` memberi SnackBar prototype |
+| `/profile/edit` | Alamat | `EditProfileAddressCard`, `AppBadge` | `surface-container-lowest`, `surface-container-low`, `surface-container`, `outline-variant`, `primary-fixed`, `secondary`, `on-surface` | icon | default; pressed; large text; belum ada alamat | `Kelola Daftar Alamat` membuka `/profile/addresses` |
 | `/profile/edit` | Aksi | `AppButton` primary + neutral | `primary`, `on-primary`, `surface-container-low`, `on-surface`, `outline-variant` | icon | default; pressed; large text | Simpan; Batal kembali ke Profil |
 
 ---
@@ -102,7 +104,7 @@ autentikasi, backend, atau persistence.
 | Image error | Avatar gagal | Fallback inisial nama | `EditProfileAvatarSection` |
 | Large text | Text scale > 1.5 | Label/badge turun; header 72; CTA maks. 2 baris | `AppTextField`, `EditProfileDataCard`, `EditProfileAddressCard` |
 | Foto | Tap kamera/`Ubah Foto Profil` | SnackBar `Ubah foto profil belum tersedia di prototype.` | `EditProfileAvatarSection` |
-| Alamat | Tap `Kelola Daftar Alamat` | SnackBar `Ubah alamat belum tersedia di prototype.` | `EditProfileAddressCard` |
+| Alamat | Tap `Kelola Daftar Alamat` | Membuka `/profile/addresses` | `EditProfileAddressCard` |
 
 Tidak ada loading/success async palsu; tidak ada delay buatan. Badge `Tersedia`
 bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
@@ -137,7 +139,7 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
 | Validasi | `Nama lengkap wajib diisi.`, `Nama minimal 3 karakter.`, `Username diawali @ dan 3–20 karakter.`, `Nomor handphone tidak valid.`, `Format email tidak valid.` |
 | Alamat | `Alamat Pengiriman Utama`, `Utama`, `Alamat Tersimpan (Utama)`, `Kelola Daftar Alamat` |
 | Aksi | `Simpan Perubahan`, `Batal` |
-| SnackBar | `Perubahan profil berhasil disimpan.`, `Ubah foto profil belum tersedia di prototype.`, `Ubah alamat belum tersedia di prototype.` |
+| SnackBar | `Perubahan profil berhasil disimpan.`, `Ubah foto profil belum tersedia di prototype.` |
 
 ---
 

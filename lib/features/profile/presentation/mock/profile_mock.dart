@@ -12,7 +12,5 @@ abstract final class ProfileMock {
   static const userId = 'SLK-ID-9824-JKT';
   static const memberSince = 'Maret 2023';
   static const username = '@siti.rahmawati';
-  static const addressLabel = 'Alamat Tersimpan (Utama)';
-  static const address = 'Jl. Sukajadi Indah RT 02/06, Sukajadi, Kota Bandung';
   static const avatarSeed = 'siti-rahmawati';
 }

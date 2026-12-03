@@ -11,8 +11,6 @@ class ProfileNotifier extends Notifier<ProfileData> {
     username: ProfileMock.username,
     phone: ProfileMock.phone,
     email: ProfileMock.email,
-    addressLabel: ProfileMock.addressLabel,
-    address: ProfileMock.address,
     userId: ProfileMock.userId,
     memberSince: ProfileMock.memberSince,
     supportCount: ProfileMock.supportCount,

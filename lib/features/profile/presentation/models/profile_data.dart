@@ -5,8 +5,6 @@ class ProfileData {
     required this.username,
     required this.phone,
     required this.email,
-    required this.addressLabel,
-    required this.address,
     required this.userId,
     required this.memberSince,
     required this.favoriteSummary,
@@ -19,8 +17,6 @@ class ProfileData {
   final String username;
   final String phone;
   final String email;
-  final String addressLabel;
-  final String address;
   final String userId;
   final String memberSince;
   final String favoriteSummary;
@@ -33,8 +29,6 @@ class ProfileData {
     String? username,
     String? phone,
     String? email,
-    String? addressLabel,
-    String? address,
     String? userId,
     String? memberSince,
     String? favoriteSummary,
@@ -47,8 +41,6 @@ class ProfileData {
       username: username ?? this.username,
       phone: phone ?? this.phone,
       email: email ?? this.email,
-      addressLabel: addressLabel ?? this.addressLabel,
-      address: address ?? this.address,
       userId: userId ?? this.userId,
       memberSince: memberSince ?? this.memberSince,
       favoriteSummary: favoriteSummary ?? this.favoriteSummary,

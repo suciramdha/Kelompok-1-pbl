@@ -10,15 +10,23 @@ class HomeHeader extends StatelessWidget {
     super.key,
     required this.onNotifications,
     required this.onChangeAddress,
+    this.address,
   });
 
   final VoidCallback onNotifications;
   final VoidCallback onChangeAddress;
 
+  /// Alamat pengantaran utama; `null`/kosong menampilkan ajakan mengatur.
+  final String? address;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final destination = address?.trim() ?? '';
+    final destinationLabel = destination.isEmpty
+        ? 'Atur alamat pengantaran'
+        : 'Kirim ke: $destination';
 
     return ClipRect(
       child: BackdropFilter(
@@ -126,42 +134,46 @@ class HomeHeader extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  InkWell(
-                    onTap: onChangeAddress,
-                    borderRadius: context.radius.baseRadius,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: 16,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              'Kirim ke: Jl. Melati No. 14, RT 03/05',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
+                  Semantics(
+                    button: true,
+                    label: 'Ubah alamat pengantaran',
+                    child: InkWell(
+                      onTap: onChangeAddress,
+                      borderRadius: context.radius.baseRadius,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                destinationLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
-                          ),
-                          Text(
-                            'Ubah',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
+                            Text(
+                              'Ubah',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          Icon(
-                            Icons.keyboard_arrow_right_rounded,
-                            size: 16,
-                            color: scheme.primary,
-                          ),
-                        ],
+                            Icon(
+                              Icons.keyboard_arrow_right_rounded,
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

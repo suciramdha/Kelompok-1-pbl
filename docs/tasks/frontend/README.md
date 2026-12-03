@@ -39,6 +39,7 @@ Jangan menduplikasi daftar itu di sini.
 | [`detail-pesanan.md`](detail-pesanan.md) | Detail Pesanan (`/orders/:id/tracking`) |
 | [`profil.md`](profil.md) | Profil (`/profile`) |
 | [`edit-profil.md`](edit-profil.md) | Edit Profil (`/profile/edit`) |
+| [`kelola-alamat.md`](kelola-alamat.md) | Kelola Alamat & Pilih Lokasi (`/profile/addresses`) |
 
 Halaman lain dibuat saat halaman tersebut mulai dikerjakan, bukan sebagai file
 kosong.
@@ -58,6 +59,7 @@ kosong.
 | Pesanan | `/orders` | `done` | [`pesanan.md`](pesanan.md) |
 | Profil | `/profile` | `done` | [`profil.md`](profil.md) |
 | Edit Profil | `/profile/edit` | `in-progress` | [`edit-profil.md`](edit-profil.md) |
+| Kelola Alamat & Pilih Lokasi | `/profile/addresses` | `in-progress` | [`kelola-alamat.md`](kelola-alamat.md) |
 
 Nama file di atas adalah rencana. File baru dibuat saat halaman mulai
 dikerjakan, bukan sebagai dokumen kosong.
@@ -167,3 +169,4 @@ tempat.
 | 2026-12-03 | Pesanan: filter `Semua/Dalam Proses/Selesai/Dibatalkan` + count aktif |
 | 2026-12-03 | Detail Pesanan diimplementasikan: status card + timeline pickup/delivery, rincian belanja lengkap, aksi status, state tidak ditemukan |
 | 2026-12-03 | Pembayaran QRIS dinamis diimplementasikan: route `/cart/payment`, generator QRIS eksternal, state loading/siap/error/sukses |
+| 2026-12-03 | Kelola Alamat diimplementasikan: daftar/tambah/ubah/hapus, alamat utama, peta OSM + lokasi saat ini + pencarian, integrasi Profil/Edit Profil/Keranjang |

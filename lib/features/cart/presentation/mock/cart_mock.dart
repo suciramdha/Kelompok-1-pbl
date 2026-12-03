@@ -14,13 +14,6 @@ class CartAddress {
   final String note;
 }
 
-const cartAddress = CartAddress(
-  label: 'Kost Mahasiswa UI Depok',
-  tag: 'Alamat Utama',
-  address: 'Jl. Melati No. 14, Beji, Depok',
-  note: 'Kamar No. B-07, Lantai 2 (Pagar Hitam samping warung kopi)',
-);
-
 class CartPaymentOption {
   const CartPaymentOption({
     required this.id,

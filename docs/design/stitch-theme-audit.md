@@ -47,6 +47,10 @@ Canonical ada di `docs/design/DESIGN.md`.
 
 **Jangan implementasikan** screen hidden legacy.
 
+Kelola Alamat & Pilih Lokasi adalah layar turunan non-Stitch: layout mengacu
+pada screenshot pengguna, sedangkan warna, tipografi, spacing, dan komponen
+mengikuti token Seblak Lokuak. Layar ini tidak termasuk audit theme Stitch.
+
 ---
 
 ## 3. Token theme aktual

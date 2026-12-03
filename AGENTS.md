@@ -25,7 +25,7 @@
 - Stitch project: `projects/17496044663583378114`
 - Stitch design system: **Seblak Lokuak** (`assets/70cd384c0c9e4ec7916963fa66aeca50`, v2)
 - Stitch theme: light-only; font **Plus Jakarta Sans**
-- Active screens: 8; hidden legacy screen: 1
+- Active screens: 8 Stitch + 1 layar turunan (Kelola Alamat); hidden legacy: 1
 
 Perintah:
 
@@ -89,6 +89,10 @@ yang dibutuhkan task.
 - CTA canonical: `primary #AF101A`; `#D32F2F` adalah `primary-container`.
 - Tema saat ini **light-only**; jangan mengarang dark mode.
 - Jangan memakai teks putih di `#FD6C00`; gunakan `#562000` (kontras 4.57:1).
+- Peta memakai **OpenStreetMap** via `flutter_map`; atribusi OSM wajib terlihat
+  dan User-Agent tile harus unik (bukan `com.example.*`). Jangan memakai Google
+  Maps/API key tanpa keputusan produk baru.
+- Lokasi perangkat hanya **foreground**; jangan menambah background location.
 - Implementasikan semua state: default, pressed, focused, disabled, loading,
   empty, error, success.
 - Wajib mobile-only, responsive handphone, dan accessibility.

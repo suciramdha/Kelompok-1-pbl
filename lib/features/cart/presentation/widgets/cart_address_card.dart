@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
+import '../../../../core/ui/app_button.dart';
 import '../mock/cart_mock.dart';
 import 'cart_section_card.dart';
 
@@ -12,14 +13,20 @@ class CartAddressCard extends StatelessWidget {
     required this.onEdit,
   });
 
-  final CartAddress address;
+  final CartAddress? address;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
+    final current = address;
+    if (current == null) {
+      return _EmptyAddressCard(onAdd: onEdit);
+    }
+
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
+    final hasNote = current.note.trim().isNotEmpty;
 
     final location = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,17 +43,17 @@ class CartAddressCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    address.label,
+                    current.label,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  _PrimaryTag(label: address.tag),
+                  _PrimaryTag(label: current.tag),
                 ],
               ),
               SizedBox(height: spacing.xs),
               Text(
-                address.address,
+                current.address,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall?.copyWith(
@@ -86,7 +93,7 @@ class CartAddressCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  TextSpan(text: address.note),
+                  TextSpan(text: current.note),
                 ],
               ),
               style: textTheme.bodySmall?.copyWith(
@@ -103,8 +110,69 @@ class CartAddressCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           location,
-          SizedBox(height: spacing.sm),
-          note,
+          if (hasNote) ...[SizedBox(height: spacing.sm), note],
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu kosong saat belum ada alamat utama: ajakan menambah alamat.
+class _EmptyAddressCard extends StatelessWidget {
+  const _EmptyAddressCard({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final spacing = context.spacing;
+
+    return CartCardSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.location_off_rounded,
+                size: 22,
+                color: scheme.onSurfaceVariant,
+              ),
+              SizedBox(width: spacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Alamat pengantaran belum dipilih',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      'Tambahkan alamat supaya pesanan bisa diantar ke tempat '
+                      'yang tepat.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          AppButton(
+            label: 'Tambah Alamat',
+            variant: AppButtonVariant.secondary,
+            icon: Icons.add_location_alt_outlined,
+            expand: true,
+            onPressed: onAdd,
+          ),
         ],
       ),
     );

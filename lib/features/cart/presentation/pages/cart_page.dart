@@ -6,6 +6,8 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
+import '../../../address/presentation/models/saved_address.dart';
+import '../../../address/presentation/providers/address_provider.dart';
 import '../mock/cart_mock.dart';
 import '../models/cart_line_item.dart';
 import '../providers/cart_provider.dart';
@@ -121,6 +123,7 @@ class _CartPageState extends ConsumerState<CartPage> {
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
+    final address = _cartAddressFrom(ref.watch(primaryAddressProvider));
     final scheme = Theme.of(context).colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
 
@@ -165,14 +168,14 @@ class _CartPageState extends ConsumerState<CartPage> {
             )
           : _CartContent(
               cart: cart,
+              address: address,
               driverNoteController: _driverNoteController,
               onQuantityChanged: _setQuantity,
               onRemoveRequested: _confirmRemoveItem,
               onEditItemOptions: _openItemEditor,
               onEditItemNote: _openItemNoteDrawer,
               onAddMore: _addMoreMenu,
-              onEditAddress: () =>
-                  _showMessage('Ubah alamat belum tersedia di prototype.'),
+              onEditAddress: () => context.push(AppRoutes.profileAddresses),
               onSelectPayment: (id) =>
                   ref.read(cartProvider.notifier).selectPaymentMethod(id),
               onSelectFulfillment: (mode) =>
@@ -194,9 +197,29 @@ class _CartPageState extends ConsumerState<CartPage> {
   }
 }
 
+/// Petakan alamat utama tersimpan ke model tampilan kartu alamat Cart.
+CartAddress? _cartAddressFrom(SavedAddress? primary) {
+  if (primary == null) return null;
+
+  final detail = primary.detail.trim();
+  final note = primary.note.trim();
+  final combinedNote = [
+    detail,
+    note,
+  ].where((value) => value.isNotEmpty).join(' • ');
+
+  return CartAddress(
+    label: primary.label,
+    tag: primary.isPrimary ? 'Alamat Utama' : 'Alamat',
+    address: primary.addressLine,
+    note: combinedNote,
+  );
+}
+
 class _CartContent extends StatelessWidget {
   const _CartContent({
     required this.cart,
+    required this.address,
     required this.driverNoteController,
     required this.onQuantityChanged,
     required this.onRemoveRequested,
@@ -209,6 +232,7 @@ class _CartContent extends StatelessWidget {
   });
 
   final CartState cart;
+  final CartAddress? address;
   final TextEditingController driverNoteController;
   final void Function(String id, int quantity) onQuantityChanged;
   final ValueChanged<CartLineItem> onRemoveRequested;
@@ -233,7 +257,7 @@ class _CartContent extends StatelessWidget {
           vertical: spacing.lg,
         ),
         children: [
-          CartAddressCard(address: cartAddress, onEdit: onEditAddress),
+          CartAddressCard(address: address, onEdit: onEditAddress),
           SizedBox(height: spacing.md),
           CartSectionCard(
             icon: Icons.restaurant_menu_rounded,

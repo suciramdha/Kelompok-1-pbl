@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
+import '../../../address/presentation/providers/address_provider.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/edit_profile_address_card.dart';
 import '../widgets/edit_profile_avatar_section.dart';
@@ -83,6 +84,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
+    final primaryAddress = ref.watch(primaryAddressProvider);
     final scheme = Theme.of(context).colorScheme;
     final spacing = context.spacing;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
@@ -158,11 +160,14 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   ),
                   SizedBox(height: spacing.lg),
                   EditProfileAddressCard(
-                    addressLabel: profile.addressLabel,
-                    address: profile.address,
-                    onManageAddresses: () => _showMessage(
-                      'Ubah alamat belum tersedia di prototype.',
-                    ),
+                    addressLabel:
+                        primaryAddress?.label ?? 'Belum ada alamat tersimpan',
+                    address:
+                        primaryAddress?.addressLine ??
+                        'Tambahkan alamat pengantaran supaya pesananmu '
+                            'diantar ke tempat yang tepat.',
+                    onManageAddresses: () =>
+                        context.push(AppRoutes.profileAddresses),
                   ),
                   SizedBox(height: spacing.lg),
                   _ActionSection(onSave: _save, onCancel: _back),

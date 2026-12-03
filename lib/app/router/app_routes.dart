@@ -3,6 +3,10 @@ abstract final class AppRoutes {
   static const orders = '/orders';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
+  static const profileAddresses = '/profile/addresses';
+  static const profileAddressNew = '/profile/addresses/new';
+  static const profileAddressEdit = '/profile/addresses/:id/edit';
+  static const profileAddressPicker = '/profile/addresses/picker';
 
   static const menuDetail = '/menu/:id';
   static const menuCustomize = '/menu/:id/customize';
@@ -16,4 +20,7 @@ abstract final class AppRoutes {
 
   static String trackingPath(String id) =>
       '/orders/${Uri.encodeComponent(id)}/tracking';
+
+  static String addressEditPath(String id) =>
+      '/profile/addresses/${Uri.encodeComponent(id)}/edit';
 }
