@@ -7,6 +7,7 @@ abstract final class AppRoutes {
   static const menuDetail = '/menu/:id';
   static const menuCustomize = '/menu/:id/customize';
   static const cart = '/cart';
+  static const qrisPayment = '/cart/payment';
   static const orderTracking = '/orders/:id/tracking';
 
   static String menuPath(String id) => '/menu/${Uri.encodeComponent(id)}';

@@ -34,6 +34,7 @@ Jangan menduplikasi daftar itu di sini.
 | [`detail-menu.md`](detail-menu.md) | Detail Menu (`/menu/:id`) |
 | [`kustomisasi-menu.md`](kustomisasi-menu.md) | Kustomisasi Menu (`/menu/:id/customize`) |
 | [`keranjang.md`](keranjang.md) | Keranjang & Checkout (`/cart`) |
+| [`pembayaran-qris.md`](pembayaran-qris.md) | Pembayaran QRIS (`/cart/payment`) |
 | [`pesanan.md`](pesanan.md) | Pesanan (`/orders`) |
 | [`detail-pesanan.md`](detail-pesanan.md) | Detail Pesanan (`/orders/:id/tracking`) |
 | [`profil.md`](profil.md) | Profil (`/profile`) |
@@ -52,6 +53,7 @@ kosong.
 | Detail Menu | `/menu/:id` | `done` | [`detail-menu.md`](detail-menu.md) |
 | Kustomisasi Menu | `/menu/:id/customize` | `done` | [`kustomisasi-menu.md`](kustomisasi-menu.md) |
 | Keranjang & Checkout | `/cart` | `done` | [`keranjang.md`](keranjang.md) |
+| Pembayaran QRIS | `/cart/payment` | `done` | [`pembayaran-qris.md`](pembayaran-qris.md) |
 | Detail Pesanan | `/orders/:id/tracking` | `in-progress` | [`detail-pesanan.md`](detail-pesanan.md) |
 | Pesanan | `/orders` | `done` | [`pesanan.md`](pesanan.md) |
 | Profil | `/profile` | `done` | [`profil.md`](profil.md) |
@@ -164,3 +166,4 @@ tempat.
 | 2026-11-30 | Pesanan diimplementasikan: sections aktif/riwayat, kartu item 3+N, pencarian, batalkan, pesan lagi, badge nav dinamis |
 | 2026-12-03 | Pesanan: filter `Semua/Dalam Proses/Selesai/Dibatalkan` + count aktif |
 | 2026-12-03 | Detail Pesanan diimplementasikan: status card + timeline pickup/delivery, rincian belanja lengkap, aksi status, state tidak ditemukan |
+| 2026-12-03 | Pembayaran QRIS dinamis diimplementasikan: route `/cart/payment`, generator QRIS eksternal, state loading/siap/error/sukses |

@@ -129,6 +129,13 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | profile | `EditProfileAvatarSection` | `lib/features/profile/presentation/widgets/edit_profile_avatar_section.dart` | ada; avatar 96 + kamera 36/hit 48 + fallback inisial |
 | profile | `EditProfileDataCard` | `lib/features/profile/presentation/widgets/edit_profile_data_card.dart` | ada; 5 field, badge status, validasi, ID read-only |
 | profile | `EditProfileAddressCard` | `lib/features/profile/presentation/widgets/edit_profile_address_card.dart` | ada; alamat utama + aksi kelola |
+| payment | `QrisPaymentPage` | `lib/features/payment/presentation/pages/qris_payment_page.dart` | ada; `/cart/payment`, QR dinamis dari total keranjang + state loading/siap/error/sukses |
+| payment | `QrisSummaryCard` | `lib/features/payment/presentation/widgets/qris_summary_card.dart` | ada; `Total Pembayaran` + nominal primary + penanda nominal otomatis |
+| payment | `QrisCard` | `lib/features/payment/presentation/widgets/qris_card.dart` | ada; QR hitam-putih di bidang putih, quiet zone, 248 dp turun saat text scale besar |
+| payment | `QrisLoadingState` | `lib/features/payment/presentation/widgets/qris_loading_state.dart` | ada; status `liveRegion` saat menyiapkan QR |
+| payment | `QrisErrorState` | `lib/features/payment/presentation/widgets/qris_error_state.dart` | ada; copy per `QrisFailure` + `Coba Lagi` |
+| payment | `QrisSuccessCard` | `lib/features/payment/presentation/widgets/qris_success_card.dart` | ada; konfirmasi lokal (mock) setelah `Saya Sudah Bayar` |
+| payment | `QrisActionBar` | `lib/features/payment/presentation/widgets/qris_action_bar.dart` | ada; CTA primary full width + safe area |
 
 ---
 

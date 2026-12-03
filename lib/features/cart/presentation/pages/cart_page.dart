@@ -182,8 +182,13 @@ class _CartPageState extends ConsumerState<CartPage> {
           ? null
           : CartCheckoutBar(
               total: cart.total,
-              onCheckout: () =>
-                  _showMessage('Checkout belum tersedia di prototype.'),
+              onCheckout: () {
+                if (cart.paymentMethodId == 'qris') {
+                  context.push(AppRoutes.qrisPayment);
+                  return;
+                }
+                _showMessage('Checkout belum tersedia di prototype.');
+              },
             ),
     );
   }

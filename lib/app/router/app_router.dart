@@ -11,6 +11,7 @@ import '../../features/menu/presentation/pages/menu_detail_page.dart';
 import '../../features/orders/presentation/pages/order_detail_page.dart';
 import '../../features/orders/presentation/pages/orders_page.dart';
 import '../../features/orders/presentation/providers/orders_provider.dart';
+import '../../features/payment/presentation/pages/qris_payment_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import 'app_routes.dart';
@@ -79,6 +80,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.cart,
       builder: (context, state) => const CartPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.qrisPayment,
+      builder: (context, state) => const QrisPaymentPage(),
     ),
     GoRoute(
       path: AppRoutes.orderTracking,
