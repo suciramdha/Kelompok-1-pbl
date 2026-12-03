@@ -24,7 +24,7 @@ sengaja tidak digunakan.
 | Detail Menu - Mie Rawit Hijau | `4d0cd885dbc347b5ad311319c5315786` | `/menu/:id` | active |
 | Kustomisasi Seblak Prasmanan | `680464cfe0ee49968995424276b050be` | `/menu/:id/customize` | active |
 | Keranjang & Checkout Delivery | `bf1c60ee794b45788adcd987f8f81168` | `/cart` | active |
-| Status Pesanan & Pelacakan Live | `788bf895ca3b4ee6a023e64146d3e621` | `/orders/:id/tracking` | active |
+| Detail Pesanan (Status & Pelacakan) | `788bf895ca3b4ee6a023e64146d3e621` | `/orders/:id/tracking` | active |
 | Riwayat Pesanan | `c60bf40707b647c783bdaf626116aa1f` | `/orders` | active |
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | `/profile` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | `/profile/edit` | active |
@@ -64,14 +64,14 @@ sengaja tidak digunakan.
 | Dish grid card | `AppDishGridCard` | `lib/shared/widgets/app_dish_grid_card.dart` | ada | Grid 2 kolom; gambar atas; tap seluruh kartu ke Detail Menu; tanpa `+` |
 | Warung card | `AppWarungCard` | `lib/shared/widgets/app_warung_card.dart` | rencana | Hero 16:9; rating, jarak, minimum order |
 | Spice level badge | `AppSpiceLevelBadge` | `lib/core/ui/app_spice_level_badge.dart` | ada | Level 0–5; gradient token |
-| Category chip | `AppCategoryChip` | `lib/core/ui/app_category_chip.dart` | ada | Pill; selected `secondary-container` |
+| Category chip | `AppCategoryChip` | `lib/core/ui/app_category_chip.dart` | ada | Pill; selected `secondary-container`/`primary` via `tone`; `count` opsional untuk filter status |
 | UMKM badge | `AppUmkmBadge` | `lib/core/ui/app_umkm_badge.dart` | ada | `secondary-fixed`; catatan drift |
 | Quantity stepper | `AppQuantityStepper` | `lib/core/ui/app_quantity_stepper.dart` | ada | Tanpa background; tombol 32/ikon 16; hit target 32 (Flutter, disetujui); `min`/`max`; `collapseAtMin`; `emphasizeIncrease`; `onDecrementAtMin` + label a11y; dipakai konfirmasi hapus Keranjang |
 | Topping tile | `AppToppingTile` | `lib/core/ui/app_topping_tile.dart` | ada | Checkbox 24 + harga; check `on-secondary-container`; row >48 |
 | Spice selector | `AppSpiceSelector` | `lib/core/ui/app_spice_selector.dart` | ada | Kartu radio 3 level; tag; tanpa default |
 | Temperature selector | `AppTemperatureSelector` | `lib/core/ui/app_temperature_selector.dart` | ada | Radio card Dingin/Panas; tanpa default; hanya Jus Jeruk |
 | Note field | `AppNoteField` | `lib/core/ui/app_note_field.dart` | ada | Textarea 120 + counter; focus `secondary-container`; opsi `minLines`/`maxLines`/`showCounter` untuk catatan driver satu baris |
-| Order status timeline | `AppOrderStatusTimeline` | `lib/shared/widgets/app_order_status_timeline.dart` | rencana | Tracking; langkah + state |
+| Order status timeline | `AppOrderStatusTimeline` | `lib/shared/widgets/app_order_status_timeline.dart` | ada | Horizontal normal, vertikal saat lebar <360/text scale >1.3; langkah + state; dipakai Detail Pesanan |
 | Order history card | `AppOrderHistoryCard` | `lib/shared/widgets/app_order_history_card.dart` | tidak dipakai | Diganti `OrderCard` di fitur orders; hanya satu fitur memakai |
 
 Catatan: tabel ini adalah **rencana**, bukan instruksi membuat semua file
@@ -110,11 +110,16 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill |
 | cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir kondisional (Delivery), layanan, total |
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
-| orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search, sections aktif/riwayat, empty/no results |
-| orders | `OrderCard` | `lib/features/orders/presentation/widgets/order_card.dart` | ada; satu card = satu checkout; meta + status; item 3+N; total; aksi per status; reason batal |
-| orders | `OrderItemRow` | `lib/features/orders/presentation/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; qty; harga baris |
+| orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search + filter status, sections aktif/riwayat, empty/no results |
+| orders | `OrderCard` | `lib/features/orders/presentation/widgets/order_card.dart` | ada; satu card = satu checkout; meta + status; metode aktif di bawah status; item 3+N; total; aksi per status; reason batal |
+| orders | `OrderItemRow` | `lib/features/orders/presentation/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; qty; harga rata bawah; dipakai di Pesanan + Detail Pesanan; `dimmedPrice` untuk pesanan batal |
 | orders | `OrderStatusBadge` | `lib/features/orders/presentation/widgets/order_status_badge.dart` | ada; `AppBadge`; label ringkas saat text scale >1.5 |
-| tracking | `CourierCard` | `lib/features/orders/presentation/widgets/courier_card.dart` | rencana |
+| orders | `OrderDetailPage` | `lib/features/orders/presentation/pages/order_detail_page.dart` | ada; `/orders/:id/tracking`, status + timeline + rincian + aksi + not found |
+| orders | `OrderDetailStatusCard` | `lib/features/orders/presentation/widgets/order_detail_status_card.dart` | ada; ikon/label status, fulfillment, waktu, deskripsi, timeline, alasan batal |
+| orders | `OrderDetailSummaryCard` | `lib/features/orders/presentation/widgets/order_detail_summary_card.dart` | ada; semua item, subtotal, biaya kondisional, total |
+| orders | `OrderDetailItemRow` | `lib/features/orders/presentation/widgets/order_detail_item_row.dart` | tidak dipakai; diganti `OrderItemRow` agar Detail Pesanan identik dengan kartu riwayat |
+| orders | `OrderDetailActions` | `lib/features/orders/presentation/widgets/order_detail_actions.dart` | ada; refresh/bantuan atau pesan lagi/bantuan |
+| tracking | `CourierCard` | `lib/features/orders/presentation/widgets/courier_card.dart` | tidak dipakai; live tracking/kurir di luar scope Detail Pesanan |
 | profile | `ProfilePage` | `lib/features/profile/presentation/pages/profile_page.dart` | ada; shell branch 2; membaca `profileProvider` |
 | profile | `ProfileHeader` | `lib/features/profile/presentation/widgets/profile_header.dart` | ada; brand mark + bell 48 + avatar 32 |
 | profile | `ProfileSummaryCard` | `lib/features/profile/presentation/widgets/profile_summary_card.dart` | ada; kontak 2 baris + banner dukungan |

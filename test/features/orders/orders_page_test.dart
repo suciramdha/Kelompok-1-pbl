@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
+import 'package:lokuak/core/ui/app_category_chip.dart';
 import 'package:lokuak/features/orders/presentation/mock/orders_mock.dart';
 import 'package:lokuak/features/orders/presentation/models/order_record.dart';
 import 'package:lokuak/features/orders/presentation/pages/orders_page.dart';
@@ -83,6 +84,22 @@ Future<void> pumpCard(
 OrderRecord orderById(String id) =>
     ordersMock.firstWhere((order) => order.id == id);
 
+AppCategoryChip chipByLabel(WidgetTester tester, String label) {
+  return tester.widget<AppCategoryChip>(
+    find.ancestor(
+      of: find.descendant(
+        of: find.byType(AppCategoryChip),
+        matching: find.text(label),
+      ),
+      matching: find.byType(AppCategoryChip),
+    ),
+  );
+}
+
+bool isChipSelected(WidgetTester tester, String label) {
+  return chipByLabel(tester, label).selected;
+}
+
 class _EmptyOrdersNotifier extends OrdersNotifier {
   @override
   List<OrderRecord> build() => const <OrderRecord>[];
@@ -152,11 +169,70 @@ void main() {
     expect(find.text('Pesanan Sedang Diproses'), findsOneWidget);
   });
 
+  testWidgets('filter Semua/Dalam Proses/Selesai/Dibatalkan', (tester) async {
+    await pumpOrders(tester);
+
+    expect(find.text('Semua'), findsOneWidget);
+    expect(find.text('Dalam Proses'), findsOneWidget);
+    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Dibatalkan'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(isChipSelected(tester, 'Semua'), isTrue);
+
+    await tester.tap(find.text('Dalam Proses'));
+    await tester.pump();
+
+    expect(isChipSelected(tester, 'Dalam Proses'), isTrue);
+    expect(find.text('Pesanan Sedang Diproses'), findsOneWidget);
+    expect(find.text('Riwayat Sebelumnya'), findsNothing);
+
+    await tester.ensureVisible(find.text('Selesai'));
+    await tester.pump();
+    await tester.tap(find.text('Selesai'));
+    await tester.pump();
+
+    expect(isChipSelected(tester, 'Selesai'), isTrue);
+    expect(find.text('Pesanan Sedang Diproses'), findsNothing);
+    expect(find.text('Riwayat Sebelumnya'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(OrderCard),
+        matching: find.text('Dibatalkan'),
+      ),
+      findsNothing,
+    );
+
+    await tester.ensureVisible(find.text('Dibatalkan'));
+    await tester.pump();
+    await tester.tap(find.text('Dibatalkan'));
+    await tester.pump();
+
+    expect(isChipSelected(tester, 'Dibatalkan'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byType(OrderCard),
+        matching: find.text('Dibatalkan'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Pesanan Selesai'), findsNothing);
+
+    await tester.ensureVisible(find.text('Semua'));
+    await tester.pump();
+    await tester.tap(find.text('Semua'));
+    await tester.pump();
+
+    expect(isChipSelected(tester, 'Semua'), isTrue);
+    expect(find.text('Pesanan Sedang Diproses'), findsOneWidget);
+  });
+
   testWidgets('Batalkan membuka dialog dan memindahkan pesanan ke riwayat', (
     tester,
   ) async {
     await pumpOrders(tester);
 
+    await tester.ensureVisible(find.text('Batalkan'));
+    await tester.pump();
     await tester.tap(find.text('Batalkan'));
     await tester.pumpAndSettle();
 
@@ -167,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pesanan dibatalkan.'), findsOneWidget);
-    expect(find.text('1 Pesanan Aktif'), findsOneWidget);
+    expect(chipByLabel(tester, 'Dalam Proses').count, 1);
     expect(find.text('Batalkan'), findsNothing);
   });
 
@@ -236,6 +312,7 @@ void main() {
     expect(find.text('Teh Telur'), findsNothing);
     expect(find.text('+2 menu lainnya'), findsOneWidget);
     expect(find.text('Rp 42.000'), findsOneWidget);
+    expect(find.text('Pick Up'), findsOneWidget);
     expect(find.text('Batalkan'), findsOneWidget);
     expect(find.text('Detail Pesanan'), findsOneWidget);
   });
@@ -248,6 +325,19 @@ void main() {
     expect(find.text('+2 menu lainnya'), findsNothing);
   });
 
+  testWidgets('badge status di atas metode pada 360 dp', (tester) async {
+    await pumpCard(
+      tester,
+      orderById('SLK-20241028-092'),
+      size: const Size(360, 844),
+    );
+
+    final statusY = tester.getTopLeft(find.text('Dikonfirmasi')).dy;
+    final methodY = tester.getTopLeft(find.text('Pick Up')).dy;
+
+    expect(statusY, lessThan(methodY));
+  });
+
   testWidgets('kartu selesai memakai Pesan Lagi dan tanpa aksi batal', (
     tester,
   ) async {
@@ -257,12 +347,15 @@ void main() {
     expect(find.text('Detail Pesanan'), findsOneWidget);
     expect(find.text('Batalkan'), findsNothing);
     expect(find.text('Hubungi Warung'), findsNothing);
+    expect(find.text('Delivery'), findsNothing);
+    expect(find.text('Pick Up'), findsNothing);
   });
 
   testWidgets('kartu cooking memakai Hubungi Warung', (tester) async {
     await pumpCard(tester, orderById('SLK-20241028-091'));
 
     expect(find.text('Hubungi Warung'), findsOneWidget);
+    expect(find.text('Delivery'), findsOneWidget);
     expect(find.text('Batalkan'), findsNothing);
     expect(find.text('+2 menu lainnya'), findsNothing);
   });
@@ -275,5 +368,7 @@ void main() {
     expect(find.text('Detail Pesanan'), findsOneWidget);
     expect(find.text('Batalkan'), findsNothing);
     expect(find.text('Pesan Lagi'), findsNothing);
+    expect(find.text('Delivery'), findsNothing);
+    expect(find.text('Pick Up'), findsNothing);
   });
 }

@@ -35,8 +35,9 @@ class OrderCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
     final width = MediaQuery.sizeOf(context).width;
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
-    final stackMeta = width < 380 || largeText;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final largeText = textScale > 1.5;
+    final stackMeta = textScale > 1.2;
     final stackActions = width < 380 || largeText;
     final stackTotal = width < 360 || largeText;
 
@@ -84,50 +85,57 @@ class OrderCard extends StatelessWidget {
           '#${order.id}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+          style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 2),
         Text(
           order.dateLabel,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: scheme.onSurfaceVariant),
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        if (order.isActive)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  order.fulfillment == OrderFulfillment.delivery
-                      ? Icons.delivery_dining_outlined
-                      : Icons.storefront_outlined,
-                  size: 14,
-                  color: scheme.secondary,
+      ],
+    );
+
+    final statusBadge = OrderStatusBadge(status: order.status);
+    final methodLine = order.isActive
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                order.fulfillment == OrderFulfillment.delivery
+                    ? Icons.delivery_dining_outlined
+                    : Icons.storefront_outlined,
+                size: 14,
+                color: scheme.secondary,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                order.fulfillment.label,
+                maxLines: 1,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  order.fulfillment.label,
-                  maxLines: 1,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
+              ),
+            ],
+          )
+        : null;
+
+    final rightMeta = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        statusBadge,
+        if (methodLine != null) ...[const SizedBox(height: 2), methodLine],
       ],
     );
 
     final meta = stackMeta
         ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               metaLeft,
               SizedBox(height: spacing.xs),
-              OrderStatusBadge(status: order.status),
+              Align(alignment: Alignment.centerRight, child: rightMeta),
             ],
           )
         : Row(
@@ -135,10 +143,7 @@ class OrderCard extends StatelessWidget {
             children: [
               Expanded(child: metaLeft),
               SizedBox(width: spacing.sm),
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: OrderStatusBadge(status: order.status),
-              ),
+              rightMeta,
             ],
           );
 

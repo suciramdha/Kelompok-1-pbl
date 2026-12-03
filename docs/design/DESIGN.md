@@ -484,16 +484,22 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Section:** `AppSectionHeader` untuk `Pesanan Sedang Diproses` (accent
   `secondary-container`) dan `Riwayat Sebelumnya` (accent `outline-variant`);
   count pill dinamis. Section kosong disembunyikan.
+- **Filter:** chips `Semua`/`Dalam Proses`/`Selesai`/`Dibatalkan` di bawah
+  search; selected `primary`; count hanya di `Dalam Proses`; filter berlaku ke
+  seluruh daftar. Horizontal scroll; metode `Delivery`/`Pick Up` bukan filter.
 - **Card:** satu card = satu checkout/keranjang, berisi 1..n item. Permukaan
   `surface-container-lowest`, border `outline-variant`, radius `lg`, padding 16,
   elevation card.
 - **Meta:** ID `label-md`, tanggal `body-sm`, status badge di kanan; metode
-  `Delivery`/`Pick Up` hanya untuk pesanan aktif. Saat text scale >1.5, badge
-  turun ke bawah meta dan memakai label ringkas.
+  `Delivery`/`Pick Up` hanya untuk pesanan aktif, sebagai teks + ikon di bawah
+  badge status, rata kanan (bukan badge); card selesai/batal tanpa metode.
+  Saat text scale >1.2, badge + metode turun ke bawah tanggal, tetap rata
+  kanan; label badge ringkas saat >1.5.
 - **Item:** maksimal 3 baris per card; sisanya lewat `+N menu lainnya`.
   Baris memakai `surface-container-low`, radius `md`, padding 12; thumbnail 56
   di kanan + tag `Lv n`; nama `title-md`; opsi `body-sm` format
-  `Label: nilai`; qty `label-sm`; harga baris `priceDisplay` primary.
+  `Label: nilai`; qty `label-sm`; harga baris `priceDisplay` primary yang rata
+  bawah kolom teks.
 - **Total:** `Total Pesanan` + metode bayar + catatan biaya di kiri, nominal
   `priceDisplay` di kanan; menumpuk pada 320 dp/text scale >1.5.
 - **Aksi:** secondary di kiri, `Detail Pesanan` primary di kanan. `Batalkan`
@@ -505,6 +511,44 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Status:** `Dikonfirmasi`, `Sedang Dimasak`, `Dalam Pengiriman`,
   `Pesanan Selesai`, `Dibatalkan`. Tidak ada ulasan, ETA, progress live, atau
   peta.
+- **Lebar >600:** konten maksimal 600 dan center.
+
+### Detail Pesanan
+
+- **App bar:** back hit 48, judul `Detail Pesanan` + nomor pesanan di bawahnya,
+  aksi bantuan; tinggi 64/72; border bawah `outline-variant`; tanpa bottom nav.
+- **Status card:** `surface-container-lowest`, border `outline-variant`, radius
+  `lg`, padding 16. Ikon status 32 dalam lingkaran; label status uppercase
+  `label-md`; pill fulfillment `Delivery`/`Pick Up`; waktu `Diperbarui {jam}`;
+  deskripsi `body-md` tebal. Aksen aktif memakai `secondary`/`secondary-fixed`;
+  selesai memakai `tertiary`; batal memakai `error`/`error-container`.
+- **Timeline:** empat langkah. Pickup: `Dikonfirmasi`, `Dimasak`,
+  `Siap Diambil`, `Selesai`. Delivery: `Dikonfirmasi`, `Dimasak`, `Diantar`,
+  `Selesai`. Node aktif `primary-container` + ring `primary-fixed`; langkah
+  selesai `primary-container`; langkah berikutnya `surface-container-highest`.
+  Garis progres `primary`, sisa `outline-variant`. Label aktif `primary` tebal;
+  label lain `on-surface-variant`. Teks besar/lebar <360 memakai timeline
+  vertikal.
+- **Rincian belanja:** card yang sama; header `Rincian Belanja ({n} Menu)` +
+  nomor pesanan; pill pembayaran dan tanggal di kanan, menumpuk saat sempit.
+  Semua item ditampilkan tanpa batas 3 + N. Item memakai `OrderItemRow` yang
+  sama dengan kartu riwayat: tile `surface-container-low` radius `md` padding
+  12; thumbnail **56×56 di kanan** + tag pedas overlay kiri-atas (hanya text
+  scale <=1.25); kolom kiri berisi nama `title-md` + qty `{n}x` sejajar di
+  kanan, opsi `Label: nilai` `body-sm`, catatan italic, dan harga baris
+  `price-display` primary yang rata bawah kolom teks (didorong ke dasar; konten
+  tetap di atas). Tidak ada Edit/stepper/garis footer. Harga memakai
+  `on-surface-variant` untuk pesanan dibatalkan. Jarak antar item `space-sm`.
+- **Biaya:** blok `surface-container-low`, radius `md`, padding 12. Baris
+  subtotal dan biaya (`Ongkir & Biaya Layanan` untuk delivery, `Biaya Layanan &
+  Kemasan` untuk pickup) hanya jika >0; divider; `Total Pembayaran` `title-md`
+  + nominal besar primary. Nominal batal memakai `on-surface-variant`.
+- **Batal:** tanpa timeline; blok alasan `error-container` +
+  `on-error-container`.
+- **Aksi:** full-width bertumpuk. Aktif: `Perbarui Status` primary + `Butuh
+  Bantuan? Hubungi CS` neutral. Selesai/batal: `Pesan Lagi` primary + bantuan
+  neutral. Aksi berada di akhir konten, bukan sticky bar.
+- **Not found:** `AppEmptyState` + `Kembali ke Pesanan`.
 - **Lebar >600:** konten maksimal 600 dan center.
 
 ### Navigation & sticky bar
@@ -652,7 +696,7 @@ spesifikasi baru.
 | Detail Menu - Mie Rawit Hijau | `4d0cd885dbc347b5ad311319c5315786` | active |
 | Kustomisasi Seblak Prasmanan | `680464cfe0ee49968995424276b050be` | active |
 | Keranjang & Checkout Delivery | `bf1c60ee794b45788adcd987f8f81168` | active |
-| Status Pesanan & Pelacakan Live | `788bf895ca3b4ee6a023e64146d3e621` | active |
+| Detail Pesanan (Status & Pelacakan) | `788bf895ca3b4ee6a023e64146d3e621` | active |
 | Riwayat Pesanan | `c60bf40707b647c783bdaf626116aa1f` | active |
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | active |

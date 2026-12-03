@@ -48,6 +48,7 @@ final ordersMock = <OrderRecord>[
     ],
     total: 42000,
     paymentLabel: 'Tunai / COD',
+    statusUpdatedLabel: '13:12',
   ),
   OrderRecord(
     id: 'SLK-20241028-091',
@@ -84,6 +85,7 @@ final ordersMock = <OrderRecord>[
     ],
     total: 48000,
     paymentLabel: 'QRIS • Lunas',
+    statusUpdatedLabel: '13:18',
     note: 'Termasuk ongkir & layanan',
     isPaid: true,
   ),
@@ -114,6 +116,7 @@ final ordersMock = <OrderRecord>[
     ],
     total: 17000,
     paymentLabel: 'Tunai / COD',
+    statusUpdatedLabel: '19:45',
   ),
   OrderRecord(
     id: 'SLK-20241022-108',
@@ -137,6 +140,7 @@ final ordersMock = <OrderRecord>[
     ],
     total: 28000,
     paymentLabel: 'QRIS • Lunas',
+    statusUpdatedLabel: '12:42',
     isPaid: true,
   ),
   OrderRecord(
@@ -158,6 +162,7 @@ final ordersMock = <OrderRecord>[
     ],
     total: 12000,
     paymentLabel: 'DANA • Dikembalikan',
+    statusUpdatedLabel: '21:10',
     cancelReason: 'Bahan topping habis',
     isPaid: true,
   ),

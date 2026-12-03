@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
+import '../../../../core/ui/app_category_chip.dart';
 import '../../../../core/ui/app_section_header.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
-import '../../../cart/presentation/models/cart_line_item.dart';
-import '../../../cart/presentation/providers/cart_provider.dart';
 import '../models/order_record.dart';
+import '../order_actions.dart';
 import '../providers/orders_provider.dart';
 import '../widgets/order_card.dart';
+
+enum _OrderFilter { all, process, completed, cancelled }
 
 class OrdersPage extends ConsumerStatefulWidget {
   const OrdersPage({super.key});
@@ -23,6 +25,7 @@ class OrdersPage extends ConsumerStatefulWidget {
 class _OrdersPageState extends ConsumerState<OrdersPage> {
   late final TextEditingController _searchController;
   String _query = '';
+  _OrderFilter _filter = _OrderFilter.all;
 
   @override
   void initState() {
@@ -85,31 +88,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
   }
 
   void _reorder(OrderRecord order) {
-    final cart = ref.read(cartProvider.notifier);
-    for (var index = 0; index < order.items.length; index++) {
-      final line = order.items[index];
-      cart.addItem(
-        CartLineItem(
-          id: '${order.id}-${line.menuId}-$index',
-          menuId: line.menuId,
-          name: line.name,
-          imageSeed: line.imageSeed,
-          unitPrice: line.unitPrice,
-          quantity: line.quantity,
-          note: line.note,
-          spiceLevel: line.spiceLevel,
-          optionLines: line.optionLines
-              .map(
-                (option) => CartItemOptionLine(
-                  label: option.label,
-                  values: option.values,
-                ),
-              )
-              .toList(growable: false),
-          isCustomize: line.isCustomize,
-        ),
-      );
-    }
+    addOrderItemsToCart(ref, order);
     context.push(AppRoutes.cart);
   }
 
@@ -120,6 +99,14 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
   void _clearSearch() {
     _searchController.clear();
     setState(() => _query = '');
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _filter = _OrderFilter.all;
+    });
   }
 
   Widget _sectionHeader({
@@ -142,6 +129,49 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
           accent: accent,
           badgeLabel: badgeLabel,
           badgeTone: badgeTone,
+        ),
+      ),
+    );
+  }
+
+  Widget _filterBar({required int activeCount}) {
+    final spacing = context.spacing;
+    return Padding(
+      padding: EdgeInsets.only(bottom: spacing.xs),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: spacing.margin),
+        child: Row(
+          children: [
+            AppCategoryChip(
+              label: 'Semua',
+              tone: AppCategoryChipTone.primary,
+              selected: _filter == _OrderFilter.all,
+              onTap: () => setState(() => _filter = _OrderFilter.all),
+            ),
+            SizedBox(width: spacing.sm),
+            AppCategoryChip(
+              label: 'Dalam Proses',
+              count: activeCount,
+              tone: AppCategoryChipTone.primary,
+              selected: _filter == _OrderFilter.process,
+              onTap: () => setState(() => _filter = _OrderFilter.process),
+            ),
+            SizedBox(width: spacing.sm),
+            AppCategoryChip(
+              label: 'Selesai',
+              tone: AppCategoryChipTone.primary,
+              selected: _filter == _OrderFilter.completed,
+              onTap: () => setState(() => _filter = _OrderFilter.completed),
+            ),
+            SizedBox(width: spacing.sm),
+            AppCategoryChip(
+              label: 'Dibatalkan',
+              tone: AppCategoryChipTone.primary,
+              selected: _filter == _OrderFilter.cancelled,
+              onTap: () => setState(() => _filter = _OrderFilter.cancelled),
+            ),
+          ],
         ),
       ),
     );
@@ -187,16 +217,32 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
         orders.where((order) => !order.isActive).toList(growable: false)
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    final filteredActive = query.isEmpty
+    final activeSearchBase = query.isEmpty
         ? activeOrders
         : activeOrders
               .where((order) => _matches(order, query))
               .toList(growable: false);
-    final filteredHistory = query.isEmpty
+    final historySearchBase = query.isEmpty
         ? historyOrders
         : historyOrders
               .where((order) => _matches(order, query))
               .toList(growable: false);
+    final filteredActive = switch (_filter) {
+      _OrderFilter.all || _OrderFilter.process => activeSearchBase,
+      _OrderFilter.completed || _OrderFilter.cancelled => const <OrderRecord>[],
+    };
+    final filteredHistory = switch (_filter) {
+      _OrderFilter.all => historySearchBase,
+      _OrderFilter.process => const <OrderRecord>[],
+      _OrderFilter.completed =>
+        historySearchBase
+            .where((order) => order.status == OrderStatus.completed)
+            .toList(growable: false),
+      _OrderFilter.cancelled =>
+        historySearchBase
+            .where((order) => order.status == OrderStatus.cancelled)
+            .toList(growable: false),
+    };
 
     final hasOrders = orders.isNotEmpty;
     final hasResults = filteredActive.isNotEmpty || filteredHistory.isNotEmpty;
@@ -234,7 +280,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
       else if (!hasResults)
         SliverFillRemaining(
           hasScrollBody: false,
-          child: _NoResults(onReset: _clearSearch),
+          child: _NoResults(onReset: _resetFilters),
         )
       else
         SliverToBoxAdapter(child: SizedBox(height: spacing.xl)),
@@ -267,6 +313,8 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                       onClear: _clearSearch,
                     ),
                   ),
+                  if (hasOrders)
+                    _filterBar(activeCount: activeSearchBase.length),
                   Expanded(
                     child: CustomScrollView(
                       physics: const BouncingScrollPhysics(),

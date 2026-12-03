@@ -78,6 +78,7 @@ class OrderRecord {
     required this.items,
     required this.total,
     required this.paymentLabel,
+    this.statusUpdatedLabel,
     this.note,
     this.cancelReason,
     this.isPaid = false,
@@ -93,6 +94,9 @@ class OrderRecord {
   final List<OrderItem> items;
   final int total;
   final String paymentLabel;
+
+  /// Label jam update status siap tampil (mock), mis. `13:12`.
+  final String? statusUpdatedLabel;
   final String? note;
   final String? cancelReason;
   final bool isPaid;
@@ -101,6 +105,15 @@ class OrderRecord {
   bool get canCancel => status.canCancel;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
+
+  /// Subtotal dari snapshot harga item; tidak menyimpan field terpisah.
+  int get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
+
+  /// Selisih total terhadap subtotal (ongkir/layanan) pada mock.
+  int get fee {
+    final value = total - subtotal;
+    return value < 0 ? 0 : value;
+  }
 
   /// Maksimal tiga baris tampil di card; sisanya lewat Detail Pesanan.
   List<OrderItem> get visibleItems =>
@@ -112,6 +125,7 @@ class OrderRecord {
     OrderStatus? status,
     String? cancelReason,
     String? paymentLabel,
+    String? statusUpdatedLabel,
   }) {
     return OrderRecord(
       id: id,
@@ -122,6 +136,7 @@ class OrderRecord {
       items: items,
       total: total,
       paymentLabel: paymentLabel ?? this.paymentLabel,
+      statusUpdatedLabel: statusUpdatedLabel ?? this.statusUpdatedLabel,
       note: note,
       cancelReason: cancelReason ?? this.cancelReason,
       isPaid: isPaid,

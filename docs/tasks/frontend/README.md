@@ -35,6 +35,7 @@ Jangan menduplikasi daftar itu di sini.
 | [`kustomisasi-menu.md`](kustomisasi-menu.md) | Kustomisasi Menu (`/menu/:id/customize`) |
 | [`keranjang.md`](keranjang.md) | Keranjang & Checkout (`/cart`) |
 | [`pesanan.md`](pesanan.md) | Pesanan (`/orders`) |
+| [`detail-pesanan.md`](detail-pesanan.md) | Detail Pesanan (`/orders/:id/tracking`) |
 | [`profil.md`](profil.md) | Profil (`/profile`) |
 | [`edit-profil.md`](edit-profil.md) | Edit Profil (`/profile/edit`) |
 
@@ -51,7 +52,7 @@ kosong.
 | Detail Menu | `/menu/:id` | `done` | [`detail-menu.md`](detail-menu.md) |
 | Kustomisasi Menu | `/menu/:id/customize` | `done` | [`kustomisasi-menu.md`](kustomisasi-menu.md) |
 | Keranjang & Checkout | `/cart` | `done` | [`keranjang.md`](keranjang.md) |
-| Status Pesanan | `/orders/:id/tracking` | `todo` | `pelacakan-pesanan.md` (belum dibuat) |
+| Detail Pesanan | `/orders/:id/tracking` | `in-progress` | [`detail-pesanan.md`](detail-pesanan.md) |
 | Pesanan | `/orders` | `done` | [`pesanan.md`](pesanan.md) |
 | Profil | `/profile` | `done` | [`profil.md`](profil.md) |
 | Edit Profil | `/profile/edit` | `in-progress` | [`edit-profil.md`](edit-profil.md) |
@@ -105,7 +106,7 @@ bukan dari ingatan atau asumsi.
 2. Detail Menu — selesai.
 3. Kustomisasi Menu.
 4. Keranjang & Checkout.
-5. Status Pesanan.
+5. Detail Pesanan.
 6. Pesanan — selesai.
 7. Profil.
 
@@ -161,3 +162,5 @@ tempat.
 | 2026-11-30 | Keranjang: item menampilkan pilihan per baris (pedas/topping/suhu/kuah), foto di kanan, `Edit` membuka Detail/Kustomisasi terisi dan memperbarui item yang sama |
 | 2026-11-30 | Keranjang: opsi pengambilan Delivery/Pick Up; default belum dipilih, ongkir hanya muncul saat Delivery |
 | 2026-11-30 | Pesanan diimplementasikan: sections aktif/riwayat, kartu item 3+N, pencarian, batalkan, pesan lagi, badge nav dinamis |
+| 2026-12-03 | Pesanan: filter `Semua/Dalam Proses/Selesai/Dibatalkan` + count aktif |
+| 2026-12-03 | Detail Pesanan diimplementasikan: status card + timeline pickup/delivery, rincian belanja lengkap, aksi status, state tidak ditemukan |

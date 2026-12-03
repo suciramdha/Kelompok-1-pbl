@@ -38,3 +38,15 @@ final activeOrdersCountProvider = Provider<int>((ref) {
   final orders = ref.watch(ordersProvider);
   return orders.where((order) => order.isActive).length;
 });
+
+/// Snapshot pesanan untuk halaman Detail Pesanan; null jika ID tidak ada.
+final orderByIdProvider = Provider.autoDispose.family<OrderRecord?, String>((
+  ref,
+  id,
+) {
+  final orders = ref.watch(ordersProvider);
+  for (final order in orders) {
+    if (order.id == id) return order;
+  }
+  return null;
+});

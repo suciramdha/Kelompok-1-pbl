@@ -12,10 +12,10 @@
 | Screen ID Stitch | `c60bf40707b647c783bdaf626116aa1f` |
 | Status | `done` |
 | Mock | `lib/features/orders/presentation/mock/orders_mock.dart` |
-| Terakhir diperbarui | 2026-11-30 |
+| Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
-Status `done`: implementasi selesai, `flutter analyze` bersih, dan 16 test
+Status `done`: implementasi selesai, `flutter analyze` bersih, dan 18 test
 orders lulus. Visual di HP fisik diserahkan ke pengguna.
 
 ---
@@ -32,9 +32,14 @@ yang masih `Dikonfirmasi`, memesan ulang, dan membuka `Detail Pesanan`.
 
 - Header ringkas `Pesanan` + search; tanpa brand header, alamat, ETA, atau tabs.
 - Section `Pesanan Sedang Diproses` dan `Riwayat Sebelumnya`; count dinamis.
+- Filter di bawah search: `Semua / Dalam Proses / Selesai / Dibatalkan`;
+  count hanya di `Dalam Proses`; filter berlaku ke seluruh daftar.
 - Card order-level: satu card = satu pesanan/checkout berisi 1..n item.
+- Metode `Delivery`/`Pick Up` tampil sebagai teks + ikon di bawah badge status
+  hanya di card aktif; card selesai/batal tanpa metode; metode lengkap ada di
+  Detail Pesanan.
 - Item row mengikuti pola `CartItemTile`: nama, opsi `Label: nilai`, qty,
-  harga baris, thumbnail 56 di kanan, tag level pedas.
+  harga baris rata bawah kolom teks, thumbnail 56 di kanan, tag level pedas.
 - Maksimal 3 item tampil; `+N menu lainnya` membuka `Detail Pesanan`.
 - `Total Pesanan` + metode bayar + catatan biaya (jika ada).
 - Aksi per status:
@@ -45,14 +50,13 @@ yang masih `Dikonfirmasi`, memesan ulang, dan membuka `Detail Pesanan`.
 - Dialog konfirmasi pembatalan; state berubah in-memory dan pindah ke riwayat.
 - `Pesan Lagi` menambahkan seluruh line item ke keranjang lalu membuka `/cart`.
 - Search berdasarkan ID, tanggal, dan nama menu; hasil kosong punya state sendiri.
-- `Detail Pesanan` diarahkan ke route `/orders/:id/tracking` (placeholder).
+- `Detail Pesanan` membuka route `/orders/:id/tracking` (halaman detail penuh).
 - Bottom nav badge mengikuti jumlah pesanan aktif.
 
 ---
 
 ## 3. Di luar scope
 
-- Implementasi penuh layar `Detail Pesanan` (timeline, rincian biaya, pickup code).
 - Live tracking, peta, ETA, progress bar, dan notifikasi real-time.
 - Ulasan/rating.
 - Backend, database, API, auth, repository, dan persistence.
@@ -67,9 +71,10 @@ yang masih `Dikonfirmasi`, memesan ulang, dan membuka `Detail Pesanan`.
 | Screen | Section | Komponen desain | Token | Gambar | State | Interaksi |
 | --- | --- | --- | --- | --- | --- | --- |
 | `/orders` | Header | Judul, subtitle, bantuan | `on-surface`, `on-surface-variant` | icon | default; large text | Bantuan SnackBar |
-| `/orders` | Search | Field pencarian | `surface-container-lowest`, `outline-variant`, `secondary-container` | icon | empty; filled; focused; clear | Filter lokal; clear |
+| `/orders` | Search | Field pencarian | `surface-container-lowest`, `outline-variant`, `secondary-container` | icon | empty; filled; focused; clear | Cari lokal; clear |
+| `/orders` | Filter | `AppCategoryChip` horizontal | `primary`, `on-primary`, `secondary-fixed` | none | semua; dalam proses; selesai; dibatalkan; large text | Filter seluruh daftar; count aktif |
 | `/orders` | Aktif | `AppSectionHeader` + `OrderCard` | `secondary-container`, `secondary-fixed` | remote 56 | default; 1–3 item; >3 item; large text | Detail; batalkan; hubungi |
-| `/orders` | Riwayat | `AppSectionHeader` + `OrderCard` | `outline-variant`, `surface-container` | remote 56 | selesai; dibatalkan; reviewed none | Detail; pesan lagi |
+| `/orders` | Riwayat | `AppSectionHeader` + `OrderCard` | `outline-variant`, `surface-container` | remote 56 | selesai; dibatalkan; detail; pesan lagi | Detail; pesan lagi |
 | `/orders` | Card | Meta, item row, total, aksi | lihat `DESIGN.md` §Pesanan | remote | default; pressed; disabled; large text | Tap aksi |
 | `/orders` | Batalkan | `AlertDialog` | `error`, `surface` | none | default; confirm; cancel | `Ya, Batalkan` mengubah status |
 | `/orders` | Empty/no results | `AppEmptyState` / inline | `surface-container`, `primary` | icon | empty; no results | Mulai pesan / reset |
@@ -87,11 +92,12 @@ yang masih `Dikonfirmasi`, memesan ulang, dan membuka `Detail Pesanan`.
 | Tag pedas | `_SpiceTag` cart | `create` + promote | `lib/shared/widgets/app_spice_tag.dart` | Dipakai cart + orders; pindah ke shared |
 | CTA | `AppButton` | `extend` | `lib/core/ui/app_button.dart` | Tambah varian `dangerTonal` untuk `Batalkan` |
 | Section header | `AppSectionHeader` | `reuse` | `lib/core/ui/app_section_header.dart` | Judul + count |
+| Filter chip | `AppCategoryChip` | `extend` | `lib/core/ui/app_category_chip.dart` | Tambah `count` + `tone` primary + semantics |
 | Empty state | `AppEmptyState` | `reuse` | `lib/shared/widgets/app_empty_state.dart` | Tidak ada pesanan |
 | Gambar item | `AppNetworkImage` | `reuse` | `lib/core/ui/app_network_image.dart` | Loading/error/fallback |
 | Harga | `formatRupiah` | `reuse` | `lib/core/utils/rupiah.dart` | Format konsisten |
 | Data + state | — | `create` | `lib/features/orders/presentation/models/order_record.dart`, `mock/orders_mock.dart`, `providers/orders_provider.dart` | Mock in-memory; tanpa repository |
-| Route | — | `edit` | `lib/app/router/app_router.dart` | `/orders` memakai `OrdersPage`; detail placeholder |
+| Route | — | `edit` | `lib/app/router/app_router.dart` | `/orders` memakai `OrdersPage`; detail memakai `OrderDetailPage` |
 | Badge nav | `AppBottomNav` | `extend` | `lib/core/layout/app_bottom_nav.dart` | Badge dinamis; default 0/hidden |
 | Shell | `_AppShell` | `edit` | `lib/app/router/app_router.dart` | `ConsumerWidget` membaca jumlah aktif |
 
@@ -105,7 +111,9 @@ Tidak ada dependency baru.
 | --- | --- | --- | --- |
 | Default | Buka `/orders` | Header, search, 2 pesanan aktif, 3 riwayat | `OrdersPage` |
 | Search | Ketik di field | Filter ID/tanggal/nama menu; section kosong disembunyikan; item >3 dibuka semua | `OrderCard(expandItems: true)` |
-| No results | Query tanpa hasil | `Pesanan tidak ditemukan` + `Tampilkan Semua` | `_NoResults` |
+| Filter | Tap `Semua`/`Dalam Proses`/`Selesai`/`Dibatalkan` | Filter seluruh daftar; `Dalam Proses` hanya aktif; `Selesai`/`Dibatalkan` hanya riwayat terkait; count aktif dari hasil search | `AppCategoryChip`, `OrdersPage` |
+| Filter kosong | Filter terpilih tidak punya hasil | `Pesanan tidak ditemukan` + `Tampilkan Semua` (reset query + filter) | `_NoResults` |
+| No results | Query tanpa hasil | `Pesanan tidak ditemukan` + `Tampilkan Semua` (reset query + filter) | `_NoResults` |
 | Empty | Provider kosong | `Belum ada pesanan` + `Mulai Pesan` | `AppEmptyState` |
 | Detail | Tap `Detail Pesanan` / `+N` | `context.push` ke `/orders/:id/tracking` | `OrdersPage` |
 | Batalkan | Tap `Batalkan` | Dialog `Batalkan pesanan?`; `Ya, Batalkan` mengubah status, pindah riwayat, SnackBar | `OrderCard`, `AlertDialog` |
@@ -153,6 +161,7 @@ Tidak ada dependency baru.
 | Search | `Cari menu atau nomor pesanan` |
 | Section aktif | `Pesanan Sedang Diproses`, `{n} Pesanan Aktif` |
 | Section riwayat | `Riwayat Sebelumnya`, `{n} Pesanan` |
+| Filter | `Semua`, `Dalam Proses` + count aktif, `Selesai`, `Dibatalkan` |
 | Card | `Total Pesanan`, `+{n} menu lainnya`, `Detail Pesanan` |
 | Aksi | `Batalkan`, `Hubungi Warung`, `Pesan Lagi` |
 | Dialog | `Batalkan pesanan?`, `Pesanan #{id} akan dibatalkan. Tindakan ini tidak bisa diurungkan.`, `Kembali`, `Ya, Batalkan` |
@@ -187,6 +196,7 @@ Tidak ada dependency baru.
 - [x] `Batalkan` hanya untuk `Dikonfirmasi`; dialog dan perubahan state bekerja.
 - [x] `Pesan Lagi` menambahkan item ke cart dan membuka `/cart`.
 - [x] Search, no-results, dan empty state bekerja.
+- [x] Filter `Semua/Dalam Proses/Selesai/Dibatalkan` bekerja; count aktif dinamis.
 - [x] Badge bottom nav mengikuti jumlah pesanan aktif.
 - [x] Tidak ada database/backend/repository/auth.
 - [x] `flutter analyze` bersih; `flutter test` lulus.
@@ -200,12 +210,13 @@ Tidak ada dependency baru.
 | --- | --- |
 | `dart format` file berubah | Lulus |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Lulus (54 test; termasuk 16 test orders + 1 test `AppSpiceTag`) |
+| `flutter test` | Lulus (56 test; termasuk 18 test orders + 1 test `AppSpiceTag`) |
 | Layout 390×844 | Widget test orders lulus |
 | Layout 360×844 | Widget test orders lulus |
 | Layout 320×844 + text scale 2.0 | Lulus tanpa overflow |
 | Landscape phone 844×390 | Lulus; konten maksimal 600 |
 | Empty / no results | Widget test lulus |
+| Filter + count aktif | Widget test lulus |
 | `flutter run -d <device-id>` | Diserahkan ke pengguna (HP fisik) |
 | Gambar remote / fallback | Diverifikasi lewat `AppNetworkImage`; visual pengguna |
 
@@ -229,16 +240,21 @@ Tidak ada dependency baru.
 7. **Pesan Lagi** — menambahkan seluruh line item ke `cartProvider` dengan
    `canEdit: false`; item digabung berdasarkan signature cart. Bukan membuat
    pesanan baru dan bukan persistence.
-8. **Detail Pesanan** — route `/orders/:id/tracking` masih `PlaceholderScreen`
-   berjudul `Detail Pesanan`; layar detail penuh di luar scope ini.
+8. **Detail Pesanan** — route `/orders/:id/tracking` memakai `OrderDetailPage`;
+   dokumen kerja ada di [`detail-pesanan.md`](detail-pesanan.md).
 9. **Hubungi Warung** — SnackBar prototype karena belum ada `url_launcher`.
 10. **Komponen** — `AppSpiceTag` dipromosikan dari cart ke shared;
     `AppOrderHistoryCard` yang sebelumnya direncanakan di shared tidak dipakai,
-    diganti `OrderCard` fitur. `AppButton` mendapat varian `dangerTonal`.
-11. **Badge besar** — pada text scale >1.5 label status dipendekkan
+    diganti `OrderCard` fitur. `AppButton` mendapat varian `dangerTonal`;
+    `AppCategoryChip` mendapat `count` opsional.
+11. **Filter** — mengikuti Stitch: row `Semua`/`Dalam Proses`/`Selesai`/
+    `Dibatalkan` di bawah search, selected `primary`. Count hanya di
+    `Dalam Proses`; count dihitung dari hasil search. Filter berlaku ke seluruh
+    daftar; `Tampilkan Semua` pada no-results mereset query + filter. Row
+    memakai horizontal scroll agar aman di 320 dp/text scale 2.0.
+12. **Badge besar** — pada text scale >1.5 label status dipendekkan
     (`Konfirmasi`, `Dimasak`, `Dikirim`, `Selesai`, `Batal`) agar tidak overflow;
     label penuh tetap dipakai pada skala normal.
-12. **Tanggal** — `dateLabel` disimpan di mock untuk menghindari dependency
+13. **Tanggal** — `dateLabel` disimpan di mock untuk menghindari dependency
     `intl`; tidak ada formatter baru.
-13. **Follow-up** — layar `Detail Pesanan` penuh, `Diskon Kupon` di detail,
-    dan verifikasi visual di HP fisik.
+14. **Follow-up** — `Diskon Kupon` di detail dan verifikasi visual di HP fisik.
