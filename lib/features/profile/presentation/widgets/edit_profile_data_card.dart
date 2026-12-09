@@ -73,6 +73,7 @@ class EditProfileDataCard extends StatelessWidget {
             AppTextField(
               controller: nameController,
               label: 'Nama Lengkap',
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               hintText: 'Masukkan nama lengkap',
               leadingIcon: Icons.person_outline_rounded,
               keyboardType: TextInputType.text,
@@ -85,6 +86,7 @@ class EditProfileDataCard extends StatelessWidget {
             AppTextField(
               controller: usernameController,
               label: 'Username',
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               labelTrailing: const AppBadge(
                 label: 'Tersedia',
                 icon: Icons.check_circle_rounded,
@@ -100,6 +102,7 @@ class EditProfileDataCard extends StatelessWidget {
             AppTextField(
               controller: phoneController,
               label: 'Nomor Handphone / WhatsApp',
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               labelTrailing: const AppBadge(
                 label: 'Terverifikasi',
                 icon: Icons.verified_rounded,

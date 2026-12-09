@@ -88,6 +88,28 @@ void main() {
     expect(find.text('0812-3456-7890'), findsOneWidget);
   });
 
+  testWidgets('validasi username tidak memunculkan error nomor handphone', (
+    tester,
+  ) async {
+    final profiles = FakeProfileRepository(
+      profiles: {
+        'uuid-user': UserProfile(
+          id: 'uuid-user',
+          role: UserRole.user,
+          createdAt: DateTime.utc(2026, 3, 12),
+          fullName: 'Akun Uji',
+        ),
+      },
+    );
+    await pumpEditProfilePage(tester, profiles: profiles);
+
+    await tester.enterText(find.byType(TextFormField).at(1), '@1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Username diawali @ dan 3–20 karakter.'), findsOneWidget);
+    expect(find.text('Nomor handphone tidak valid.'), findsNothing);
+  });
+
   testWidgets('simpan perubahan menulis ke repository dan kembali', (
     tester,
   ) async {

@@ -190,7 +190,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 child: Form(
                   key: _formKey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: ListView(
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
