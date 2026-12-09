@@ -116,3 +116,4 @@ tempat.
 | 2026-12-09 | Kontrak backend, arsitektur, data model, dan milestone M0–M6 didokumentasikan |
 | 2026-12-09 | M0 selesai: scaffold Supabase, dependency `supabase_flutter`, client config dari `--dart-define`, dan pemisahan `.env` |
 | 2026-12-09 | M1 selesai: skema, RLS, trigger, RPC, seed katalog + outlet, dan 5 query verifikasi dev |
+| 2026-12-09 | M2 diimplementasikan: Supabase Auth, sheet Masuk/Daftar, deferred intent, redirect per role, profil dari `profiles` |

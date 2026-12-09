@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
+import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/presentation/providers/address_provider.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../auth/presentation/widgets/login_sheet.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/preference_tile.dart';
 import '../widgets/profile_header.dart';
@@ -20,6 +23,7 @@ class ProfilePage extends ConsumerStatefulWidget {
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
   bool _orderNotifications = true;
+  bool _signingOut = false;
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
@@ -31,147 +35,203 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     setState(() => _orderNotifications = !_orderNotifications);
   }
 
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    _signingOut = true;
+    try {
+      await ref.read(authControllerProvider.notifier).signOut();
+      if (!mounted) return;
+      _showMessage('Kamu telah keluar dari akun.');
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal keluar. Coba lagi.');
+    } finally {
+      _signingOut = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
+    final session = ref.watch(sessionProvider);
     final primaryAddress = ref.watch(primaryAddressProvider);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final profileData = profile.value;
+
+    if (session == null) {
+      return Column(
+        children: [
+          ProfileHeader(
+            onNotifications: () => _showMessage('Belum ada notifikasi baru.'),
+          ),
+          Expanded(
+            child: AppEmptyState(
+              icon: Icons.person_outline_rounded,
+              title: 'Masuk untuk melihat profilmu',
+              message:
+                  'Masuk atau daftar supaya pesanan, alamat, dan data '
+                  'profilmu tersimpan.',
+              actionLabel: 'Masuk atau Daftar',
+              onAction: () => showLoginSheet(context),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Column(
       children: [
         ProfileHeader(
           onNotifications: () => _showMessage('Belum ada notifikasi baru.'),
+          name: profileData?.name,
+          avatarSeed: profileData?.avatarSeed,
+          avatarUrl: profileData?.avatarUrl,
         ),
         Expanded(
-          child: ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              context.spacing.margin,
-              context.spacing.lg,
-              context.spacing.margin,
-              context.spacing.xl,
+          child: profile.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => AppEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Profil gagal dimuat',
+              message: 'Periksa koneksi internet lalu coba lagi.',
+              actionLabel: 'Coba Lagi',
+              onAction: () => ref.read(profileProvider.notifier).reload(),
             ),
-            children: [
-              ProfileSummaryCard(
-                name: profile.name,
-                phone: profile.phone,
-                email: profile.email,
-                supportCount: profile.supportCount,
-                onEditProfile: () => context.push(AppRoutes.profileEdit),
-              ),
-              SizedBox(height: context.spacing.lg),
-              _FavoritesCard(
-                count: profile.favoriteCount,
-                summary: profile.favoriteSummary,
-                onTap: () =>
-                    _showMessage('Menu favorit belum tersedia di prototype.'),
-              ),
-              SizedBox(height: context.spacing.xl),
-              ProfileSectionCard(
-                title: 'Preferensi',
-                trailing: Text(
-                  'Transaksi Aman',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+            data: (value) {
+              if (value == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  context.spacing.margin,
+                  context.spacing.lg,
+                  context.spacing.margin,
+                  context.spacing.xl,
                 ),
                 children: [
-                  PreferenceTile(
-                    icon: Icons.location_on_outlined,
-                    title: 'Alamat Tersimpan',
-                    trailing: primaryAddress == null
-                        ? null
-                        : _PillBadge(
-                            label: 'Utama',
-                            background: scheme.secondaryFixed,
-                            foreground: scheme.onSecondaryFixed,
-                          ),
-                    showChevron: true,
-                    onTap: () => context.push(AppRoutes.profileAddresses),
+                  ProfileSummaryCard(
+                    name: value.name,
+                    phone: value.phone,
+                    email: value.email,
+                    avatarSeed: value.avatarSeed,
+                    avatarUrl: value.avatarUrl,
+                    supportCount: value.supportCount,
+                    onEditProfile: () => context.push(AppRoutes.profileEdit),
                   ),
-                  PreferenceTile(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Riwayat Transaksi & E-Nota',
-                    showChevron: true,
+                  SizedBox(height: context.spacing.lg),
+                  _FavoritesCard(
+                    count: value.favoriteCount,
+                    summary: value.favoriteSummary,
                     onTap: () => _showMessage(
-                      'Riwayat transaksi belum tersedia di prototype.',
+                      'Menu favorit belum tersedia di prototype.',
                     ),
                   ),
-                  PreferenceTile(
-                    icon: Icons.notifications_active_outlined,
-                    title: 'Notifikasi Pesanan & Promo',
-                    trailing: _OrderNotificationSwitch(
-                      label: 'Notifikasi Pesanan & Promo',
-                      value: _orderNotifications,
-                      onChanged: (value) =>
-                          setState(() => _orderNotifications = value),
-                    ),
-                    onTap: _toggleOrderNotifications,
-                  ),
-                ],
-              ),
-              SizedBox(height: context.spacing.xl),
-              ProfileSectionCard(
-                title: 'Lainnya',
-                children: [
-                  PreferenceTile(
-                    icon: Icons.support_agent_rounded,
-                    title: 'Chat Admin Warung 24 Jam',
-                    iconColor: scheme.primary,
-                    titleTrailing: const _LiveDot(),
-                    showChevron: true,
-                    onTap: () =>
-                        _showMessage('Chat admin belum tersedia di prototype.'),
-                  ),
-                  PreferenceTile(
-                    icon: Icons.description_outlined,
-                    title: 'Ketentuan Pemesanan & Mitra UMKM',
-                    showChevron: true,
-                    onTap: () => _showMessage(
-                      'Ketentuan pemesanan belum tersedia di prototype.',
-                    ),
-                  ),
-                  PreferenceTile(
-                    icon: Icons.star_rounded,
-                    title: 'Beri Nilai Aplikasi Seblak Lokuak',
-                    iconColor: scheme.secondaryContainer,
-                    showChevron: true,
-                    onTap: () => _showMessage(
-                      'Beri nilai aplikasi belum tersedia di prototype.',
-                    ),
-                  ),
-                  PreferenceTile(
-                    icon: Icons.info_outline_rounded,
-                    title: 'Seblak Lokuak',
+                  SizedBox(height: context.spacing.xl),
+                  ProfileSectionCard(
+                    title: 'Preferensi',
                     trailing: Text(
-                      'Terbaru',
+                      'Transaksi Aman',
                       style: textTheme.labelSmall?.copyWith(
-                        color: scheme.outline,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    backgroundColor: scheme.surfaceContainerLow.withValues(
-                      alpha: 0.5,
+                    children: [
+                      PreferenceTile(
+                        icon: Icons.location_on_outlined,
+                        title: 'Alamat Tersimpan',
+                        trailing: primaryAddress == null
+                            ? null
+                            : _PillBadge(
+                                label: 'Utama',
+                                background: scheme.secondaryFixed,
+                                foreground: scheme.onSecondaryFixed,
+                              ),
+                        showChevron: true,
+                        onTap: () => context.push(AppRoutes.profileAddresses),
+                      ),
+                      PreferenceTile(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Riwayat Transaksi & E-Nota',
+                        showChevron: true,
+                        onTap: () => _showMessage(
+                          'Riwayat transaksi belum tersedia di prototype.',
+                        ),
+                      ),
+                      PreferenceTile(
+                        icon: Icons.notifications_active_outlined,
+                        title: 'Notifikasi Pesanan & Promo',
+                        trailing: _OrderNotificationSwitch(
+                          label: 'Notifikasi Pesanan & Promo',
+                          value: _orderNotifications,
+                          onChanged: (value) =>
+                              setState(() => _orderNotifications = value),
+                        ),
+                        onTap: _toggleOrderNotifications,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: context.spacing.xl),
+                  ProfileSectionCard(
+                    title: 'Lainnya',
+                    children: [
+                      PreferenceTile(
+                        icon: Icons.support_agent_rounded,
+                        title: 'Chat Admin Warung 24 Jam',
+                        iconColor: scheme.primary,
+                        titleTrailing: const _LiveDot(),
+                        showChevron: true,
+                        onTap: () => _showMessage(
+                          'Chat admin belum tersedia di prototype.',
+                        ),
+                      ),
+                      PreferenceTile(
+                        icon: Icons.description_outlined,
+                        title: 'Ketentuan Pemesanan & Mitra UMKM',
+                        showChevron: true,
+                        onTap: () => _showMessage(
+                          'Ketentuan pemesanan belum tersedia di prototype.',
+                        ),
+                      ),
+                      PreferenceTile(
+                        icon: Icons.star_rounded,
+                        title: 'Beri Nilai Aplikasi Seblak Lokuak',
+                        iconColor: scheme.secondaryContainer,
+                        showChevron: true,
+                        onTap: () => _showMessage(
+                          'Beri nilai aplikasi belum tersedia di prototype.',
+                        ),
+                      ),
+                      PreferenceTile(
+                        icon: Icons.info_outline_rounded,
+                        title: 'Seblak Lokuak',
+                        trailing: Text(
+                          'Terbaru',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: scheme.outline,
+                          ),
+                        ),
+                        backgroundColor: scheme.surfaceContainerLow.withValues(
+                          alpha: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: context.spacing.xl),
+                  _LogoutButton(onPressed: _signOut),
+                  SizedBox(height: context.spacing.md),
+                  Text(
+                    'ID Pengguna: ${value.userId} • '
+                    'Terdaftar sejak ${value.memberSince}',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
-              ),
-              SizedBox(height: context.spacing.xl),
-              _LogoutButton(
-                onPressed: () => _showMessage(
-                  'Keluar dari akun belum tersedia di prototype.',
-                ),
-              ),
-              SizedBox(height: context.spacing.md),
-              Text(
-                'ID Pengguna: ${profile.userId} • '
-                'Terdaftar sejak ${profile.memberSince}',
-                textAlign: TextAlign.center,
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ],

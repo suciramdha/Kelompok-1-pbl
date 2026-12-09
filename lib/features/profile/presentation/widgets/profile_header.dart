@@ -6,17 +6,35 @@ import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
 import '../../../../core/ui/app_umkm_badge.dart';
+import 'profile_initials.dart';
 
 /// Header tetap halaman Profil, mengikuti perlakuan visual [HomeHeader].
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.onNotifications});
+  const ProfileHeader({
+    super.key,
+    required this.onNotifications,
+    this.name,
+    this.avatarSeed,
+    this.avatarUrl,
+  });
 
   final VoidCallback onNotifications;
+
+  /// Nama pemilik akun; `null` saat belum login.
+  final String? name;
+  final String? avatarSeed;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final displayName = name?.trim() ?? '';
+    final signedIn = displayName.isNotEmpty;
+    final trimmedUrl = avatarUrl?.trim() ?? '';
+    final imageUrl = trimmedUrl.isNotEmpty
+        ? trimmedUrl
+        : RemoteImages.avatar(avatarSeed ?? 'siti-rahmawati', size: 120);
 
     return ClipRect(
       child: BackdropFilter(
@@ -106,18 +124,18 @@ class ProfileHeader extends StatelessWidget {
                   ),
                   SizedBox(width: context.spacing.xs),
                   AppNetworkImage(
-                    url: RemoteImages.avatar('siti-rahmawati', size: 120),
+                    url: imageUrl,
                     width: 32,
                     height: 32,
                     borderRadius: context.radius.fullRadius,
-                    semanticLabel: 'Foto profil Siti Rahmawati',
+                    semanticLabel: signedIn ? 'Foto profil $displayName' : null,
                     errorWidget: Container(
                       width: 32,
                       height: 32,
                       color: scheme.surfaceContainer,
                       alignment: Alignment.center,
                       child: Text(
-                        'SR',
+                        signedIn ? profileInitials(displayName) : 'SR',
                         style: textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w700,

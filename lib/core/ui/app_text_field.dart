@@ -26,6 +26,7 @@ class AppTextField extends StatelessWidget {
     this.maxLength,
     this.helperText,
     this.focusNode,
+    this.onFieldSubmitted,
     this.minLines,
     this.maxLines = 1,
   });
@@ -55,6 +56,9 @@ class AppTextField extends StatelessWidget {
   /// Teks bantuan di bawah input; tertimpa oleh pesan validasi saat error.
   final String? helperText;
   final FocusNode? focusNode;
+
+  /// Dipanggil saat aksi IME (mis. "done") ditekan pada field ini.
+  final VoidCallback? onFieldSubmitted;
 
   /// Jumlah baris minimum saat field multiline; `null` mengikuti satu baris.
   final int? minLines;
@@ -124,6 +128,9 @@ class AppTextField extends StatelessWidget {
             autofillHints: autofillHints,
             validator: validator,
             onChanged: onChanged,
+            onFieldSubmitted: onFieldSubmitted == null
+                ? null
+                : (_) => onFieldSubmitted!(),
             textCapitalization: textCapitalization,
             obscureText: obscureText,
             maxLength: maxLength,

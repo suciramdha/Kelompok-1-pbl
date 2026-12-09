@@ -151,7 +151,7 @@ mendekati nuansa abu-abu.
   `addressLine`, `detail`, `note`, `latitude`, `longitude`, `isPrimary`).
 - State: `addressProvider` (Notifier) dengan invariant tepat satu alamat utama
   saat daftar tidak kosong.
-- Seed: alamat utama Bandung dari `ProfileMock` + satu alamat kantor Jakarta.
+- Seed: satu alamat utama Bandung + satu alamat kantor Jakarta (mock fitur alamat).
 - Keranjang memetakan `primaryAddressProvider` ke `CartAddress` untuk kartu
   alamat; tidak ada alamat statis di `cart_mock.dart`.
 - Service: `locationServiceProvider` (geolocator), `geocodingServiceProvider`

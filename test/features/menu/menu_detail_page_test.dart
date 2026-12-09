@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
+import 'package:lokuak/features/auth/domain/entities/auth_session.dart';
+import 'package:lokuak/features/auth/domain/entities/user_role.dart';
+import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
 import 'package:lokuak/core/ui/app_spice_selector.dart';
 import 'package:lokuak/core/ui/app_temperature_selector.dart';
 import 'package:lokuak/core/ui/app_topping_tile.dart';
@@ -23,6 +26,11 @@ Future<void> pumpDetail(
 
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        sessionProvider.overrideWithValue(
+          const AuthSession(id: 'test-user', role: UserRole.user),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: MediaQuery(

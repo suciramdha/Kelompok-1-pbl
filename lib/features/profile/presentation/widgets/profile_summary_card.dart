@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
+import 'profile_initials.dart';
 
 /// Kartu ringkasan profil: foto, nama, kontak, aksi ubah profil, dan banner
 /// dukungan warung lokal.
@@ -12,13 +13,19 @@ class ProfileSummaryCard extends StatelessWidget {
     required this.name,
     required this.phone,
     required this.email,
+    required this.avatarSeed,
     required this.supportCount,
     required this.onEditProfile,
+    this.avatarUrl,
   });
 
   final String name;
   final String phone;
   final String email;
+
+  /// Seed avatar remote saat `avatarUrl` belum tersedia.
+  final String avatarSeed;
+  final String? avatarUrl;
   final int supportCount;
   final VoidCallback onEditProfile;
 
@@ -26,6 +33,10 @@ class ProfileSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final trimmedUrl = avatarUrl?.trim() ?? '';
+    final imageUrl = trimmedUrl.isNotEmpty
+        ? trimmedUrl
+        : RemoteImages.avatar(avatarSeed, size: 200);
 
     return Container(
       padding: EdgeInsets.all(context.spacing.lg + context.spacing.xs),
@@ -41,7 +52,7 @@ class ProfileSummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppNetworkImage(
-                url: RemoteImages.avatar('siti-rahmawati', size: 200),
+                url: imageUrl,
                 width: 72,
                 height: 72,
                 borderRadius: context.radius.fullRadius,
@@ -52,7 +63,7 @@ class ProfileSummaryCard extends StatelessWidget {
                   color: scheme.surfaceContainerLow,
                   alignment: Alignment.center,
                   child: Text(
-                    'SR',
+                    profileInitials(name),
                     style: textTheme.titleLarge?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,

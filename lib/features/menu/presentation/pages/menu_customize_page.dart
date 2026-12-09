@@ -13,6 +13,7 @@ import '../../../../core/ui/app_section_header.dart';
 import '../../../cart/presentation/models/cart_line_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../placeholder/presentation/placeholder_page.dart';
+import '../../../auth/presentation/auth_gate.dart';
 import '../mock/customize_mock.dart';
 import '../providers/customize_provider.dart';
 import '../widgets/customize_bottom_bar.dart';
@@ -94,7 +95,7 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
     }
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     ref.read(customizeProvider.notifier).setNote(_noteController.text);
     final state = ref.read(customizeProvider);
     final validation = _validationMessage(state);
@@ -102,6 +103,12 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
       _showValidation(validation);
       return;
     }
+    final signedIn = await ensureAuthenticated(
+      context,
+      ref,
+      reason: 'Masuk dulu untuk menambahkan ke keranjang.',
+    );
+    if (!signedIn || !mounted) return;
     final note = state.note.trim();
     final editId = widget.editItemId;
     final existing = editId == null

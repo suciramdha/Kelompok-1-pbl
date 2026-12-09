@@ -1,20 +1,21 @@
 ---
 name: antislop-code
-description: "Code comment hygiene for AI coding agents: remove generic AI-slop comments, keep the valuable ones, never touch the code. Load with the core."
+description: "Code comment hygiene for AI coding agents: remove generic AI-slop comments, keep the valuable ones, never touch the code."
 allowed-tools: Read, Write, Edit, Glob, Grep
 ---
 # antislop-code
 
 > Anti Slop: Rules for AI Coding Agents. Code Comments skill
 
-> Part of the antislop system. Read together with `antislop.md` (the core). This skill filters comments that read as generically AI (decorative, restating the obvious, stiff, loud) while preserving the comments that carry real information. It references core rules by number and never duplicates or renumbers them. Load it when the task writes or edits code comments.
+> Standalone skill for code comment hygiene. It filters comments that read as generically AI (decorative, restating the obvious, stiff, loud) while preserving the comments that carry real information. Load it when the task writes or edits code comments.
 
 ## How to use this skill
 
-- Load together with `antislop.md` whenever the task touches code comments. The core holds the mechanism (the purpose test, the three tiers, the Delivery Gate); this skill holds comment-specific depth.
-- Every entry has the same shape: **Tell** (the pattern), **Why** (why it reads as slop), **Fix** (what to do instead), with the governing core rule cited as R-XX.
+- Load whenever the task touches code comments.
+- Every entry has the same shape: **Tell** (the pattern), **Why** (why it reads as slop), **Fix** (what to do instead).
+- **R-31, the only rule this skill cites:** every comment that stays must have a one-line reason a reader could not get from the code alone. If the reason cannot be written in one line, the comment goes.
 - **Scope guardrail:** this skill only modifies comments. Never modify executable code, identifiers, imports, formatting, indentation, whitespace, control flow, or logic. When in doubt, leave the code untouched.
-- The Delivery Gate in the core remains the gate. The "Code Comment Checklist" at the end of this file is the comment-specific supplement to run alongside it.
+- Run the "Code Comment Checklist" at the end of this file before delivering.
 
 ## Comments That Add Nothing
 
@@ -114,7 +115,7 @@ Earning a place says what may stay, never how long it may run. A workaround note
 
 ## Code Comment Checklist
 
-Run these alongside the core Delivery Gate when the task touches comments. All answers must be **yes**:
+Run these when the task touches comments. All answers must be **yes**:
 
 - [ ] Does every comment add information the code does not already show? (R-31)
 - [ ] Do the comments avoid decorative separators, ALL CAPS banners, and box-drawn headers?

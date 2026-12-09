@@ -12,22 +12,21 @@
 | Shell | Top-level route di atas `StatefulShellRoute` (tanpa bottom nav) |
 | Screen ID Stitch | `9da500fabcac4eac9947a449383b3616` |
 | Status | `in-progress` |
-| Mock | `lib/features/profile/presentation/mock/profile_mock.dart`, `lib/features/profile/presentation/providers/profile_provider.dart` |
+| Data | `profiles` (Supabase) lewat `profileProvider` + email sesi |
 | Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
-Status `in-progress`: implementasi selesai dan `flutter analyze` bersih; e2e,
-visual, dan matriks layout di HP fisik belum dijalankan karena diserahkan ke
-pengguna.
+Status `in-progress`: implementasi dan test widget selesai; e2e, visual, dan
+matriks layout di HP fisik belum dijalankan karena diserahkan ke pengguna.
 
 ---
 
 ## 1. Tujuan
 
 Memungkinkan pengguna memperbarui identitas akun (nama, username, nomor
-WhatsApp, email) dari halaman Profil. Perubahan disimpan di state UI sementara
-dan langsung tercermin di ringkasan Profil selama sesi berjalan. Tidak ada
-autentikasi, backend, atau persistence.
+WhatsApp) dari halaman Profil. Perubahan disimpan ke tabel `profiles` lewat
+`ProfileRepository` dan langsung tercermin di ringkasan Profil. Email mengikuti
+akun auth sehingga hanya ditampilkan, tidak diubah.
 
 ---
 
@@ -42,8 +41,7 @@ autentikasi, backend, atau persistence.
   `primaryAddressProvider`, dan aksi `Kelola Daftar Alamat` yang membuka
   `/profile/addresses`.
 - Validasi field, CTA `Simpan Perubahan`, dan `Batal`.
-- Perubahan tersimpan ke provider UI-only dan terlihat di `/profile` setelah
-  kembali.
+- Perubahan tersimpan ke `profiles` dan terlihat di `/profile` setelah kembali.
 
 ---
 
@@ -53,8 +51,8 @@ autentikasi, backend, atau persistence.
   endpoint.
 - Form tambah/ubah alamat dan peta ada di `/profile/addresses`; halaman ini
   hanya menampilkan alamat utama dan tautan ke pengelolaan alamat.
-- Persistence, database, backend, API, repository, auth, dan schema.
-- Autentikasi dan guard route palsu.
+- Mengubah email akun auth; email hanya read-only di form.
+- Guard route mandiri di halaman ini; redirect ditangani router berdasarkan sesi.
 - Dark mode.
 - E2E, widget test, screenshot, dan verifikasi visual perangkat; dikerjakan
   pengguna.
@@ -85,7 +83,7 @@ autentikasi, backend, atau persistence.
 | Kartu data diri | — | `create` | `lib/features/profile/presentation/widgets/edit_profile_data_card.dart` | Lima field + validasi khusus |
 | Kartu alamat | — | `create` | `lib/features/profile/presentation/widgets/edit_profile_address_card.dart` | Alamat + aksi pengelolaan |
 | Gambar avatar | `AppNetworkImage` | `reuse` | `lib/core/ui/app_network_image.dart` | Loading/error + semantic label |
-| State profil | `ProfileNotifier` | `create` | `lib/features/profile/presentation/providers/profile_provider.dart` | UI-only, in-memory, tanpa repository |
+| State profil | `ProfileController` + `ProfileRepository` | `reuse` | `lib/features/profile/presentation/providers/profile_provider.dart` | AsyncNotifier dari `profiles`; menulis lewat repository |
 | Feedback | `ScaffoldMessenger` + `SnackBar` | `reuse` | — | Pola yang sama dengan halaman lain |
 
 ---
@@ -99,33 +97,31 @@ autentikasi, backend, atau persistence.
 | Focused | Fokus field | Border `secondary-container`; keyboard muncul | `AppTextField` |
 | Error | Input tidak valid | Pesan per field; Simpan tidak menyimpan | `AppTextField`, `Form` |
 | Read-only | Field ID | Teks `on-surface-variant`; tidak dapat diubah | `AppTextField` |
-| Success | Simpan valid | SnackBar `Perubahan profil berhasil disimpan.`; provider diperbarui; kembali ke Profil | `EditProfilePage`, `ProfileNotifier` |
+| Success | Simpan valid | SnackBar `Perubahan profil berhasil disimpan.`; `profiles` diperbarui; kembali ke Profil | `EditProfilePage`, `ProfileController` |
 | Image loading | Avatar dimuat | Placeholder progres `AppNetworkImage` | `AppNetworkImage` |
 | Image error | Avatar gagal | Fallback inisial nama | `EditProfileAvatarSection` |
 | Large text | Text scale > 1.5 | Label/badge turun; header 72; CTA maks. 2 baris | `AppTextField`, `EditProfileDataCard`, `EditProfileAddressCard` |
 | Foto | Tap kamera/`Ubah Foto Profil` | SnackBar `Ubah foto profil belum tersedia di prototype.` | `EditProfileAvatarSection` |
 | Alamat | Tap `Kelola Daftar Alamat` | Membuka `/profile/addresses` | `EditProfileAddressCard` |
 
-Tidak ada loading/success async palsu; tidak ada delay buatan. Badge `Tersedia`
-bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
+Loading `profiles` menampilkan spinner; kegagalan muat menampilkan state error.
+Badge `Tersedia` bersifat statis sesuai desain, bukan pengecekan ketersediaan
+nyata. Saat simpan, tombol `Simpan` menampilkan loading dan error repository
+dipetakan ke SnackBar (mis. username sudah dipakai).
 
 ---
 
-## 7. Data & mock
+## 7. Data
 
-- `profile_mock.dart` (`// MOCK ONLY — hapus saat backend tersedia.`):
-  `name`, `username`, `phone`, `email`, `addressLabel`, `address`, `userId`,
-  `memberSince`, `supportCount`, `favoriteCount`, `favoriteSummary`,
-  `avatarSeed`.
-- `profile_provider.dart` (`// MOCK ONLY — state profil sementara.`):
-  `ProfileNotifier extends Notifier<ProfileData>`; `saveProfile` hanya
-  memperbarui nama, username, telepon, dan email di memori.
-- `ProfileData` adalah view model UI; tanpa `fromJson`/`toJson`.
-- `/profile` memakai `profileProvider`, sehingga hasil simpan langsung terlihat.
-- Data saat ini: mock in-memory; migrasi profil ke Supabase pada M2
-  (`docs/tasks/backend/README.md`).
-- Gambar: `RemoteImages.avatar(avatarSeed)` via `AppNetworkImage`; fallback
-  inisial.
+- `profileProvider` (`AsyncNotifier<ProfileData?>`): baca `profiles` lewat
+  `ProfileRepository`; `saveProfile` menulis `full_name`, `username`, `phone`,
+  dan `avatar_url` lalu memperbarui state.
+- `ProfileData` adalah view model UI dari `UserProfile` + email sesi.
+- `/profile` dan `/profile/edit` memakai provider yang sama, sehingga hasil
+  simpan langsung terlihat.
+- Email berasal dari sesi auth dan `readOnly` di form.
+- Gambar: `avatar_url` bila ada, selain itu `RemoteImages.avatar(seed)` via
+  `AppNetworkImage`; fallback inisial.
 
 ---
 
@@ -173,7 +169,7 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
 - [x] Simpan valid memperbarui provider dan kembali ke Profil.
 - [x] `Batal` dan back kembali ke Profil.
 - [x] Aksi foto dan alamat memberi SnackBar prototype; tidak ada tombol mati.
-- [x] Mock ditandai `// MOCK ONLY`; data masih in-memory sampai M2.
+- [x] Data tersimpan di `profiles`; tidak ada mock profil.
 - [x] Avatar memakai `AppNetworkImage` + fallback inisial.
 - [x] `flutter analyze` bersih.
 - [ ] E2E dan visual di HP fisik (diserahkan ke pengguna).
@@ -187,7 +183,7 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
 | --- | --- |
 | `dart format` file terkait | Bersih, 0 file berubah |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Suite lulus (110 test); belum ada test khusus halaman (follow-up) |
+| `flutter test` | Suite lulus; `edit_profile_page_test.dart` menutup prefilling dan simpan |
 | E2E / `flutter run` | Belum dijalankan; pengguna akan melakukan e2e |
 | Visual Stitch | Belum dibandingkan di perangkat; referensi screen `9da500f...` |
 | Layout 320 / text scale 2.0 | Belum diuji |
@@ -203,6 +199,6 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
    halaman Profil.
 3. **Badge `Tersedia` statis** sesuai desain, bukan validasi ketersediaan
    username.
-4. **Provider tidak persisten**; restart aplikasi mengembalikan data mock.
-5. **Profil belum menampilkan username/alamat**; field tersebut baru dipakai di
-   halaman edit dan state, menunggu keputusan desain Profil.
+4. **Perubahan persisten** di `profiles`; restart aplikasi tetap menampilkan data tersimpan.
+5. **Profil belum menampilkan username**; field tersebut baru dipakai di halaman
+   edit, menunggu keputusan desain Profil.

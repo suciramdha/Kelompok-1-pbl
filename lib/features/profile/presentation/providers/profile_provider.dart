@@ -1,39 +1,57 @@
-// MOCK ONLY — state profil sementara.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../mock/profile_mock.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../../auth/domain/entities/auth_session.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../models/profile_data.dart';
 
-class ProfileNotifier extends Notifier<ProfileData> {
+/// Profil pengguna dari tabel `profiles` + email sesi. `null` = belum login.
+class ProfileController extends AsyncNotifier<ProfileData?> {
   @override
-  ProfileData build() => const ProfileData(
-    name: ProfileMock.name,
-    username: ProfileMock.username,
-    phone: ProfileMock.phone,
-    email: ProfileMock.email,
-    userId: ProfileMock.userId,
-    memberSince: ProfileMock.memberSince,
-    supportCount: ProfileMock.supportCount,
-    favoriteCount: ProfileMock.favoriteCount,
-    favoriteSummary: ProfileMock.favoriteSummary,
-    avatarSeed: ProfileMock.avatarSeed,
-  );
+  Future<ProfileData?> build() async {
+    final session = ref.watch(sessionProvider);
+    if (session == null) return null;
+    return _load(session);
+  }
 
-  void saveProfile({
+  Future<ProfileData?> _load(AuthSession session) async {
+    final profile = await ref
+        .read(profileRepositoryProvider)
+        .fetchProfile(session.id);
+    if (profile == null) throw const NotFound();
+    return ProfileData.fromProfile(profile, email: session.email);
+  }
+
+  Future<void> reload() async {
+    final session = ref.read(sessionProvider);
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      if (session == null) return null;
+      return _load(session);
+    });
+  }
+
+  Future<void> saveProfile({
     required String name,
     required String username,
     required String phone,
-    required String email,
-  }) {
-    state = state.copyWith(
-      name: name.trim(),
-      username: username.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-    );
+  }) async {
+    final session = ref.read(sessionProvider);
+    if (session == null) throw const AuthRequired();
+
+    final updated = await ref
+        .read(profileRepositoryProvider)
+        .updateProfile(
+          userId: session.id,
+          fullName: name,
+          username: username,
+          phone: phone,
+          avatarUrl: state.value?.avatarUrl,
+        );
+    state = AsyncData(ProfileData.fromProfile(updated, email: session.email));
   }
 }
 
-final profileProvider = NotifierProvider<ProfileNotifier, ProfileData>(
-  ProfileNotifier.new,
+final profileProvider = AsyncNotifierProvider<ProfileController, ProfileData?>(
+  ProfileController.new,
 );

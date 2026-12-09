@@ -119,6 +119,8 @@ class EditProfileDataCard extends StatelessWidget {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],
+              readOnly: true,
+              helperText: 'Email mengikuti akun yang masuk.',
               validator: _validateEmail,
             ),
             SizedBox(height: spacing.lg),

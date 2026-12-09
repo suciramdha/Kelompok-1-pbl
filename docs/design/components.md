@@ -29,7 +29,9 @@ sengaja tidak digunakan.
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | `/profile` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | `/profile/edit` | active |
 | Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | `/profile/addresses` | active |
-| Login & Daftar | — (layar turunan) | sheet dari CTA | rencana |
+| Login & Daftar | — (layar turunan) | sheet dari CTA | active |
+| Setup konfigurasi Supabase | — (layar turunan) | app start | active |
+| Placeholder Staf | — (layar turunan) | `/staff` | active sementara sampai M6 |
 | Papan Pesanan Kasir | — (layar turunan) | `/kasir` | rencana |
 | Kelola Menu Owner | — (layar turunan) | `/owner` | rencana |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
@@ -128,8 +130,8 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | orders | `OrderDetailItemRow` | `lib/features/orders/presentation/widgets/order_detail_item_row.dart` | tidak dipakai; diganti `OrderItemRow` agar Detail Pesanan identik dengan kartu riwayat |
 | orders | `OrderDetailActions` | `lib/features/orders/presentation/widgets/order_detail_actions.dart` | ada; refresh/bantuan atau pesan lagi/bantuan |
 | tracking | `CourierCard` | `lib/features/orders/presentation/widgets/courier_card.dart` | tidak dipakai; live tracking/kurir di luar scope Detail Pesanan |
-| profile | `ProfilePage` | `lib/features/profile/presentation/pages/profile_page.dart` | ada; shell branch 2; membaca `profileProvider` |
-| profile | `ProfileHeader` | `lib/features/profile/presentation/widgets/profile_header.dart` | ada; brand mark + bell 48 + avatar 32 |
+| profile | `ProfilePage` | `lib/features/profile/presentation/pages/profile_page.dart` | ada; shell branch 2; `profiles` + sesi, loading/error/empty state |
+| profile | `ProfileHeader` | `lib/features/profile/presentation/widgets/profile_header.dart` | ada; brand mark + bell 48 + avatar 32 dari profil aktif |
 | profile | `ProfileSummaryCard` | `lib/features/profile/presentation/widgets/profile_summary_card.dart` | ada; kontak 2 baris + banner dukungan |
 | profile | `ProfileSectionCard` | `lib/features/profile/presentation/widgets/profile_section_card.dart` | ada; judul + kartu putih + divider inset |
 | profile | `PreferenceTile` | `lib/features/profile/presentation/widgets/preference_tile.dart` | ada; ikon 24 tanpa background; tanpa subtitle |
@@ -137,6 +139,11 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | profile | `EditProfileAvatarSection` | `lib/features/profile/presentation/widgets/edit_profile_avatar_section.dart` | ada; avatar 96 + kamera 36/hit 48 + fallback inisial |
 | profile | `EditProfileDataCard` | `lib/features/profile/presentation/widgets/edit_profile_data_card.dart` | ada; 5 field, badge status, validasi, ID read-only |
 | profile | `EditProfileAddressCard` | `lib/features/profile/presentation/widgets/edit_profile_address_card.dart` | ada; alamat utama + aksi kelola |
+| profile | `profileInitials` | `lib/features/profile/presentation/widgets/profile_initials.dart` | ada; helper inisial fallback avatar |
+| auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | ada; bottom sheet mode Masuk/Daftar, validasi, error server |
+| auth | `ensureAuthenticated` | `lib/features/auth/presentation/auth_gate.dart` | ada; deferred intent untuk aksi yang butuh login |
+| setup | `SupabaseSetupPage` | `lib/features/setup/presentation/supabase_setup_page.dart` | ada; tampil saat `--dart-define` kosong |
+| staff | `StaffPlaceholderPage` | `lib/features/staff/presentation/staff_placeholder_page.dart` | ada; tujuan sementara `kasir`/`owner` |
 | payment | `QrisPaymentPage` | `lib/features/payment/presentation/pages/qris_payment_page.dart` | ada; `/cart/payment`, QR dinamis dari total keranjang + state loading/siap/error/sukses |
 | payment | `QrisSummaryCard` | `lib/features/payment/presentation/widgets/qris_summary_card.dart` | ada; `Total Pembayaran` + nominal primary + penanda nominal otomatis |
 | payment | `QrisCard` | `lib/features/payment/presentation/widgets/qris_card.dart` | ada; QR hitam-putih di bidang putih, quiet zone, 248 dp turun saat text scale besar |

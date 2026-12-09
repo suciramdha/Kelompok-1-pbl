@@ -4,7 +4,7 @@
 > [`../../rules/backend.md`](../../rules/backend.md); bentuk tabel dan RLS di
 > [`../../architecture/data-model.md`](../../architecture/data-model.md).
 
-**Status:** M0 dan M1 selesai; M2 belum dimulai.
+**Status:** M0 dan M1 selesai; M2 implementasi selesai, verifikasi visual HP pending.
 **Lingkungan:** `dev` untuk kerja, `prod` hanya dibaca agent.
 
 ---
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | M0 | Fondasi repo & kontrak | `done` | — |
 | M1 | Skema, seed, RLS, RPC | `done` | M0 |
-| M2 | Auth & profil | `todo` | M1 |
+| M2 | Auth & profil | `in-progress` | M1 |
 | M3 | Katalog dari DB | `todo` | M2 |
 | M4 | Cart & alamat | `todo` | M3 |
 | M5 | Checkout, pesanan, realtime | `todo` | M4 |

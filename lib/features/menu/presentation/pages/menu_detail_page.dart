@@ -14,6 +14,7 @@ import '../../../../core/ui/app_topping_tile.dart';
 import '../../../cart/presentation/models/cart_line_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../placeholder/presentation/placeholder_page.dart';
+import '../../../auth/presentation/auth_gate.dart';
 import '../mock/menu_detail_mock.dart';
 import '../widgets/detail_bottom_bar.dart';
 import '../widgets/menu_hero.dart';
@@ -131,12 +132,18 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
     });
   }
 
-  void _addToCart(MenuDetailModel detail) {
+  Future<void> _addToCart(MenuDetailModel detail) async {
     final validation = _validationMessage(detail);
     if (validation != null) {
       _showValidation(validation);
       return;
     }
+    final signedIn = await ensureAuthenticated(
+      context,
+      ref,
+      reason: 'Masuk dulu untuk menambahkan ke keranjang.',
+    );
+    if (!signedIn || !mounted) return;
     final note = _noteController.text.trim();
     final item = CartLineItem(
       id: widget.editItemId ?? 'cart-${DateTime.now().microsecondsSinceEpoch}',

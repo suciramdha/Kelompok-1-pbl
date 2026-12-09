@@ -12,10 +12,12 @@ class EditProfileAvatarSection extends StatelessWidget {
     required this.name,
     required this.avatarSeed,
     required this.onChangePhoto,
+    this.avatarUrl,
   });
 
   final String name;
   final String avatarSeed;
+  final String? avatarUrl;
   final VoidCallback onChangePhoto;
 
   static const _avatarSize = 96.0;
@@ -32,6 +34,10 @@ class EditProfileAvatarSection extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
+    final trimmedUrl = avatarUrl?.trim() ?? '';
+    final imageUrl = trimmedUrl.isNotEmpty
+        ? trimmedUrl
+        : RemoteImages.avatar(avatarSeed, size: 240);
 
     return Column(
       children: [
@@ -51,7 +57,7 @@ class EditProfileAvatarSection extends StatelessWidget {
                     boxShadow: context.elevation.card,
                   ),
                   child: AppNetworkImage(
-                    url: RemoteImages.avatar(avatarSeed, size: 240),
+                    url: imageUrl,
                     width: _avatarSize,
                     height: _avatarSize,
                     borderRadius: context.radius.fullRadius,

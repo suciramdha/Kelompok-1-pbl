@@ -285,3 +285,21 @@ Jangan menulis "selesai" jika ada checklist yang belum terpenuhi.
   perilaku, token/dependency/arsitektur baru, atau status halaman. Satu entri =
   satu milestone, bukan daftar elemen yang dihapus/dipindah. Changelog tunggal
   ada di `docs/tasks/README.md` §Perubahan.
+
+<!-- antislop:start -->
+## antislop-code (hanya komentar)
+
+Hanya untuk komentar kode, tidak untuk UI. Sebelum menulis atau mengubah
+komentar, muat skill `antislop-code`.
+
+- Dilarang: banner/separator dekoratif (`// =====`), komentar yang mengulang
+  kode (`// Inisialisasi variabel`), narasi alur (`// Step 1`), dan label kosong.
+- Wajib dipertahankan: komentar yang menjelaskan alasan, konteks, atau
+  constraint yang tidak terbaca dari kode (R-31: satu baris alasan).
+- Sentuh komentar saja. Jangan mengubah kode, identifier, import, formatting,
+  widget, layout, warna, copy, theme, atau perilaku.
+- Tidak ada audit, review, atau perbaikan UI atas inisiatif sendiri. Perubahan
+  UI hanya dari task eksplisit pengguna sesuai `docs/rules/flutter.md`.
+- Jalankan checklist komentar di akhir skill sebelum menyatakan selesai.
+<!-- antislop:end -->
+

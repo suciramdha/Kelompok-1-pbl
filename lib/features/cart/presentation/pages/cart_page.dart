@@ -8,6 +8,7 @@ import '../../../../core/ui/app_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/presentation/models/saved_address.dart';
 import '../../../address/presentation/providers/address_provider.dart';
+import '../../../auth/presentation/auth_gate.dart';
 import '../mock/cart_mock.dart';
 import '../models/cart_line_item.dart';
 import '../providers/cart_provider.dart';
@@ -120,6 +121,21 @@ class _CartPageState extends ConsumerState<CartPage> {
     }
   }
 
+  Future<void> _checkout() async {
+    final signedIn = await ensureAuthenticated(
+      context,
+      ref,
+      reason: 'Masuk dulu untuk melanjutkan pemesanan.',
+    );
+    if (!signedIn || !mounted) return;
+
+    if (ref.read(cartProvider).paymentMethodId == 'qris') {
+      context.push(AppRoutes.qrisPayment);
+      return;
+    }
+    _showMessage('Checkout belum tersedia di prototype.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
@@ -183,16 +199,7 @@ class _CartPageState extends ConsumerState<CartPage> {
             ),
       bottomNavigationBar: cart.isEmpty
           ? null
-          : CartCheckoutBar(
-              total: cart.total,
-              onCheckout: () {
-                if (cart.paymentMethodId == 'qris') {
-                  context.push(AppRoutes.qrisPayment);
-                  return;
-                }
-                _showMessage('Checkout belum tersedia di prototype.');
-              },
-            ),
+          : CartCheckoutBar(total: cart.total, onCheckout: _checkout),
     );
   }
 }

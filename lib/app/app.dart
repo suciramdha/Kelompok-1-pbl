@@ -1,19 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/supabase/supabase_client.dart';
+import '../features/setup/presentation/supabase_setup_page.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
-class LokuakApp extends StatelessWidget {
-  const LokuakApp({super.key});
+class LokuakApp extends ConsumerWidget {
+  const LokuakApp({super.key, this.setupFailure});
+
+  /// Diisi saat `initializeSupabase()` gagal karena `--dart-define` kosong.
+  final SupabaseConfigurationException? setupFailure;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final failure = setupFailure;
+    if (failure != null) {
+      return MaterialApp(
+        title: 'Seblak Lokuak',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        themeMode: ThemeMode.light,
+        home: SupabaseSetupPage(missingVariables: failure.missingVariables),
+      );
+    }
+
     return MaterialApp.router(
       title: 'Seblak Lokuak',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       themeMode: ThemeMode.light,
-      routerConfig: appRouter,
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }

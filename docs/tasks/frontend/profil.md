@@ -12,7 +12,7 @@
 | Shell | `StatefulShellRoute.indexedStack`, branch 2 |
 | Screen ID Stitch | `a72f939cff8c40baa006a93c868fe84b` |
 | Status | `done` |
-| Mock | `lib/features/profile/presentation/mock/profile_mock.dart` |
+| Data | `profiles` (Supabase) lewat `profileProvider` + email sesi |
 | Terakhir diperbarui | 2026-12-03 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
@@ -119,30 +119,28 @@ gambar di `docs/rules/flutter.md`.
 | Aksi lain | Tap favorit/alamat/riwayat/chat/ketentuan/nilai/keluar | SnackBar sesuai copy di §8 | `ProfilePage` |
 | Baris versi | — | Tidak dapat ditekan; hanya label `Terbaru` | `PreferenceTile` |
 | Image loading | Avatar dimuat | Placeholder progres dari `AppNetworkImage` | `AppNetworkImage` |
-| Image error | Avatar gagal | Fallback inisial `SR` | `AppNetworkImage` |
+| Image error | Avatar gagal | Fallback inisial nama dari `profileInitials` | `AppNetworkImage` |
 | Large text | Text scale > 1.5 | Label kanan section turun ke bawah judul; baris tumbuh; judul maks. 3 baris | `ProfileSectionCard`, `PreferenceTile` |
 
-Tidak ada state screen-level loading/empty/error karena data masih mock statis.
-Data identitas memakai `profileProvider` (UI-only, in-memory); toggle notifikasi
-tetap state lokal.
+State screen-level: `loading` spinner saat `profiles` dimuat, `error` dengan
+CTA `Coba Lagi` saat gagal, dan empty state `Masuk untuk melihat profilmu`
+dengan CTA `Masuk atau Daftar` saat belum ada sesi. Toggle notifikasi tetap
+state lokal.
 
 ---
 
-## 7. Data & mock
+## 7. Data
 
-- `profile_mock.dart` (`// MOCK ONLY — hapus saat backend tersedia.`):
-  - `name`, `username`, `phone`, `email`.
-  - `addressLabel`, `address`, `avatarSeed`.
-  - `supportCount = 38`, `favoriteCount = 5`, `favoriteSummary`.
-  - `userId = SLK-ID-9824-JKT`, `memberSince = Maret 2023`.
-- `profile_provider.dart` (`// MOCK ONLY — state profil sementara.`):
-  `ProfileNotifier` menyimpan `ProfileData` di memori; `saveProfile`
-  memperbarui nama, username, telepon, dan email tanpa persistence.
+- `profileProvider` (`AsyncNotifier<ProfileData?>`): membaca `profiles` lewat
+  `ProfileRepository`; `null` berarti belum ada sesi.
+- Mapping `ProfileData`: `name`/`username`/`phone`/`avatar_url` dari
+  `profiles`, `email` dari sesi auth, `userId` = uuid, `memberSince` dari
+  `created_at`, `supportCount`/`favoriteCount` = 0 sampai modul pesanan aktif.
+- `Keluar dari Akun` memanggil `AuthController.signOut()`; redirect router
+  mengembalikan ke empty state.
 - State toggle notifikasi: `_orderNotifications`, default `true`.
-- Gambar: `RemoteImages.avatar('siti-rahmawati')` di header dan kartu profil;
-  fallback inisial `SR` lewat `errorWidget`.
-- Data saat ini: mock in-memory; migrasi profil ke Supabase pada M2
-  (`docs/tasks/backend/README.md`).
+- Gambar: `avatar_url` bila ada, selain itu `RemoteImages.avatar(seed)`; fallback
+  inisial lewat `errorWidget`.
 - Tidak ada `Image.asset` atau URL Stitch di kode.
 
 ---
@@ -152,13 +150,13 @@ tetap state lokal.
 | Lokasi | Copy |
 | --- | --- |
 | Header | `Seblak Lokuak`, `UMKM`, `Akun & pengaturan`, tooltip `Notifikasi` |
-| Kartu profil | `Siti Rahmawati`, `0812-3456-7890`, `siti.rahma@gmail.com`, tooltip `Ubah profil` |
-| Banner dukungan | `Telah mendukung 38 pesanan warung seblak & rawit lokal` |
-| Favorit | `Menu Favorit Saya (5)`, `Mie Rawit Hijau, Seblak Prasmanan, Mie Jontor` |
+| Kartu profil | nama, telepon, email dari `profiles` + sesi, tooltip `Ubah profil` |
+| Banner dukungan | `Telah mendukung {n} pesanan warung seblak & rawit lokal` |
+| Favorit | `Menu Favorit Saya (0)`, `Belum ada menu favorit` |
 | Section Preferensi | `Preferensi`, `Transaksi Aman`, `Alamat Tersimpan`, `Utama`, `Riwayat Transaksi & E-Nota`, `Notifikasi Pesanan & Promo` |
 | Section Lainnya | `Lainnya`, `Chat Admin Warung 24 Jam`, `Ketentuan Pemesanan & Mitra UMKM`, `Beri Nilai Aplikasi Seblak Lokuak`, `Seblak Lokuak`, `Terbaru` |
 | Aksi | `Keluar dari Akun` |
-| Footer | `ID Pengguna: SLK-ID-9824-JKT • Terdaftar sejak Maret 2023` |
+| Footer | `ID Pengguna: {uuid} • Terdaftar sejak {bulan tahun}` |
 | SnackBar | `Belum ada notifikasi baru.`, `Menu favorit belum tersedia di prototype.`, `Riwayat transaksi belum tersedia di prototype.`, `Chat admin belum tersedia di prototype.`, `Ketentuan pemesanan belum tersedia di prototype.`, `Beri nilai aplikasi belum tersedia di prototype.`, `Keluar dari akun belum tersedia di prototype.` |
 
 ---
@@ -194,8 +192,8 @@ tetap state lokal.
 - [x] Toggle notifikasi berfungsi dan default ON.
 - [x] Semua aksi prototype memberi SnackBar; tidak ada tombol mati.
 - [x] Tombol edit membuka `/profile/edit`; hasil simpan terlihat di kartu.
-- [x] Data identitas dibaca dari `profileProvider` UI-only.
-- [x] Mock ditandai `// MOCK ONLY`; data masih in-memory sampai M2.
+- [x] Data identitas dibaca dari `profiles` lewat `ProfileRepository`.
+- [x] Tidak ada mock profil di aplikasi.
 - [x] Avatar memakai `AppNetworkImage` + fallback inisial.
 - [x] E2E dan visual di HP fisik (diverifikasi pengguna).
 - [ ] Alur buka Edit Profil → simpan → kembali (e2e pengguna).

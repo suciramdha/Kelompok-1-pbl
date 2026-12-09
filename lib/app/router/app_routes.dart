@@ -8,6 +8,9 @@ abstract final class AppRoutes {
   static const profileAddressEdit = '/profile/addresses/:id/edit';
   static const profileAddressPicker = '/profile/addresses/picker';
 
+  /// Halaman placeholder staf (kasir/owner) sampai layar M6.
+  static const staff = '/staff';
+
   static const menuDetail = '/menu/:id';
   static const menuCustomize = '/menu/:id/customize';
   static const cart = '/cart';
