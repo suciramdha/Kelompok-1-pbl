@@ -48,9 +48,12 @@ Perintah Supabase (CLI, tanpa Docker):
 ```bash
 supabase link --project-ref <ref>
 supabase migration new <nama>
-supabase db push --linked
-supabase gen types dart --linked > lib/core/supabase/database_types.dart
+supabase db push --remote
 ```
+
+Typegen Dart belum tersedia di Supabase CLI 3.5.0 (`gen types dart` gagal
+dengan `ChildProcess.spawn`). DTO Supabase ditulis manual di `data/models/`
+dengan `fromRow`/`toMap`; jangan menambah dependency codegen.
 
 Verifikasi visual memakai HP fisik pengguna via USB debugging
 (`flutter run -d <device-id>`). **JANGAN** menyalakan emulator Android tanpa

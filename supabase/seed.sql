@@ -206,15 +206,15 @@ on conflict (slug) do update set
 -- Kuah
 insert into public.options (
   group_id, slug, name, description, price_delta, icon_key,
-  is_recommended, max_qty, sort_order
+  is_recommended, max_qty, sort_order, tag
 )
 select g.id, v.slug, v.name, v.description, v.price_delta, v.icon_key,
-       v.is_recommended, v.max_qty, v.sort_order
+       v.is_recommended, v.max_qty, v.sort_order, v.tag
 from (values
-  ('nyemek', 'Kuah Nyemek Gurih', 'Kental basah beraroma kencur bawang dan bumbu rempah medok', 0, null, false, 1, 0),
-  ('segar', 'Kuah Pedas Berkuah Segar', 'Kuah kaldu merah hangat berlimpah, sedap diseruput selagi panas', 0, null, false, 1, 1),
-  ('kental', 'Kuah Kental Medok', 'Ekstra rempah rawit kental pekat dengan aroma tumis wangi khas Bandung', 0, null, false, 1, 2)
-) as v (slug, name, description, price_delta, icon_key, is_recommended, max_qty, sort_order)
+  ('nyemek', 'Kuah Nyemek Gurih', 'Kental basah beraroma kencur bawang dan bumbu rempah medok', 0, null, false, 1, 0, 'Favorit'),
+  ('segar', 'Kuah Pedas Berkuah Segar', 'Kuah kaldu merah hangat berlimpah, sedap diseruput selagi panas', 0, null, false, 1, 1, null),
+  ('kental', 'Kuah Kental Medok', 'Ekstra rempah rawit kental pekat dengan aroma tumis wangi khas Bandung', 0, null, false, 1, 2, null)
+) as v (slug, name, description, price_delta, icon_key, is_recommended, max_qty, sort_order, tag)
 cross join (select id from public.option_groups where slug = 'kuah') g
 on conflict (group_id, slug) do update set
   name = excluded.name,
@@ -223,23 +223,24 @@ on conflict (group_id, slug) do update set
   icon_key = excluded.icon_key,
   is_recommended = excluded.is_recommended,
   max_qty = excluded.max_qty,
-  sort_order = excluded.sort_order;
+  sort_order = excluded.sort_order,
+  tag = excluded.tag;
 
 -- Level pedas
 insert into public.options (
   group_id, slug, name, description, price_delta, icon_key,
-  is_recommended, max_qty, sort_order
+  is_recommended, max_qty, sort_order, tag
 )
 select g.id, v.slug, v.name, v.description, v.price_delta, v.icon_key,
-       v.is_recommended, v.max_qty, v.sort_order
+       v.is_recommended, v.max_qty, v.sort_order, v.tag
 from (values
-  ('level-0', 'Tanpa Cabe', 'Gurih Manis Original', 0, 'sentiment_satisfied', false, 1, 0),
-  ('level-1', 'Pedas Santai', '1 Sendok Sambal', 0, 'local_fire_department', false, 1, 1),
-  ('level-2', 'Pedas Nampol', '3 Sendok Sambal Rawit', 0, 'local_fire_department', true, 1, 2),
-  ('level-3', 'Pedas Jontor', '5 Sendok Sambal Rawit', 0, 'local_fire_department', false, 1, 3),
-  ('level-4', 'Pedas Gila', '7 Sendok Cabe Rawit', 0, 'whatshot', false, 1, 4),
-  ('level-5', 'Level Narako', '10 Sendok Cabe Domba', 0, 'dangerous', false, 1, 5)
-) as v (slug, name, description, price_delta, icon_key, is_recommended, max_qty, sort_order)
+  ('level-0', 'Tanpa Cabe', 'Gurih Manis Original', 0, 'sentiment_satisfied', false, 1, 0, null),
+  ('level-1', 'Pedas Santai', '1 Sendok Sambal', 0, 'local_fire_department', false, 1, 1, 'Gurih'),
+  ('level-2', 'Pedas Nampol', '3 Sendok Sambal Rawit', 0, 'local_fire_department', true, 1, 2, 'Favorit'),
+  ('level-3', 'Pedas Jontor', '5 Sendok Sambal Rawit', 0, 'local_fire_department', false, 1, 3, 'Ekstrem'),
+  ('level-4', 'Pedas Gila', '7 Sendok Cabe Rawit', 0, 'whatshot', false, 1, 4, null),
+  ('level-5', 'Level Narako', '10 Sendok Cabe Domba', 0, 'dangerous', false, 1, 5, null)
+) as v (slug, name, description, price_delta, icon_key, is_recommended, max_qty, sort_order, tag)
 cross join (select id from public.option_groups where slug = 'level-pedas') g
 on conflict (group_id, slug) do update set
   name = excluded.name,
@@ -248,7 +249,8 @@ on conflict (group_id, slug) do update set
   icon_key = excluded.icon_key,
   is_recommended = excluded.is_recommended,
   max_qty = excluded.max_qty,
-  sort_order = excluded.sort_order;
+  sort_order = excluded.sort_order,
+  tag = excluded.tag;
 
 -- Topping kerupuk & karbo
 insert into public.options (
@@ -406,6 +408,35 @@ where not (
   and o.slug in ('level-0', 'level-4', 'level-5')
 )
 on conflict (menu_id, option_id) do nothing;
+
+-- ---------------------------------------------------------------- tampilan opsi per menu
+
+-- Judul/deskripsi level pedas di Detail Menu; halaman Kustomisasi tetap memakai
+-- nama dan deskripsi dasar opsi.
+insert into public.menu_options (
+  menu_id, option_id, sort_order, name_override, description_override
+)
+select m.id, o.id, o.sort_order, v.name_override, v.description_override
+from (values
+  ('mie-rawit-hijau', 'level-1', 'Level 1 - Pedas Santai', 'Rawit hijau uleg tipis-tipis, pas untuk pemula.'),
+  ('mie-rawit-hijau', 'level-2', 'Level 2 - Pedas Nampol', 'Rawit hijau dobel uleg mantap, pedas & gurih nagih.'),
+  ('mie-rawit-hijau', 'level-3', 'Level 3 - Pedas Narako', 'Ekstra rawit hijau setan segar melimpah, siap basah kuyup!'),
+  ('mie-jontor', 'level-1', 'Level 1 - Pedas Santai', 'Rawit hijau uleg tipis-tipis, pas untuk pemula.'),
+  ('mie-jontor', 'level-2', 'Level 2 - Pedas Nampol', 'Rawit hijau dobel uleg mantap, pedas & gurih nagih.'),
+  ('mie-jontor', 'level-3', 'Level 3 - Pedas Narako', 'Ekstra rawit hijau setan segar melimpah, siap basah kuyup!'),
+  ('mie-narako', 'level-1', 'Level 1 - Pedas Santai', 'Rawit hijau uleg tipis-tipis, pas untuk pemula.'),
+  ('mie-narako', 'level-2', 'Level 2 - Pedas Nampol', 'Rawit hijau dobel uleg mantap, pedas & gurih nagih.'),
+  ('mie-narako', 'level-3', 'Level 3 - Pedas Narako', 'Ekstra rawit hijau setan segar melimpah, siap basah kuyup!'),
+  ('seblak-prasmanan-komplit', 'level-1', 'Level 1 - Pedas Santai', 'Rawit hijau uleg tipis-tipis, pas untuk pemula.'),
+  ('seblak-prasmanan-komplit', 'level-2', 'Level 2 - Pedas Nampol', 'Rawit hijau dobel uleg mantap, pedas & gurih nagih.'),
+  ('seblak-prasmanan-komplit', 'level-3', 'Level 3 - Pedas Narako', 'Ekstra rawit hijau setan segar melimpah, siap basah kuyup!')
+) as v (menu_slug, option_slug, name_override, description_override)
+join public.menus m on m.slug = v.menu_slug
+join public.option_groups g on g.slug = 'level-pedas'
+join public.options o on o.group_id = g.id and o.slug = v.option_slug
+on conflict (menu_id, option_id) do update set
+  name_override = excluded.name_override,
+  description_override = excluded.description_override;
 
 -- ---------------------------------------------------------------- outlet
 

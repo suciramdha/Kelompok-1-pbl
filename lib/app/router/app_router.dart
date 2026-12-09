@@ -11,7 +11,6 @@ import '../../features/auth/domain/entities/auth_session.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
-import '../../features/menu/presentation/mock/customize_mock.dart';
 import '../../features/menu/presentation/pages/menu_customize_page.dart';
 import '../../features/menu/presentation/pages/menu_detail_page.dart';
 import '../../features/orders/presentation/pages/order_detail_page.dart';
@@ -90,15 +89,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.menuDetail,
-        redirect: (context, state) {
-          final id = state.pathParameters['id'] ?? '';
-          if (customizeById(id) == null) return null;
-          final editId = state.uri.queryParameters['edit'];
-          final path = AppRoutes.customizePath(id);
-          return editId == null
-              ? path
-              : Uri(path: path, queryParameters: {'edit': editId}).toString();
-        },
         builder: (context, state) => MenuDetailPage(
           id: state.pathParameters['id'] ?? '',
           editItemId: state.uri.queryParameters['edit'],
@@ -106,10 +96,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.menuCustomize,
-        redirect: (context, state) {
-          final id = state.pathParameters['id'] ?? '';
-          return customizeById(id) == null ? AppRoutes.menuPath(id) : null;
-        },
         builder: (context, state) => MenuCustomizePage(
           id: state.pathParameters['id'] ?? '',
           editItemId: state.uri.queryParameters['edit'],

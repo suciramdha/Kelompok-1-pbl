@@ -35,7 +35,6 @@ lib/
   core/
     supabase/
       supabase_client.dart
-      database_types.dart
     ui/
     layout/
     constants/

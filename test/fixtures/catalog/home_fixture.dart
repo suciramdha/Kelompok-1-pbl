@@ -1,40 +1,5 @@
-// MOCK ONLY — hapus saat backend tersedia.
-
-enum HomeCategory { all, seblak, food, snack, drink }
-
-extension HomeCategoryX on HomeCategory {
-  String get label => switch (this) {
-    HomeCategory.all => 'Semua',
-    HomeCategory.seblak => 'Seblak',
-    HomeCategory.food => 'Makanan',
-    HomeCategory.snack => 'Cemilan',
-    HomeCategory.drink => 'Minuman',
-  };
-}
-
-class DishModel {
-  const DishModel({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.price,
-    required this.category,
-    required this.imageSeed,
-    this.spiceLevel,
-    this.spiceLabel,
-    this.badge,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final int price;
-  final HomeCategory category;
-  final String imageSeed;
-  final int? spiceLevel;
-  final String? spiceLabel;
-  final String? badge;
-}
+// MOCK ONLY — fixture test; bukan sumber data aplikasi.
+import 'package:lokuak/features/home/presentation/models/dish_model.dart';
 
 const featuredDish = DishModel(
   id: 'seblak-prasmanan-komplit',

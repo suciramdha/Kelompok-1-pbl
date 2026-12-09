@@ -4,7 +4,7 @@ import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/remote_images.dart';
 import '../../../../shared/widgets/app_dish_card.dart';
 import '../../../../shared/widgets/app_dish_grid_card.dart';
-import '../mock/home_mock.dart';
+import '../models/dish_model.dart';
 
 enum MenuSectionLayout { list, snackGrid }
 
@@ -109,6 +109,7 @@ class _DishList extends StatelessWidget {
           spiceLevel: dish.spiceLevel,
           spiceLabel: dish.spiceLabel,
           badge: dish.badge,
+          isAvailable: dish.isAvailable,
           onTap: () => onDishTap(dish),
         );
       },
@@ -171,6 +172,7 @@ class _SnackGrid extends StatelessWidget {
                     imageUrl: RemoteImages.dish(dish.imageSeed),
                     spiceLevel: dish.spiceLevel,
                     spiceLabel: dish.spiceLabel,
+                    isAvailable: dish.isAvailable,
                     onTap: () => onDishTap(dish),
                   );
                 },
@@ -188,6 +190,7 @@ class _SnackGrid extends StatelessWidget {
                     spiceLevel: dish.spiceLevel,
                     spiceLabel: dish.spiceLabel,
                     badge: dish.badge,
+                    isAvailable: dish.isAvailable,
                     onTap: () => onDishTap(dish),
                   );
                 },

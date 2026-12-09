@@ -9,9 +9,12 @@ import 'package:lokuak/core/ui/app_spice_selector.dart';
 import 'package:lokuak/core/ui/app_temperature_selector.dart';
 import 'package:lokuak/core/ui/app_topping_tile.dart';
 import 'package:lokuak/features/cart/presentation/providers/cart_provider.dart';
-import 'package:lokuak/features/home/presentation/mock/home_mock.dart';
-import 'package:lokuak/features/menu/presentation/mock/menu_detail_mock.dart';
+import 'package:lokuak/features/menu/presentation/models/menu_detail_model.dart';
+import 'package:lokuak/features/menu/presentation/providers/menu_detail_provider.dart';
 import 'package:lokuak/features/menu/presentation/pages/menu_detail_page.dart';
+
+import '../../fixtures/catalog/home_fixture.dart';
+import '../../fixtures/catalog/menu_detail_fixture.dart';
 
 Future<void> pumpDetail(
   WidgetTester tester, {
@@ -29,6 +32,13 @@ Future<void> pumpDetail(
       overrides: [
         sessionProvider.overrideWithValue(
           const AuthSession(id: 'test-user', role: UserRole.user),
+        ),
+        menuDetailProvider(id).overrideWithValue(
+          AsyncValue<MenuDetailModel?>.data(
+            id == 'seblak-prasmanan-komplit'
+                ? seblakPrasmananDetail
+                : menuDetailById(id),
+          ),
         ),
       ],
       child: MaterialApp(

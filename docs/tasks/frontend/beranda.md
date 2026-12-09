@@ -12,8 +12,8 @@
 | Shell | `StatefulShellRoute.indexedStack`, branch 0 |
 | Screen ID Stitch | `54c4f90aaeed4c4bb07def3ad1d3b0c5` |
 | Status | `done` |
-| Mock | `lib/features/home/presentation/mock/home_mock.dart`, `lib/features/cart/presentation/providers/cart_provider.dart` |
-| Terakhir diperbarui | 2026-12-03 |
+| Data | Supabase lewat `CatalogRepository`; fixture test di `test/fixtures/catalog/` |
+| Terakhir diperbarui | 2026-12-09 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `done` berarti implementasi dan verifikasi utama sudah lulus.
@@ -88,7 +88,7 @@ Menu.
 | Header | `HomeHeader` | `reuse` | `lib/features/home/presentation/widgets/home_header.dart` | Sudah sesuai kebutuhan Beranda |
 | Badge UMKM | `AppUmkmBadge` | `reuse` | `lib/core/ui/app_umkm_badge.dart` | Token dan label sudah terpusat |
 | Hero | `HeroBanner` | `reuse` | `lib/features/home/presentation/widgets/hero_banner.dart` | Layout hero + CTA sudah ada |
-| Filter kategori | `CategoryFilterBar`, `AppCategoryChip` | `reuse` | `lib/features/home/presentation/widgets/category_filter_bar.dart` | Data kategori dari mock |
+| Filter kategori | `CategoryFilterBar`, `AppCategoryChip` | `reuse` | `lib/features/home/presentation/widgets/category_filter_bar.dart` | Data kategori dari katalog |
 | Featured card | `FeaturedCard` | `reuse` | `lib/features/home/presentation/widgets/featured_card.dart` | Hero 16:9 + CTA |
 | Section menu | `MenuSection` | `reuse` | `lib/features/home/presentation/widgets/menu_section.dart` | Mendukung list dan `snackGrid` |
 | Kartu list | `AppDishCard` | `reuse` | `lib/shared/widgets/app_dish_card.dart` | Tap target tunggal tanpa tombol tambah |
@@ -121,24 +121,24 @@ memakai private widget `_FeaturedSection` di `home_page.dart`.
 | Text scale > 1.25 | Layout | Grid Cemilan fallback ke list |
 | Gambar gagal | Loading/error `AppNetworkImage` | Placeholder/fallback dari `AppNetworkImage` |
 
-Tidak ada state screen-level empty/loading/error karena data masih mock statis.
-Loading/error hanya berlaku untuk gambar remote.
+Loading katalog memakai spinner; error/empty memakai `AppEmptyState` dengan
+`Coba Lagi`. Loading/error gambar tetap ditangani `AppNetworkImage`.
 
 ---
 
 ## 7. Data & mock
 
-- `home_mock.dart` (`// MOCK ONLY`):
-  - 5 kategori.
-  - 1 featured dish (`seblak-prasmanan-komplit`).
-  - 8 makanan, 5 camilan, 5 minuman.
-- `home_filter_provider.dart`: state UI kategori, default `HomeCategory.all`.
+- `homeCatalogProvider` memanggil `CatalogRepository.fetchSnapshot()`:
+  kategori aktif urut `sort_order`, menu per kategori + featured, dan tautan
+  opsi untuk rentang pedas.
+- `home_filter_provider.dart`: state UI kategori, default `HomeCategory.all`;
+  chip mengikuti kategori dari DB.
 - `cart_provider.dart` (`// MOCK ONLY`): state awal kosong.
-  `addItem()` tersedia tetapi belum dipanggil dari Beranda.
-- Gambar: `RemoteImages.dish(imageSeed)` dan
-  `RemoteImages.hero('seblak-prasmanan')`.
-- Data saat ini: mock in-memory; migrasi katalog ke Supabase pada M3
-  (`docs/tasks/backend/README.md`).
+- Gambar: `RemoteImages.dish(image_url)` dari katalog; URL remote stabil.
+- `spiceLabel` dan `spiceLevel` diturunkan dari opsi `level-pedas` yang
+  ditawarkan menu, bukan kolom terpisah.
+- `is_available = false` menampilkan badge `Habis` dan kartu tidak bisa ditap.
+- Data fixture test ada di `test/fixtures/catalog/`; bukan sumber data aplikasi.
 
 ---
 
@@ -187,7 +187,7 @@ adalah verifikasi lanjutan yang belum tercatat.
 
 - [x] Header, hero, filter, 3 section menu, sticky bar, dan bottom nav tampil.
 - [x] 5 filter kategori berfungsi dan menyaring section.
-- [x] Section Makanan, Camilan, dan Minuman memakai data mock.
+- [x] Section Makanan, Camilan, dan Minuman memakai data katalog dari Supabase.
 - [x] Camilan memakai grid 2 kolom + item terakhir full-width pada 390.
 - [x] Camilan fallback ke list pada 320 dan text scale > 1.25.
 - [x] Kartu menu membuka `/menu/:id`.

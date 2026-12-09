@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
-import '../mock/customize_mock.dart';
+import '../models/customize_model.dart';
 
 class CustomizeSpiceGrid extends StatelessWidget {
   const CustomizeSpiceGrid({

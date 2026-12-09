@@ -11,8 +11,8 @@
 | File utama | `lib/features/menu/presentation/pages/menu_customize_page.dart` |
 | Screen ID Stitch | `680464cfe0ee49968995424276b050be` |
 | Status | `done` |
-| Mock | `lib/features/menu/presentation/mock/customize_mock.dart` |
-| Terakhir diperbarui | 2026-11-22 |
+| Data | Supabase lewat `CatalogRepository` + `customizeModelProvider`; fixture test di `test/fixtures/catalog/` |
+| Terakhir diperbarui | 2026-12-09 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 ---
@@ -122,30 +122,26 @@ bagian task ini.
 | Share | Tap ikon | SnackBar `Fitur bagikan belum tersedia di prototype.` | App bar |
 | Back | Tap panah | Kembali ke Beranda jika tidak ada stack | App bar |
 | Large text | Text scale > 1.5 | Baris topping menjadi kolom (teks di atas, stepper di bawah); bottom bar menumpuk | Semua |
-| Guard | Buka route dengan id non-customizable | Redirect ke `/menu/:id` | Router |
+| Guard | Buka route dengan id non-customizable | Halaman menampilkan state `Kustomisasi tidak tersedia` + CTA ke Detail Menu | Halaman |
 
-Tidak ada loading/error screen-level; data mock. Error gambar ditangani
-`AppNetworkImage`.
+Loading/error screen-level berasal dari provider katalog; error gambar tetap
+ditangani `AppNetworkImage`.
 
 ---
 
 ## 7. Data & mock
 
-- `customize_mock.dart` (`// MOCK ONLY`):
-  - `CustomizeModel { id, name, description, imageSeed, cookTime, kuah[], levels[], groups[] }`.
-  - `CustomizeKuahOption { id, name, description, tag? }` — 3 item.
-  - `CustomizeSpiceLevel { level, name, description, icon }` — level 0–5.
-  - `CustomizeToppingGroup { icon, label, toppings[] }` — kerupuk/karbo, frozen
-    food & bakso, protein & sayur.
-  - `CustomizeTopping { id, name, description, price, imageSeed, maxQty, defaultQty }`
-    — 14 item, maks. 20.
-- UI state: `customizeProvider` (Notifier) menyimpan `kuahId`, `level`,
+- `catalogMenuDetailProvider` membaca menu + grup opsi dari Supabase.
+- `customizeModelProvider` memetakan detail katalog ke `CustomizeModel`:
+  `CustomizeKuahOption` (tag dari `options.tag`), `CustomizeSpiceLevel`
+  (level dari slug `level-N`, ikon dari `icon_key`, rekomendasi dari DB),
+  `CustomizeToppingGroup` (label dari nama grup, ikon dari slug grup), 14 topping.
+- UI state: `customizeProvider(id)` (Notifier) menyimpan `kuahId`, `level`,
   `Map<String,int> qty`, `catatan`; getter `total` dan `unitCount`.
-- Total: `Σ(harga × qty)` — **tanpa harga dasar** (lihat §12).
-- Gambar: 15 URL Stitch diganti `RemoteImages` deterministik per `imageSeed`;
-  tidak ada asset lokal.
-- Data saat ini: mock in-memory; migrasi katalog ke Supabase pada M3
-  (`docs/tasks/backend/README.md`).
+- Total: `Σ(harga × qty)` — **tanpa harga dasar**.
+- `is_available = false` menonaktifkan CTA.
+- Gambar: `RemoteImages` deterministik per slug opsi; tidak ada asset lokal.
+- Fixture test ada di `test/fixtures/catalog/`; bukan sumber data aplikasi.
 
 ---
 
@@ -204,9 +200,9 @@ Tidak ada loading/error screen-level; data mock. Error gambar ditangani
 - [x] Catatan maksimal 120 dengan counter.
 - [x] CTA menambah ke keranjang dan menampilkan toast.
 - [x] Kartu Seblak di Beranda membuka Kustomisasi, bukan placeholder.
-- [x] Route guard mengalihkan id non-customizable ke Detail Menu.
+- [x] Route guard menampilkan state tidak tersedia untuk id non-customizable.
 - [x] Tidak ada overflow di 320 dp dan text scale 2.0.
-- [x] Tidak ada database/backend/API/auth; mock ditandai `// MOCK ONLY`.
+- [x] Katalog dibaca dari Supabase; widget tidak memanggil Supabase langsung.
 
 ---
 
@@ -253,14 +249,15 @@ Keputusan yang dipakai:
 
 Implementasi:
 
-- Halaman: `menu_customize_page.dart`; mock `customize_mock.dart`; state
-  `customize_provider.dart`. Validasi CTA memakai `ScaffoldMessenger` dan
-  menampilkan pesan sesuai bagian yang belum lengkap.
+- Halaman: `menu_customize_page.dart`; data dari `customizeModelProvider`
+  (katalog Supabase); state `customize_provider.dart`. Validasi CTA memakai
+  `ScaffoldMessenger` dan menampilkan pesan sesuai bagian yang belum lengkap.
 - Widget: `CustomizeInfoSection`, `CustomizeSpiceGrid`, `CustomizeToppingRow`,
   `CustomizeBottomBar`, `CustomizeToast`; primitives `AppSectionHeader`,
   `AppOptionCard`.
-- Router: `/menu/:id` dialihkan ke `/menu/:id/customize` untuk item customizable;
-  route customize memantul ke detail untuk id lain.
+- Router: `/menu/:id` untuk menu customizable dialihkan ke
+  `/menu/:id/customize` setelah data dimuat; route customize menampilkan state
+  tidak tersedia untuk id lain.
 - `AppQuantityStepper` ditambah `max`, `min: 0`, `collapseAtMin`, dan
   `emphasizeIncrease`; tombol 32 tanpa background, hit 32 Flutter, plus primary.
 - `MenuHero` diperbaiki agar pill badge membungkus teks (tidak overflow di

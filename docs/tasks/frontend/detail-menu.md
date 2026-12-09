@@ -11,8 +11,8 @@
 | File utama | `lib/features/menu/presentation/pages/menu_detail_page.dart` |
 | Screen ID Stitch | `4d0cd885dbc347b5ad311319c5315786` |
 | Status | `done` |
-| Mock | `lib/features/menu/presentation/mock/menu_detail_mock.dart` |
-| Terakhir diperbarui | 2026-11-22 |
+| Data | Supabase lewat `CatalogRepository.fetchMenuBySlug`; fixture test di `test/fixtures/catalog/` |
+| Terakhir diperbarui | 2026-12-09 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 ---
@@ -104,28 +104,26 @@ menambahkannya ke keranjang.
 | Back | Tap panah | Kembali ke halaman sebelumnya |
 | Keyboard | Fokus catatan | Konten dapat di-scroll; bottom bar tidak menutupi field |
 | Large text | Text scale > 1.5 | Info harga dan bottom bar menjadi kolom |
-| ID di luar scope | Buka Seblak Prasmanan | `PlaceholderPage` |
+| ID di luar scope | Buka menu customizable | Dialihkan ke `/menu/:id/customize` setelah data dimuat |
+| Loading/error | Buka menu | Spinner; error memakai `AppEmptyState` + `Coba Lagi`; menu tidak ada memakai state tidak ditemukan |
 
-Tidak ada loading/error screen-level; semua data mock. Error gambar ditangani
-`AppNetworkImage`.
+Loading/error screen-level berasal dari `menuDetailProvider`; error gambar tetap
+ditangani `AppNetworkImage`.
 
 ---
 
 ## 7. Data & mock
 
-- `menu_detail_mock.dart` (`// MOCK ONLY`):
-  - `MenuDetailModel`, `AppSpiceOption`, `ToppingOption`.
-  - Data detail tersedia untuk 18 menu Makanan, Camilan, dan Minuman.
-  - Mie Rawit: harga dasar Rp 12.000; harga coret Rp 15.000; waktu masak
-    `15-20 Menit Masak`; badge hero `Terlaris #2`.
-  - Mie Jontor dan Mie Narako: level 1–3, topping, catatan, bottom bar.
-  - Makanan lain: topping, catatan, bottom bar.
-  - Jus Jeruk: suhu `Dingin`/`Panas`, catatan, bottom bar.
-  - Camilan dan minuman lain: info, catatan, bottom bar.
-  - Catatan maks. 120 untuk semua menu.
-- `cart_provider.dart`: `addItem(CartLineItem)` menambah line item lengkap
-  (nama, detail pilihan, gambar, harga, quantity, catatan, level pedas).
-- Gambar: `RemoteImages.dish(detail.imageSeed, width: 900, height: 675)`.
+- `menuDetailProvider` memanggil `CatalogRepository.fetchMenuBySlug(slug)`:
+  menu, grup opsi, opsi, harga override, dan override nama/deskripsi.
+- Opsi pedas memakai `name_override`/`description_override` per menu (mis.
+  `Level 1 - Pedas Santai`); tag dari `options.tag`.
+- Topping `topping-tambahan`, suhu `suhu`; hanya section yang punya data tampil.
+- `cook_time_minutes` dibulatkan ke rentang 5 menit (`15-20 Menit Masak`).
+- `is_available = false` menampilkan badge `Habis`; CTA bottom bar nonaktif.
+- `cart_provider.dart`: `addItem(CartLineItem)` menambah line item lengkap.
+- Gambar: `RemoteImages.dish(image_url, width: 900, height: 675)`.
+- Fixture test ada di `test/fixtures/catalog/`; bukan sumber data aplikasi.
 
 ---
 
@@ -184,10 +182,10 @@ Tidak ada loading/error screen-level; semua data mock. Error gambar ditangani
 - [x] Catatan dibatasi 120 karakter.
 - [x] Tambah ke keranjang memperbarui cart dan menampilkan toast.
 - [x] Favorite toggle lokal; share SnackBar.
-- [x] Seblak Prasmanan memakai placeholder.
+- [x] Seblak Prasmanan dialihkan ke Kustomisasi setelah data dimuat.
 - [x] 320 dan 390 tanpa overflow.
 - [x] Text scale 2.0 tanpa clipping.
-- [x] Tidak ada backend/API/auth.
+- [x] Katalog dibaca dari Supabase; widget tidak memanggil Supabase langsung.
 
 ---
 

@@ -128,9 +128,11 @@ angka tampil 0.
 
 `id`, `group_id` FK, `slug`, `name`, `description`, `price_delta` (integer),
 `icon_key` (text null), `is_recommended`, `max_qty`, `sort_order`,
-`is_active`. Unik `(group_id, slug)`.
+`is_active`, `tag` (text null). Unik `(group_id, slug)`.
 
 `icon_key` dipetakan ke `IconData` di Flutter; **jangan** menyimpan ikon di DB.
+`tag` menyimpan label pendek desain (`Gurih`, `Favorit`, `Ekstrem`) yang berlaku
+untuk semua menu.
 
 ### `menu_option_groups`
 
@@ -139,9 +141,12 @@ PK `(menu_id, group_id)`; `sort_order`, `is_required_override`,
 
 ### `menu_options`
 
-PK `(menu_id, option_id)`; `sort_order`, `price_delta_override`.
+PK `(menu_id, option_id)`; `sort_order`, `price_delta_override`,
+`name_override`, `description_override`.
 Subset per menu agar level pedas satu menu tidak muncul di menu lain. Trigger
 memvalidasi bahwa `option_id` berasal dari grup yang ditautkan ke menu itu.
+Override nama/deskripsi dipakai layar Detail Menu; halaman Kustomisasi memakai
+nama/deskripsi dasar opsi.
 
 ### `outlets`
 

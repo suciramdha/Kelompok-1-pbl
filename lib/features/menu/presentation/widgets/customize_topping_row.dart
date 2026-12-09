@@ -6,7 +6,7 @@ import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
 import '../../../../core/ui/app_quantity_stepper.dart';
 import '../../../../core/utils/rupiah.dart';
-import '../mock/customize_mock.dart';
+import '../models/customize_model.dart';
 
 class CustomizeToppingRow extends StatelessWidget {
   const CustomizeToppingRow({

@@ -1,7 +1,7 @@
-// MOCK ONLY — state racikan seblak prasmanan sementara.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../mock/customize_mock.dart';
+import '../models/customize_model.dart';
+import 'menu_detail_provider.dart';
 
 class CustomizeState {
   const CustomizeState({
@@ -57,9 +57,15 @@ class CustomizeState {
 }
 
 class CustomizeNotifier extends Notifier<CustomizeState> {
+  CustomizeNotifier(this.menuId);
+
+  final String menuId;
+
   @override
   CustomizeState build() {
-    final product = customizeById(kSeblakPrasmananId)!;
+    final product =
+        ref.watch(customizeModelProvider(menuId)) ??
+        CustomizeModel.empty(menuId);
     return CustomizeState(
       product: product,
       kuahId: null,
@@ -145,6 +151,5 @@ class CustomizeNotifier extends Notifier<CustomizeState> {
   }
 }
 
-final customizeProvider = NotifierProvider<CustomizeNotifier, CustomizeState>(
-  CustomizeNotifier.new,
-);
+final customizeProvider = NotifierProvider.autoDispose
+    .family<CustomizeNotifier, CustomizeState, String>(CustomizeNotifier.new);

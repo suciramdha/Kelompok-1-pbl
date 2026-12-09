@@ -1,89 +1,9 @@
-// MOCK ONLY — hapus saat backend tersedia.
+// MOCK ONLY — fixture test; bukan sumber data aplikasi.
 import 'package:flutter/material.dart';
+import 'package:lokuak/features/menu/presentation/models/customize_model.dart';
 
-const kSeblakPrasmananId = 'seblak-prasmanan-komplit';
-
-class CustomizeKuahOption {
-  const CustomizeKuahOption({
-    required this.id,
-    required this.name,
-    required this.description,
-    this.tag,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final String? tag;
-}
-
-class CustomizeSpiceLevel {
-  const CustomizeSpiceLevel({
-    required this.level,
-    required this.name,
-    required this.description,
-    required this.icon,
-    this.recommended = false,
-  });
-
-  final int level;
-  final String name;
-  final String description;
-  final IconData icon;
-  final bool recommended;
-}
-
-class CustomizeTopping {
-  const CustomizeTopping({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.price,
-    required this.imageSeed,
-    this.maxQty = 20,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final int price;
-  final String imageSeed;
-  final int maxQty;
-}
-
-class CustomizeToppingGroup {
-  const CustomizeToppingGroup({
-    required this.icon,
-    required this.label,
-    required this.toppings,
-  });
-
-  final IconData icon;
-  final String label;
-  final List<CustomizeTopping> toppings;
-}
-
-class CustomizeModel {
-  const CustomizeModel({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.cookTime,
-    required this.imageSeed,
-    required this.kuahOptions,
-    required this.spiceLevels,
-    required this.toppingGroups,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final String cookTime;
-  final String imageSeed;
-  final List<CustomizeKuahOption> kuahOptions;
-  final List<CustomizeSpiceLevel> spiceLevels;
-  final List<CustomizeToppingGroup> toppingGroups;
-}
+export 'package:lokuak/features/menu/presentation/models/customize_model.dart'
+    show kSeblakPrasmananId;
 
 const _kuahOptions = <CustomizeKuahOption>[
   CustomizeKuahOption(

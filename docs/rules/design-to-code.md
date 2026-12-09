@@ -267,7 +267,7 @@ pemeriksaan visual.
 
 Untuk perubahan data:
 
-- `supabase db push --linked` ke project `dev`.
+- `supabase db push --remote` ke project `dev`.
 - Jalankan query verifikasi di
   [`../architecture/data-model.md`](../architecture/data-model.md) §Verifikasi.
 - Agent **tidak** menjalankan operasi tulis ke `prod`; tulis perintahnya di

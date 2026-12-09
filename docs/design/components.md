@@ -70,8 +70,8 @@ implementasikan** screen hidden legacy.
 | Komponen desain | Widget Flutter | Path | Status | Catatan |
 | --- | --- | --- | --- | --- |
 | Sticky order bar | `AppStickyOrderBar` | `lib/core/layout/app_sticky_order_bar.dart` | ada | Total, harga, CTA `Lihat Pesanan`; translusen + blur |
-| Dish card | `AppDishCard` | `lib/shared/widgets/app_dish_card.dart` | ada | Thumbnail 96×96; tap seluruh kartu ke Detail Menu; tanpa `+`; fallback full-width saat text scale >1.5 |
-| Dish grid card | `AppDishGridCard` | `lib/shared/widgets/app_dish_grid_card.dart` | ada | Grid 2 kolom; gambar atas; tap seluruh kartu ke Detail Menu; tanpa `+` |
+| Dish card | `AppDishCard` | `lib/shared/widgets/app_dish_card.dart` | ada | Thumbnail 96×96; tap seluruh kartu ke Detail Menu; tanpa `+`; fallback full-width saat text scale >1.5; `isAvailable=false` → badge `Habis` + tap nonaktif |
+| Dish grid card | `AppDishGridCard` | `lib/shared/widgets/app_dish_grid_card.dart` | ada | Grid 2 kolom; gambar atas; tap seluruh kartu ke Detail Menu; tanpa `+`; `isAvailable=false` → badge `Habis` di gambar + tap nonaktif |
 | Warung card | `AppWarungCard` | `lib/shared/widgets/app_warung_card.dart` | rencana | Hero 16:9; rating, jarak, minimum order |
 | Spice level badge | `AppSpiceLevelBadge` | `lib/core/ui/app_spice_level_badge.dart` | ada | Level 0–5; gradient token |
 | Category chip | `AppCategoryChip` | `lib/core/ui/app_category_chip.dart` | ada | Pill; selected `secondary-container`/`primary` via `tone`; `count` opsional untuk filter status |
@@ -100,14 +100,14 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | home | `MenuSection` | `lib/features/home/presentation/widgets/menu_section.dart` | ada; `snackGrid` untuk Cemilan |
 | home | `FeaturedCard` | `lib/features/home/presentation/widgets/featured_card.dart` | ada |
 | menu | `MenuHero` | `lib/features/menu/presentation/widgets/menu_hero.dart` | ada; 4:3 + badge Terlaris kanan atas |
-| menu | `MenuInfoSection` | `lib/features/menu/presentation/widgets/menu_info_section.dart` | ada; waktu masak, harga, deskripsi |
-| menu | `DetailBottomBar` | `lib/features/menu/presentation/widgets/detail_bottom_bar.dart` | ada; quantity, total, CTA |
+| menu | `MenuInfoSection` | `lib/features/menu/presentation/widgets/menu_info_section.dart` | ada; waktu masak, harga, deskripsi, badge `Habis` saat `isAvailable=false` |
+| menu | `DetailBottomBar` | `lib/features/menu/presentation/widgets/detail_bottom_bar.dart` | ada; quantity, total, CTA; CTA nonaktif saat menu habis |
 | menu | `MenuDetailPage` | `lib/features/menu/presentation/pages/menu_detail_page.dart` | ada; semua menu; item customizable dialihkan router ke Kustomisasi |
 | menu | `MenuCustomizePage` | `lib/features/menu/presentation/pages/menu_customize_page.dart` | ada; Seblak Prasmanan |
 | menu | `CustomizeInfoSection` | `lib/features/menu/presentation/widgets/customize_info_section.dart` | ada; info tanpa harga |
 | menu | `CustomizeSpiceGrid` | `lib/features/menu/presentation/widgets/customize_spice_grid.dart` | ada; 6 level, grid 2 kolom, badge Rekomendasi |
 | menu | `CustomizeToppingRow` | `lib/features/menu/presentation/widgets/customize_topping_row.dart` | ada; thumbnail 80×80, harga + stepper dalam satu parent; stacked <300 dp / text scale >1.5 |
-| menu | `CustomizeBottomBar` | `lib/features/menu/presentation/widgets/customize_bottom_bar.dart` | ada; ringkasan racikan + total + CTA |
+| menu | `CustomizeBottomBar` | `lib/features/menu/presentation/widgets/customize_bottom_bar.dart` | ada; ringkasan racikan + total + CTA; CTA nonaktif saat menu habis |
 | menu | `CustomizeToast` | `lib/features/menu/presentation/widgets/customize_toast.dart` | ada; feedback tambah racikan |
 | cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 6 section + sticky checkout + empty state |
 | cart | `CartCardSurface` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; permukaan kartu putih + border + radius |

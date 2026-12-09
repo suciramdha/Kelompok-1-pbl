@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_typography.dart';
 import '../../app/theme/theme_context.dart';
+import '../../core/ui/app_badge.dart';
 import '../../core/ui/app_network_image.dart';
 import '../../core/ui/app_spice_level_badge.dart';
 import '../../core/utils/rupiah.dart';
@@ -16,6 +17,7 @@ class AppDishGridCard extends StatelessWidget {
     required this.onTap,
     this.spiceLevel,
     this.spiceLabel,
+    this.isAvailable = true,
   });
 
   final String name;
@@ -25,6 +27,7 @@ class AppDishGridCard extends StatelessWidget {
   final VoidCallback onTap;
   final int? spiceLevel;
   final String? spiceLabel;
+  final bool isAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,8 @@ class AppDishGridCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Lihat detail $name',
+      enabled: isAvailable,
+      label: isAvailable ? 'Lihat detail $name' : 'Lihat detail $name, habis',
       child: Container(
         decoration: BoxDecoration(
           borderRadius: context.radius.lgRadius,
@@ -47,13 +51,27 @@ class AppDishGridCard extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: onTap,
+            onTap: isAvailable ? onTap : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AspectRatio(
                   aspectRatio: 1.5,
-                  child: AppNetworkImage(url: imageUrl, semanticLabel: name),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppNetworkImage(url: imageUrl, semanticLabel: name),
+                      if (!isAvailable)
+                        const Positioned(
+                          top: 8,
+                          left: 8,
+                          child: AppBadge(
+                            label: 'Habis',
+                            tone: AppBadgeTone.danger,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 Expanded(
                   child: Padding(
@@ -65,7 +83,9 @@ class AppDishGridCard extends StatelessWidget {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleMedium,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: isAvailable ? null : scheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(

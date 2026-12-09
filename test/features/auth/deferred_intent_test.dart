@@ -8,8 +8,11 @@ import 'package:lokuak/features/auth/domain/entities/user_role.dart';
 import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
 import 'package:lokuak/features/auth/presentation/widgets/login_sheet.dart';
 import 'package:lokuak/features/cart/presentation/providers/cart_provider.dart';
+import 'package:lokuak/features/menu/presentation/models/menu_detail_model.dart';
 import 'package:lokuak/features/menu/presentation/pages/menu_detail_page.dart';
+import 'package:lokuak/features/menu/presentation/providers/menu_detail_provider.dart';
 
+import '../../fixtures/catalog/menu_detail_fixture.dart';
 import '../../helpers/auth_fakes.dart';
 
 void main() {
@@ -39,6 +42,9 @@ void main() {
                   'uuid-user': testProfile('uuid-user', UserRole.user),
                 },
               ),
+            ),
+            menuDetailProvider('nuget-crispy').overrideWithValue(
+              AsyncValue<MenuDetailModel?>.data(menuDetailById('nuget-crispy')),
             ),
           ],
           child: MaterialApp(
@@ -92,6 +98,9 @@ void main() {
           supabaseConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+          menuDetailProvider('nuget-crispy').overrideWithValue(
+            AsyncValue<MenuDetailModel?>.data(menuDetailById('nuget-crispy')),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,

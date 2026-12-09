@@ -50,9 +50,11 @@ Supabase dengan pengaman trigger di database.
 ```bash
 flutter pub get
 supabase link --project-ref <dev-ref>
-supabase db push --linked
-supabase gen types dart --linked > lib/core/supabase/database_types.dart
+supabase db push --remote
 ```
+
+Typegen Dart belum tersedia di Supabase CLI 3.5.0; DTO Supabase ditulis manual
+di `data/models/` dengan `fromRow`/`toMap` tanpa dependency codegen.
 
 Jalankan aplikasi dengan kunci dari environment, bukan dari kode:
 

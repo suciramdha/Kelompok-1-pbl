@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_typography.dart';
 import '../../app/theme/theme_context.dart';
+import '../../core/ui/app_badge.dart';
 import '../../core/ui/app_network_image.dart';
 import '../../core/ui/app_spice_level_badge.dart';
 import '../../core/utils/rupiah.dart';
@@ -17,6 +18,7 @@ class AppDishCard extends StatelessWidget {
     this.spiceLevel,
     this.spiceLabel,
     this.badge,
+    this.isAvailable = true,
   });
 
   final String name;
@@ -27,6 +29,7 @@ class AppDishCard extends StatelessWidget {
   final int? spiceLevel;
   final String? spiceLabel;
   final String? badge;
+  final bool isAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +46,8 @@ class AppDishCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Lihat detail $name',
+      enabled: isAvailable,
+      label: isAvailable ? 'Lihat detail $name' : 'Lihat detail $name, habis',
       child: Container(
         decoration: BoxDecoration(
           borderRadius: context.radius.lgRadius,
@@ -57,7 +61,7 @@ class AppDishCard extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: onTap,
+            onTap: isAvailable ? onTap : null,
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
@@ -78,7 +82,13 @@ class AppDishCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (badge != null) ...[
+                            if (!isAvailable) ...[
+                              const AppBadge(
+                                label: 'Habis',
+                                tone: AppBadgeTone.danger,
+                              ),
+                              const SizedBox(height: 4),
+                            ] else if (badge != null) ...[
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
@@ -102,7 +112,11 @@ class AppDishCard extends StatelessWidget {
                               name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleMedium,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: isAvailable
+                                    ? null
+                                    : scheme.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(

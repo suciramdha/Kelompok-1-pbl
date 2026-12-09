@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../mock/home_mock.dart';
+import '../models/dish_model.dart';
 
 class HomeFilterNotifier extends Notifier<HomeCategory> {
   @override

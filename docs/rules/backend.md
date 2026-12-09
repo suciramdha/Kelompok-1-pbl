@@ -24,7 +24,7 @@ Alur wajib:
 
 1. `supabase migration new <nama_snake_case>` membuat file kosong.
 2. Tulis DDL **hanya** di file migrasi; jangan mengubah skema lewat dashboard.
-3. Terapkan ke `dev` dengan `supabase db push --linked`.
+3. Terapkan ke `dev` dengan `supabase db push --remote`.
 4. Verifikasi query di `docs/architecture/data-model.md` §Verifikasi.
 5. Serahkan perintah dan file yang sama ke pengguna untuk `prod`.
 
@@ -40,7 +40,7 @@ Aturan:
 **MCP Supabase** menunjuk ke `dev`. Batasannya:
 
 - `apply_migration` dan `execute_sql` **bukan** jalur DDL; DDL hanya lewat file
-  di `supabase/migrations/` lalu `supabase db push --linked`.
+  di `supabase/migrations/` lalu `supabase db push --remote`.
 - `execute_sql` hanya untuk query di `docs/architecture/data-model.md`
   §Verifikasi, di dalam `begin; ... rollback;`.
 - MCP tidak pernah diarahkan ke `prod` dengan akses tulis.
@@ -63,16 +63,19 @@ Kode Flutter:
 ```text
 lib/core/supabase/
   supabase_client.dart     # inisialisasi dari --dart-define
-  database_types.dart      # hasil gen types (jangan diedit manual)
 features/<fitur>/
   data/
-    models/                # DTO + fromJson/toRow
+    models/                # DTO manual + fromRow/toMap
     repositories/          # implementasi Supabase
   domain/
     entities/              # model domain/view model
     repositories/          # interface
   presentation/
 ```
+
+Typegen Dart belum tersedia di Supabase CLI 3.5.0. DTO tidak digenerate; tulis
+manual di `data/models/` dengan `fromRow`/`toMap` dan jangan menambah dependency
+codegen.
 
 ---
 
@@ -189,7 +192,7 @@ features/<fitur>/
 
 Sebelum menyatakan selesai:
 
-1. `supabase db push --linked` ke `dev` berhasil tanpa error.
+1. `supabase db push --remote` ke `dev` berhasil tanpa error.
 2. Query verifikasi di `docs/architecture/data-model.md` §Verifikasi dijalankan;
    catat hasilnya di laporan.
 3. `flutter analyze` dan `flutter test` bersih.

@@ -20,6 +20,7 @@ abstract final class RemoteImages {
       'https://images.unsplash.com/photo-1504674900247-0877df9cc836';
 
   static String dish(String seed, {int width = 600, int height = 600}) {
+    if (seed.startsWith('http://') || seed.startsWith('https://')) return seed;
     final base = switch (seed) {
       'seblak-komplit' ||
       'seblak-prasmanan' ||
@@ -48,10 +49,28 @@ abstract final class RemoteImages {
       'kerupuk-bawang' ||
       'kerupuk-mawar' ||
       'makaroni' ||
-      'mie-kwetiau' => _snack,
-      'dumpling' || 'chikuwa' || 'cuanki' || 'siomay' => _noodles,
-      'sosis' || 'bakso' || 'ceker' || 'telur' => _chicken,
-      'enoki' || 'sawi' => _foodSpread,
+      'mie-kwetiau' ||
+      'kerupuk-bawang-oranye' ||
+      'kerupuk-mawar-putih' ||
+      'makaroni-spiral' ||
+      'mie-kuning-kwetiau' => _snack,
+      'dumpling' ||
+      'chikuwa' ||
+      'cuanki' ||
+      'siomay' ||
+      'dumpling-keju' ||
+      'chikuwa-ikan' ||
+      'cuanki-lidah' ||
+      'siomay-mini' => _noodles,
+      'sosis' ||
+      'bakso' ||
+      'ceker' ||
+      'telur' ||
+      'sosis-sapi-bakar' ||
+      'bakso-sapi-urat' ||
+      'ceker-ayam' ||
+      'telur-ayam' => _chicken,
+      'enoki' || 'sawi' || 'jamur-enoki' || 'sayur-sawi' => _foodSpread,
       _ => _foodSpread,
     };
     return '$base?w=$size&h=$size&fit=crop&q=80&auto=format';

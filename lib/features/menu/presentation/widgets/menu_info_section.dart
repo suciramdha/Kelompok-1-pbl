@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/theme_context.dart';
+import '../../../../core/ui/app_badge.dart';
 import '../../../../core/utils/rupiah.dart';
-import '../mock/menu_detail_mock.dart';
+import '../models/menu_detail_model.dart';
 
 class MenuInfoSection extends StatelessWidget {
-  const MenuInfoSection({super.key, required this.detail});
+  const MenuInfoSection({
+    super.key,
+    required this.detail,
+    this.isAvailable = true,
+  });
 
   final MenuDetailModel detail;
+  final bool isAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +50,10 @@ class MenuInfoSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (!isAvailable) ...[
+          const AppBadge(label: 'Habis', tone: AppBadgeTone.danger),
+          SizedBox(height: context.spacing.xs),
+        ],
         if (detail.originalPrice != null)
           Text(
             formatRupiah(detail.originalPrice!),

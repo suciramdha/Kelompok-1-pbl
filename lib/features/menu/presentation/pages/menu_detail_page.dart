@@ -15,7 +15,9 @@ import '../../../cart/presentation/models/cart_line_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../placeholder/presentation/placeholder_page.dart';
 import '../../../auth/presentation/auth_gate.dart';
-import '../mock/menu_detail_mock.dart';
+import '../../../../shared/widgets/app_empty_state.dart';
+import '../models/menu_detail_model.dart';
+import '../providers/menu_detail_provider.dart';
 import '../widgets/detail_bottom_bar.dart';
 import '../widgets/menu_hero.dart';
 import '../widgets/menu_info_section.dart';
@@ -33,7 +35,6 @@ class MenuDetailPage extends ConsumerStatefulWidget {
 }
 
 class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
-  MenuDetailModel? _detail;
   int _quantity = 1;
   int? _selectedSpiceLevel;
   String? _selectedTemperature;
@@ -41,12 +42,12 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
   final TextEditingController _noteController = TextEditingController();
   bool _favorite = true;
   bool _showToast = false;
+  bool _redirectScheduled = false;
   Timer? _toastTimer;
 
   @override
   void initState() {
     super.initState();
-    _detail = menuDetailById(widget.id);
     _selectedSpiceLevel = null;
     _selectedTemperature = null;
     final editItemId = widget.editItemId;
@@ -67,7 +68,6 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
       _toastTimer?.cancel();
-      _detail = menuDetailById(widget.id);
       _selectedSpiceLevel = null;
       _selectedTemperature = null;
       _quantity = 1;
@@ -75,6 +75,7 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
       _noteController.clear();
       _favorite = true;
       _showToast = false;
+      _redirectScheduled = false;
     }
   }
 
@@ -133,6 +134,7 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
   }
 
   Future<void> _addToCart(MenuDetailModel detail) async {
+    if (!detail.isAvailable) return;
     final validation = _validationMessage(detail);
     if (validation != null) {
       _showValidation(validation);
@@ -220,14 +222,68 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
     }
   }
 
+  void _scheduleCustomizeRedirect() {
+    if (_redirectScheduled) return;
+    _redirectScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final router = GoRouter.maybeOf(context);
+      if (router == null) return;
+      final path = AppRoutes.customizePath(widget.id);
+      final editId = widget.editItemId;
+      router.pushReplacement(
+        editId == null
+            ? path
+            : Uri(path: path, queryParameters: {'edit': editId}).toString(),
+      );
+    });
+  }
+
+  Widget _statusScaffold(Widget body) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detail Menu')),
+      body: body,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final detail = _detail;
+    final detailAsync = ref.watch(menuDetailProvider(widget.id));
+    final detail = detailAsync.value;
+
+    if (detailAsync.hasError && detail == null) {
+      return _statusScaffold(
+        AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Detail menu gagal dimuat',
+          message: 'Periksa koneksi internet lalu coba lagi.',
+          actionLabel: 'Coba Lagi',
+          onAction: () => ref.invalidate(menuDetailProvider(widget.id)),
+        ),
+      );
+    }
 
     if (detail == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Detail Menu')),
-        body: const PlaceholderPage(
+      if (detailAsync.isLoading) {
+        return _statusScaffold(
+          const Center(child: CircularProgressIndicator()),
+        );
+      }
+      return _statusScaffold(
+        AppEmptyState(
+          icon: Icons.search_off_rounded,
+          title: 'Menu tidak ditemukan',
+          message: 'Menu ini sudah tidak tersedia di katalog.',
+          actionLabel: 'Kembali ke Beranda',
+          onAction: () => context.go(AppRoutes.home),
+        ),
+      );
+    }
+
+    if (detail.isCustomizable) {
+      _scheduleCustomizeRedirect();
+      return _statusScaffold(
+        const PlaceholderPage(
           title: 'Detail Menu',
           icon: Icons.restaurant_menu_rounded,
         ),
@@ -289,7 +345,7 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
                 semanticLabel: 'Foto ${detail.name}',
                 badges: detail.heroBadges,
               ),
-              MenuInfoSection(detail: detail),
+              MenuInfoSection(detail: detail, isAvailable: detail.isAvailable),
               if (detail.spiceOptions.isNotEmpty) ...[
                 _SectionDivider(),
                 Padding(
@@ -427,6 +483,7 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
       bottomNavigationBar: DetailBottomBar(
         quantity: _quantity,
         total: _total(detail),
+        isAvailable: detail.isAvailable,
         actionLabel: widget.editItemId == null
             ? 'Tambah ke Keranjang'
             : 'Simpan Perubahan',

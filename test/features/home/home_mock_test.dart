@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lokuak/features/home/presentation/mock/home_mock.dart';
+import 'package:lokuak/features/home/presentation/models/dish_model.dart';
+
+import '../../fixtures/catalog/home_fixture.dart';
 
 void main() {
   test('mock Beranda memiliki konten yang lengkap', () {
-    expect(categories, hasLength(5));
+    expect(HomeCategory.values, hasLength(5));
     expect(featuredDish.price, 10000);
     expect(foodDishes, hasLength(8));
     expect(snackDishes, hasLength(5));

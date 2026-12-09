@@ -69,7 +69,7 @@ flutter test
 flutter run -d <device-id>
 ```
 
-Untuk perubahan skema: `supabase db push --linked` ke `dev` + query verifikasi
+Untuk perubahan skema: `supabase db push --remote` ke `dev` + query verifikasi
 di `data-model.md` §Verifikasi. Agent tidak menjalankan operasi tulis ke `prod`.
 
 `flutter run` dijalankan di HP fisik pengguna via USB debugging. **JANGAN**
@@ -117,3 +117,4 @@ tempat.
 | 2026-12-09 | M0 selesai: scaffold Supabase, dependency `supabase_flutter`, client config dari `--dart-define`, dan pemisahan `.env` |
 | 2026-12-09 | M1 selesai: skema, RLS, trigger, RPC, seed katalog + outlet, dan 5 query verifikasi dev |
 | 2026-12-09 | M2 diimplementasikan: Supabase Auth, sheet Masuk/Daftar, deferred intent, redirect per role, profil dari `profiles` |
+| 2026-12-09 | M3 diimplementasikan: katalog dari Supabase lewat `CatalogRepository`, Beranda/Detail Menu/Kustomisasi tanpa mock, state habis, seed tag + override opsi |

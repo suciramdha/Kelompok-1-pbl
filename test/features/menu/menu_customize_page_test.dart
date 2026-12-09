@@ -7,10 +7,13 @@ import 'package:lokuak/features/auth/domain/entities/user_role.dart';
 import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
 import 'package:lokuak/core/ui/app_option_card.dart';
 import 'package:lokuak/features/cart/presentation/providers/cart_provider.dart';
-import 'package:lokuak/features/menu/presentation/mock/customize_mock.dart';
 import 'package:lokuak/features/menu/presentation/pages/menu_customize_page.dart';
+import 'package:lokuak/features/menu/presentation/providers/menu_detail_provider.dart';
 import 'package:lokuak/features/menu/presentation/widgets/customize_spice_grid.dart';
 import 'package:lokuak/features/menu/presentation/widgets/customize_topping_row.dart';
+
+import '../../fixtures/catalog/customize_fixture.dart';
+import '../../fixtures/catalog/domain_fixture.dart';
 
 Future<void> pumpCustomize(
   WidgetTester tester, {
@@ -29,6 +32,9 @@ Future<void> pumpCustomize(
         sessionProvider.overrideWithValue(
           const AuthSession(id: 'test-user', role: UserRole.user),
         ),
+        catalogMenuDetailProvider(id)
+            .overrideWithValue(AsyncValue.data(dummyMenuDetail(id))),
+        customizeModelProvider(id).overrideWithValue(customizeById(id)),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -316,13 +322,12 @@ void main() {
     expect(find.text('120/120'), findsOneWidget);
   });
 
-  testWidgets('id non-customizable memakai placeholder', (tester) async {
+  testWidgets('id non-customizable menampilkan state tidak tersedia', (
+    tester,
+  ) async {
     await pumpCustomize(tester, id: 'mie-rawit-hijau');
 
-    expect(
-      find.text('Halaman ini akan diimplementasikan pada tahap berikutnya.'),
-      findsOneWidget,
-    );
+    expect(find.text('Kustomisasi tidak tersedia'), findsOneWidget);
   });
 
   testWidgets('aman di 320 dan text scale 2.0', (tester) async {

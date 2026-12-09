@@ -1,52 +1,8 @@
-// MOCK ONLY — hapus saat backend tersedia.
+// MOCK ONLY — fixture test; bukan sumber data aplikasi.
 import 'package:flutter/material.dart';
-
-import '../../../../core/ui/app_spice_selector.dart';
-import '../widgets/menu_hero.dart';
-
-class ToppingOption {
-  const ToppingOption({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.price,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final int price;
-}
-
-class MenuDetailModel {
-  const MenuDetailModel({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.price,
-    this.originalPrice,
-    required this.imageSeed,
-    this.heroBadges = const [],
-    this.cookTime,
-    this.spiceOptions = const [],
-    this.toppings = const [],
-    this.temperatureOptions = const [],
-    this.noteMaxLength = 120,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final int price;
-  final int? originalPrice;
-  final String imageSeed;
-  final List<MenuHeroBadge> heroBadges;
-  final String? cookTime;
-  final List<AppSpiceOption> spiceOptions;
-  final List<ToppingOption> toppings;
-  final List<String> temperatureOptions;
-  final int noteMaxLength;
-}
+import 'package:lokuak/core/ui/app_spice_selector.dart';
+import 'package:lokuak/features/menu/presentation/models/menu_detail_model.dart';
+import 'package:lokuak/features/menu/presentation/widgets/menu_hero.dart';
 
 const _toppings = <ToppingOption>[
   ToppingOption(
@@ -270,6 +226,15 @@ const jusPokatDetail = MenuDetailModel(
   description: 'Alpukat mentega legit dengan susu cokelat.',
   price: 10000,
   imageSeed: 'jus-pokat',
+);
+
+const seblakPrasmananDetail = MenuDetailModel(
+  id: 'seblak-prasmanan-komplit',
+  name: 'Seblak Prasmanan',
+  description: 'Pilih kuah Original Kencur, Pedas Korea, atau Tomyum. Bebas pilih aneka topping!',
+  price: 10000,
+  imageSeed: 'seblak-prasmanan',
+  isCustomizable: true,
 );
 
 const _menuDetails = <String, MenuDetailModel>{

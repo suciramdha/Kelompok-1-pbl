@@ -14,12 +14,14 @@ class CustomizeBottomBar extends StatelessWidget {
     required this.total,
     required this.onSubmit,
     this.actionLabel = 'Tambah ke Keranjang',
+    this.isAvailable = true,
   });
 
   final int unitCount;
   final int total;
   final VoidCallback onSubmit;
   final String actionLabel;
+  final bool isAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +121,7 @@ class CustomizeBottomBar extends StatelessWidget {
                       horizontal: context.spacing.lg,
                       vertical: 15,
                     ),
-                    onPressed: onSubmit,
+                    onPressed: isAvailable ? onSubmit : null,
                   ),
                 ],
               ),

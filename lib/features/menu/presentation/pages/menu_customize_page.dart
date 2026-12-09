@@ -10,12 +10,12 @@ import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_note_field.dart';
 import '../../../../core/ui/app_option_card.dart';
 import '../../../../core/ui/app_section_header.dart';
+import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../cart/presentation/models/cart_line_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
-import '../../../placeholder/presentation/placeholder_page.dart';
 import '../../../auth/presentation/auth_gate.dart';
-import '../mock/customize_mock.dart';
 import '../providers/customize_provider.dart';
+import '../providers/menu_detail_provider.dart';
 import '../widgets/customize_bottom_bar.dart';
 import '../widgets/customize_info_section.dart';
 import '../widgets/customize_spice_grid.dart';
@@ -38,17 +38,23 @@ class MenuCustomizePage extends ConsumerStatefulWidget {
 class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
   final TextEditingController _noteController = TextEditingController();
   bool _showToast = false;
+  bool _hydrated = false;
   Timer? _toastTimer;
 
-  CustomizeModel? get _product => customizeById(widget.id);
-
   @override
-  void initState() {
-    super.initState();
-    // Modifikasi provider tidak boleh terjadi saat widget tree sedang build.
+  void dispose() {
+    _toastTimer?.cancel();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  /// Hidrasi dari item keranjang setelah detail katalog selesai dimuat.
+  void _scheduleHydration() {
+    if (_hydrated) return;
+    _hydrated = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final notifier = ref.read(customizeProvider.notifier);
+      final notifier = ref.read(customizeProvider(widget.id).notifier);
       final editId = widget.editItemId;
       if (editId == null) {
         notifier.reset();
@@ -69,13 +75,6 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
     });
   }
 
-  @override
-  void dispose() {
-    _toastTimer?.cancel();
-    _noteController.dispose();
-    super.dispose();
-  }
-
   void _showAddedToast() {
     _toastTimer?.cancel();
     setState(() => _showToast = true);
@@ -86,8 +85,10 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
   }
 
   void _onQuantityChanged(String toppingId, int next) {
-    final notifier = ref.read(customizeProvider.notifier);
-    final current = ref.read(customizeProvider).quantityOf(toppingId);
+    final notifier = ref.read(customizeProvider(widget.id).notifier);
+    final current = ref
+        .read(customizeProvider(widget.id))
+        .quantityOf(toppingId);
     if (next > current) {
       notifier.incrementTopping(toppingId);
     } else if (next < current) {
@@ -96,8 +97,11 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
   }
 
   Future<void> _submit() async {
-    ref.read(customizeProvider.notifier).setNote(_noteController.text);
-    final state = ref.read(customizeProvider);
+    ref
+        .read(customizeProvider(widget.id).notifier)
+        .setNote(_noteController.text);
+    final state = ref.read(customizeProvider(widget.id));
+    if (!state.product.isAvailable) return;
     final validation = _validationMessage(state);
     if (validation != null) {
       _showValidation(validation);
@@ -209,25 +213,65 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
     }
   }
 
+  Widget _statusScaffold(Widget body) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Kustomisasi Seblak')),
+      body: body,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final detailAsync = ref.watch(catalogMenuDetailProvider(widget.id));
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
-    final product = _product;
 
-    if (product == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Kustomisasi Seblak')),
-        body: const PlaceholderPage(
-          title: 'Kustomisasi Seblak',
-          icon: Icons.tune_rounded,
+    if (detailAsync.hasError && !detailAsync.hasValue) {
+      return _statusScaffold(
+        AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Detail menu gagal dimuat',
+          message: 'Periksa koneksi internet lalu coba lagi.',
+          actionLabel: 'Coba Lagi',
+          onAction: () => ref.invalidate(catalogMenuDetailProvider(widget.id)),
         ),
       );
     }
 
-    final state = ref.watch(customizeProvider);
-    final notifier = ref.read(customizeProvider.notifier);
+    if (detailAsync.isLoading && !detailAsync.hasValue) {
+      return _statusScaffold(const Center(child: CircularProgressIndicator()));
+    }
+
+    final detail = detailAsync.value;
+    if (detail == null) {
+      return _statusScaffold(
+        AppEmptyState(
+          icon: Icons.search_off_rounded,
+          title: 'Menu tidak ditemukan',
+          message: 'Menu ini sudah tidak tersedia di katalog.',
+          actionLabel: 'Kembali ke Beranda',
+          onAction: () => context.go(AppRoutes.home),
+        ),
+      );
+    }
+
+    final product = ref.watch(customizeModelProvider(widget.id));
+    if (product == null) {
+      return _statusScaffold(
+        AppEmptyState(
+          icon: Icons.tune_rounded,
+          title: 'Kustomisasi tidak tersedia',
+          message: 'Menu ini tidak punya pilihan racikan prasmanan.',
+          actionLabel: 'Lihat Detail Menu',
+          onAction: () => context.go(AppRoutes.menuPath(widget.id)),
+        ),
+      );
+    }
+
+    _scheduleHydration();
+    final state = ref.watch(customizeProvider(widget.id));
+    final notifier = ref.read(customizeProvider(widget.id).notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -413,6 +457,7 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
       bottomNavigationBar: CustomizeBottomBar(
         unitCount: state.unitCount,
         total: state.total,
+        isAvailable: product.isAvailable,
         actionLabel: widget.editItemId != null
             ? 'Simpan Perubahan'
             : 'Tambah ke Keranjang',

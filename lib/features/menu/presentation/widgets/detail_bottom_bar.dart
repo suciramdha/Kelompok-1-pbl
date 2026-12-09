@@ -16,6 +16,7 @@ class DetailBottomBar extends StatelessWidget {
     required this.onQuantityChanged,
     required this.onAdd,
     this.actionLabel = 'Tambah ke Keranjang',
+    this.isAvailable = true,
   });
 
   final int quantity;
@@ -23,6 +24,7 @@ class DetailBottomBar extends StatelessWidget {
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onAdd;
   final String actionLabel;
+  final bool isAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +107,7 @@ class DetailBottomBar extends StatelessWidget {
                       horizontal: context.spacing.lg,
                       vertical: 15,
                     ),
-                    onPressed: onAdd,
+                    onPressed: isAvailable ? onAdd : null,
                   ),
                 ],
               ),

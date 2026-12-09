@@ -6,9 +6,12 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/remote_images.dart';
 import '../../../../core/layout/app_sticky_order_bar.dart';
+import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
-import '../mock/home_mock.dart';
+import '../models/dish_model.dart';
+import '../models/home_catalog.dart';
+import '../providers/home_catalog_provider.dart';
 import '../providers/home_filter_provider.dart';
 import '../widgets/category_filter_bar.dart';
 import '../widgets/featured_card.dart';
@@ -24,6 +27,7 @@ class HomePage extends ConsumerWidget {
     final selected = ref.watch(homeFilterProvider);
     final cart = ref.watch(cartProvider);
     final primaryAddress = ref.watch(primaryAddressProvider);
+    final catalog = ref.watch(homeCatalogProvider);
 
     void showInfo(String message) {
       ScaffoldMessenger.of(context)
@@ -32,53 +36,143 @@ class HomePage extends ConsumerWidget {
     }
 
     void openDish(DishModel dish) {
-      context.push(AppRoutes.menuPath(dish.id));
+      context.push(
+        dish.isCustomizable
+            ? AppRoutes.customizePath(dish.id)
+            : AppRoutes.menuPath(dish.id),
+      );
     }
 
+    void retry() => ref.invalidate(homeCatalogProvider);
+
+    final header = HomeHeader(
+      address: primaryAddress?.addressLine,
+      onNotifications: () => showInfo('Belum ada notifikasi baru.'),
+      onChangeAddress: () => context.push(AppRoutes.profileAddresses),
+    );
+
+    return catalog.when(
+      loading: () => Column(
+        children: [
+          header,
+          const Expanded(child: Center(child: CircularProgressIndicator())),
+        ],
+      ),
+      error: (_, _) => Column(
+        children: [
+          header,
+          Expanded(
+            child: AppEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Katalog gagal dimuat',
+              message: 'Periksa koneksi internet lalu coba lagi.',
+              actionLabel: 'Coba Lagi',
+              onAction: retry,
+            ),
+          ),
+        ],
+      ),
+      data: (data) {
+        if (data.isEmpty) {
+          return Column(
+            children: [
+              header,
+              Expanded(
+                child: AppEmptyState(
+                  icon: Icons.restaurant_menu_rounded,
+                  title: 'Katalog belum tersedia',
+                  message:
+                      'Menu akan tampil setelah owner menambahkan katalog.',
+                  actionLabel: 'Coba Lagi',
+                  onAction: retry,
+                ),
+              ),
+            ],
+          );
+        }
+        return _HomeContent(
+          selected: selected,
+          data: data,
+          address: primaryAddress?.addressLine,
+          cartCount: cart.itemCount,
+          cartTotal: cart.total,
+          onFilter: (category) =>
+              ref.read(homeFilterProvider.notifier).select(category),
+          onDishTap: openDish,
+          onAddressTap: () => context.push(AppRoutes.profileAddresses),
+          onNotifications: () => showInfo('Belum ada notifikasi baru.'),
+          onCartTap: () => context.push(AppRoutes.cart),
+        );
+      },
+    );
+  }
+}
+
+class _HomeContent extends StatelessWidget {
+  const _HomeContent({
+    required this.selected,
+    required this.data,
+    required this.address,
+    required this.cartCount,
+    required this.cartTotal,
+    required this.onFilter,
+    required this.onDishTap,
+    required this.onAddressTap,
+    required this.onNotifications,
+    required this.onCartTap,
+  });
+
+  final HomeCategory selected;
+  final HomeCatalog data;
+  final String? address;
+  final int cartCount;
+  final int cartTotal;
+  final ValueChanged<HomeCategory> onFilter;
+  final ValueChanged<DishModel> onDishTap;
+  final VoidCallback onAddressTap;
+  final VoidCallback onNotifications;
+  final VoidCallback onCartTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final featured = data.featured;
     final sections = <Widget>[
-      if (selected == HomeCategory.all || selected == HomeCategory.seblak) ...[
-        _FeaturedSection(
-          dish: featuredDish,
-          onTap: () => context.push(AppRoutes.menuPath(featuredDish.id)),
-        ),
+      if (featured != null &&
+          (selected == HomeCategory.all ||
+              selected == HomeCategory.seblak)) ...[
+        _FeaturedSection(dish: featured, onTap: () => onDishTap(featured)),
         SizedBox(height: context.spacing.lg),
       ],
-      if (selected == HomeCategory.all || selected == HomeCategory.food) ...[
-        MenuSection(
+      if (selected == HomeCategory.all || selected == HomeCategory.food)
+        ..._section(
+          context,
+          category: HomeCategory.food,
           title: 'Makanan & Menu Pedas',
           icon: Icons.restaurant_menu_rounded,
-          dishes: foodDishes,
-          onDishTap: openDish,
         ),
-        SizedBox(height: context.spacing.lg),
-      ],
-      if (selected == HomeCategory.all || selected == HomeCategory.snack) ...[
-        MenuSection(
+      if (selected == HomeCategory.all || selected == HomeCategory.snack)
+        ..._section(
+          context,
+          category: HomeCategory.snack,
           title: 'Camilan Renyah & Teman Ngedot',
           icon: Icons.cookie_outlined,
-          dishes: snackDishes,
           layout: MenuSectionLayout.snackGrid,
-          onDishTap: openDish,
         ),
-        SizedBox(height: context.spacing.lg),
-      ],
-      if (selected == HomeCategory.all || selected == HomeCategory.drink) ...[
-        MenuSection(
+      if (selected == HomeCategory.all || selected == HomeCategory.drink)
+        ..._section(
+          context,
+          category: HomeCategory.drink,
           title: 'Pereda Pedas & Minuman Segar',
           icon: Icons.local_drink_outlined,
-          dishes: drinkDishes,
-          onDishTap: openDish,
         ),
-        SizedBox(height: context.spacing.lg),
-      ],
     ];
 
     return Column(
       children: [
         HomeHeader(
-          address: primaryAddress?.addressLine,
-          onNotifications: () => showInfo('Belum ada notifikasi baru.'),
-          onChangeAddress: () => context.push(AppRoutes.profileAddresses),
+          address: address,
+          onNotifications: onNotifications,
+          onChangeAddress: onAddressTap,
         ),
         Expanded(
           child: Stack(
@@ -86,29 +180,26 @@ class HomePage extends ConsumerWidget {
               CustomScrollView(
                 physics: const BouncingScrollPhysics(),
                 slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      context.spacing.margin,
-                      context.spacing.lg,
-                      context.spacing.margin,
-                      0,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: HeroBanner(
-                        onCta: () =>
-                            context.push(AppRoutes.menuPath(featuredDish.id)),
+                  if (featured != null)
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        context.spacing.margin,
+                        context.spacing.lg,
+                        context.spacing.margin,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: HeroBanner(onCta: () => onDishTap(featured)),
                       ),
                     ),
-                  ),
                   SliverToBoxAdapter(
                     child: SizedBox(height: context.spacing.lg),
                   ),
                   SliverToBoxAdapter(
                     child: CategoryFilterBar(
+                      categories: data.categories,
                       selected: selected,
-                      onSelected: (category) => ref
-                          .read(homeFilterProvider.notifier)
-                          .select(category),
+                      onSelected: onFilter,
                     ),
                   ),
                   SliverPadding(
@@ -125,15 +216,15 @@ class HomePage extends ConsumerWidget {
                   const SliverToBoxAdapter(child: SizedBox(height: 108)),
                 ],
               ),
-              if (cart.itemCount > 0)
+              if (cartCount > 0)
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
                   child: AppStickyOrderBar(
-                    itemCount: cart.itemCount,
-                    total: cart.total,
-                    onTap: () => context.push(AppRoutes.cart),
+                    itemCount: cartCount,
+                    total: cartTotal,
+                    onTap: onCartTap,
                   ),
                 ),
             ],
@@ -141,6 +232,27 @@ class HomePage extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  List<Widget> _section(
+    BuildContext context, {
+    required HomeCategory category,
+    required String title,
+    required IconData icon,
+    MenuSectionLayout layout = MenuSectionLayout.list,
+  }) {
+    final dishes = data.dishesByCategory[category] ?? const <DishModel>[];
+    if (dishes.isEmpty) return const [];
+    return [
+      MenuSection(
+        title: title,
+        icon: icon,
+        dishes: dishes,
+        layout: layout,
+        onDishTap: onDishTap,
+      ),
+      SizedBox(height: context.spacing.lg),
+    ];
   }
 }
 
@@ -188,6 +300,7 @@ class _FeaturedSection extends StatelessWidget {
         FeaturedCard(
           dish: dish,
           imageUrl: RemoteImages.dish(dish.imageSeed, width: 900, height: 600),
+          isAvailable: dish.isAvailable,
           onTap: onTap,
         ),
       ],

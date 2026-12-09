@@ -30,8 +30,11 @@ supabase migration new <nama_snake_case>
 supabase db push --remote                       # migrasi saja
 supabase db push --remote --include-seed        # migrasi + seed dev
 supabase db lint --remote                       # cek fungsi plpgsql
-supabase gen types dart --linked > lib/core/supabase/database_types.dart
 ```
+
+Typegen Dart belum tersedia di Supabase CLI 3.5.0 (`gen types dart` gagal
+dengan `ChildProcess.spawn`). DTO Supabase ditulis manual di `data/models/`
+dengan `fromRow`/`toMap`; jangan menambah dependency codegen.
 
 Aturan:
 
@@ -49,7 +52,6 @@ Aturan:
 supabase link --project-ref <prod-ref>
 supabase db push --remote
 # lalu jalankan katalog dari supabase/seed.sql sekali, setelah meninjau isinya
-supabase gen types dart --linked > lib/core/supabase/database_types.dart
 ```
 
 ---

@@ -378,7 +378,8 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Dish card:** horizontal, thumbnail 96×96 radius 8, judul + spice tag.
   Harga `price-display` berada di kolom teks. Seluruh kartu adalah tap target ke
   Detail Menu; tidak ada tombol `+`. Jika text scale >1.5, harga turun
-  full-width agar aman.
+  full-width agar aman. Menu `is_available = false` menampilkan badge `Habis`
+  dan kartu tidak bisa ditap.
 - **Snack grid:** 2 kolom untuk Cemilan pada lebar ≥360; gambar atas ratio 1.5,
   body padding 10, harga di bawah deskripsi. Item ganjil terakhir menjadi card
   horizontal full-width. Fallback ke list di 320 atau text scale >1.25.
@@ -394,6 +395,8 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Info:** judul `headline-lg-mobile`, waktu masak (ikon jam `secondary`, teks
   `body-sm`) bila tersedia, harga coret bila ada, harga aktif `price-display`
   primary, deskripsi `body-md`. Text scale >1.5 menurunkan harga ke bawah judul.
+  Menu `is_available = false` menampilkan badge `Habis` di blok harga dan CTA
+  bottom bar nonaktif.
 - **Spice selector:** kartu radio; hanya untuk menu ber-level (Mie Rawit, Mie
   Jontor, Mie Narako); tanpa pilihan awal; selected `primary-fixed` 20%; tag
   `Gurih` netral, `Favorit`/`Ekstrem` `secondary-fixed`; label `Termasuk`.

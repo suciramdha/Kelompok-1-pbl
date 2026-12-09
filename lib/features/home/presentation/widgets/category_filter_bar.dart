@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/ui/app_category_chip.dart';
-import '../mock/home_mock.dart';
+import '../models/dish_model.dart';
 
 class CategoryFilterBar extends StatelessWidget {
   const CategoryFilterBar({
     super.key,
+    required this.categories,
     required this.selected,
     required this.onSelected,
   });
 
+  final List<HomeCategory> categories;
   final HomeCategory selected;
   final ValueChanged<HomeCategory> onSelected;
 

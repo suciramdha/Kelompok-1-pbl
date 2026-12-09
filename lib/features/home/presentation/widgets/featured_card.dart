@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/theme_context.dart';
+import '../../../../core/ui/app_badge.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../core/ui/app_network_image.dart';
 import '../../../../core/utils/rupiah.dart';
-import '../mock/home_mock.dart';
+import '../models/dish_model.dart';
 
 class FeaturedCard extends StatelessWidget {
   const FeaturedCard({
@@ -13,11 +14,13 @@ class FeaturedCard extends StatelessWidget {
     required this.dish,
     required this.imageUrl,
     required this.onTap,
+    this.isAvailable = true,
   });
 
   final DishModel dish;
   final String imageUrl;
   final VoidCallback onTap;
+  final bool isAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +68,12 @@ class FeaturedCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (!isAvailable)
+                const Positioned(
+                  right: 12,
+                  top: 12,
+                  child: AppBadge(label: 'Habis', tone: AppBadgeTone.danger),
+                ),
             ],
           ),
           Padding(
@@ -117,7 +126,7 @@ class FeaturedCard extends StatelessWidget {
                       child: AppButton(
                         label: compact ? 'Pilih' : 'Pilih Topping',
                         icon: Icons.tune_rounded,
-                        onPressed: onTap,
+                        onPressed: isAvailable ? onTap : null,
                       ),
                     ),
                   ],
