@@ -1,0 +1,32 @@
+# Konfigurasi Supabase CLI untuk project Lokuak.
+#
+# Proyek ini tidak memakai Docker: tidak ada `supabase start`, `db reset`, atau
+# stack lokal. File ini dipakai CLI untuk validasi dan alur migrasi remote
+# (`supabase migration new`, `supabase db push --linked`).
+#
+# Ref project remote tidak ditulis di sini. Simpan di `.env` sebagai
+# `SUPABASE_PROJECT_ID` (file itu di-gitignore), lalu jalankan
+# `supabase link --project-ref "$SUPABASE_PROJECT_ID"` sekali per mesin.
+# Hasil link tersimpan di `supabase/.temp/project-ref` (juga di-gitignore).
+
+# Identifier lokal project. Bukan ref project Supabase.
+project_id = "lokuak"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+# Project dev memakai Postgres 17.12. Tanpa Docker nilai ini hanya dipakai
+# untuk validasi CLI; samakan lagi dengan `SHOW server_version;` bila berbeda.
+major_version = 17
+
+[db.seed]
+# Seed hanya untuk dev dan tidak berjalan lewat `db push` biasa.
+enabled = true
+sql_paths = ["./seed.sql"]

@@ -1,0 +1,7 @@
+-- Seed pengembangan (dev-only).
+--
+-- Placeholder M0: belum ada tabel sehingga belum ada data yang bisa diisi.
+-- Katalog awal ditambahkan pada M1 bersama skema, RLS, dan RPC.
+--
+-- Jangan menaruh data pelanggan nyata, kunci, atau token di file ini.
+-- Seed produksi dijalankan sekali oleh pengguna, bukan oleh agent.

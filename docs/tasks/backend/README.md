@@ -4,7 +4,7 @@
 > [`../../rules/backend.md`](../../rules/backend.md); bentuk tabel dan RLS di
 > [`../../architecture/data-model.md`](../../architecture/data-model.md).
 
-**Status:** M0 dokumen selesai; scaffold dan milestone berikutnya belum dimulai.
+**Status:** M0 selesai; M1 belum dimulai.
 **Lingkungan:** `dev` untuk kerja, `prod` hanya dibaca agent.
 
 ---
@@ -13,7 +13,7 @@
 
 | # | Milestone | Status | Ketergantungan |
 | --- | --- | --- | --- |
-| M0 | Fondasi repo & kontrak | `in-progress` | — |
+| M0 | Fondasi repo & kontrak | `done` | — |
 | M1 | Skema, seed, RLS, RPC | `todo` | M0 |
 | M2 | Auth & profil | `todo` | M1 |
 | M3 | Katalog dari DB | `todo` | M2 |
@@ -28,21 +28,23 @@ file kosong.
 
 ## M0 — Fondasi repo & kontrak
 
-**Sudah selesai (dokumen):** `AGENTS.md`, `docs/rules/backend.md`,
-`docs/architecture/*`, `docs/tasks/*`, `README.md`.
+**Dokumen:** `AGENTS.md`, `docs/rules/backend.md`, `docs/architecture/*`,
+`docs/tasks/*`, `README.md`.
 
-**Sisa pekerjaan kode:**
+**Kode:**
 
-- `supabase/config.toml` + folder `migrations/`, `seed.sql`.
-- Dependency `supabase_flutter` di `pubspec.yaml` (persetujuan sudah ada).
+- `supabase/config.toml`, folder `migrations/`, dan `seed.sql` (placeholder
+  dev-only).
+- Dependency `supabase_flutter` di `pubspec.yaml`.
 - `lib/core/supabase/supabase_client.dart` membaca `SUPABASE_URL` dan
-  `SUPABASE_ANON_KEY` dari `--dart-define`.
+  `SUPABASE_ANON_KEY` dari `--dart-define`; bila kosong melempar
+  `SupabaseConfigurationException` berisi pesan konfigurasi, bukan crash tanpa
+  penjelasan.
 - `.env.example` (nama variabel saja), `.gitignore` untuk `.env*` dan
   `supabase/.temp/`.
-- Pesan jelas saat kunci belum diisi; jangan crash tanpa penjelasan.
 
-**Acceptance:** `flutter analyze` bersih; app menampilkan pesan konfigurasi bila
-kunci kosong; tidak ada kunci di repo.
+**Acceptance:** `flutter analyze` dan `flutter test` bersih; client memberi pesan
+konfigurasi jelas bila kunci kosong; tidak ada kunci di repo.
 
 ---
 

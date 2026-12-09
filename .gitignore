@@ -49,3 +49,9 @@ app.*.map.json
 
 # Local OpenCode config (contains Stitch API key)
 opencode.json
+
+# Local secrets & Supabase CLI state
+.env
+.env.*
+!.env.example
+supabase/.temp/
