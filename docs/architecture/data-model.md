@@ -223,6 +223,11 @@ PK `(cart_item_id, option_id)`; `quantity` default 1.
 `id`, `order_id` FK, `from_status` null, `to_status`, `changed_by` uuid null,
 `created_at`. `changed_by` null berarti perubahan dari dashboard/service role.
 
+### `order_number_counters` (internal)
+
+`order_date` date PK, `last_number` integer, `updated_at`. Counter harian untuk
+`next_order_number()`; RLS aktif tanpa policy dan tidak diakses client.
+
 ---
 
 ## 8. RLS matrix
@@ -247,7 +252,10 @@ S = select, I = insert, U = update, D = delete. `—` = tidak diizinkan.
 
 Insert `orders` **tidak punya policy**; hanya lewat RPC `create_order`.
 Penulisan `order_items`, `order_item_options`, `order_addresses`, dan history
-hanya dari RPC/trigger.
+hanya dari RPC/trigger. `anon` dicabut privilege tabelnya pada tabel transaksi
+sehingga akses langsung gagal `permission denied`, bukan sekadar 0 baris.
+Kasir boleh update baris `orders`, tetapi trigger `guard_order_money` mengunci
+kolom nominal dan identitas untuk non-owner.
 
 ---
 
@@ -259,6 +267,11 @@ hanya dari RPC/trigger.
 | `cancel_order` | `p_order_id uuid` | Hanya pemilik dan hanya saat `confirmed` |
 | `update_order_status` | `p_order_id uuid`, `p_status order_status` | Hanya staf; trigger tetap memvalidasi transisi |
 | `next_order_number` | — | Internal; counter harian |
+
+`p_items` berbentuk
+`[{"menu_id","quantity","note","options":[{"option_id","quantity"}]}]`. Harga
+satuan dan delta opsi dihitung ulang server dari master; client tidak mengirim
+nominal.
 
 Aturan: `security definer`, `set search_path = public`, periksa `auth.uid()`
 sendiri.
@@ -272,12 +285,14 @@ sendiri.
 | `handle_new_user` | `auth.users` | Buat `profiles` dengan role `user` |
 | `guard_role_change` | `profiles` | Tolak perubahan `role` selain oleh owner |
 | `validate_order_transition` | `orders` | Tolak transisi ilegal untuk semua aktor |
+| `guard_order_money` | `orders` | Tolak perubahan nominal/identitas oleh non-owner |
 | `log_order_status` | `orders` | Tulis `order_status_history` |
 | `validate_menu_option` | `menu_options` | Pastikan opsi berasal dari grup yang ditautkan ke menu |
 | `set_updated_at` | tabel ber-`updated_at` | Perbarui timestamp |
 
 Transisi sah: `confirmed → cooking → delivering → completed`,
-`confirmed → cancelled`.
+`confirmed → cancelled`, dan `cooking → completed` (pickup, tanpa tahap
+delivering).
 
 ---
 

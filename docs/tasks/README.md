@@ -115,3 +115,4 @@ tempat.
 | 2026-12-09 | Scope berubah menjadi aplikasi nyata full-stack: Supabase, 3 role (user/kasir/owner), satu outlet, pilot pickup-only |
 | 2026-12-09 | Kontrak backend, arsitektur, data model, dan milestone M0–M6 didokumentasikan |
 | 2026-12-09 | M0 selesai: scaffold Supabase, dependency `supabase_flutter`, client config dari `--dart-define`, dan pemisahan `.env` |
+| 2026-12-09 | M1 selesai: skema, RLS, trigger, RPC, seed katalog + outlet, dan 5 query verifikasi dev |
