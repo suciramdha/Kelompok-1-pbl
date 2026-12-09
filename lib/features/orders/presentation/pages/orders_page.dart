@@ -83,8 +83,14 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
 
     if (confirmed != true || !mounted) return;
 
-    ref.read(ordersProvider.notifier).cancelOrder(order.id);
-    _showMessage('Pesanan dibatalkan.');
+    try {
+      await ref.read(ordersProvider.notifier).cancelOrder(order);
+      if (!mounted) return;
+      _showMessage('Pesanan dibatalkan.');
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal membatalkan pesanan. Coba lagi.');
+    }
   }
 
   void _reorder(OrderRecord order) {
@@ -207,7 +213,8 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
   Widget build(BuildContext context) {
     final spacing = context.spacing;
     final scheme = Theme.of(context).colorScheme;
-    final orders = ref.watch(ordersProvider);
+    final ordersAsync = ref.watch(ordersProvider);
+    final orders = ordersAsync.value ?? const <OrderRecord>[];
     final query = _query.trim();
 
     final activeOrders =
@@ -248,7 +255,23 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     final hasResults = filteredActive.isNotEmpty || filteredHistory.isNotEmpty;
 
     final slivers = <Widget>[
-      if (filteredActive.isNotEmpty) ...[
+      if (ordersAsync.value == null && ordersAsync.isLoading)
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (ordersAsync.value == null && ordersAsync.hasError)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: AppEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Pesanan gagal dimuat',
+            message: 'Periksa koneksi internet lalu coba lagi.',
+            actionLabel: 'Coba Lagi',
+            onAction: () => ref.invalidate(ordersProvider),
+          ),
+        )
+      else if (filteredActive.isNotEmpty) ...[
         _sectionHeader(
           title: 'Pesanan Sedang Diproses',
           accent: scheme.secondaryContainer,
@@ -316,11 +339,15 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                   if (hasOrders)
                     _filterBar(activeCount: activeSearchBase.length),
                   Expanded(
-                    child: CustomScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      slivers: slivers,
+                    child: RefreshIndicator(
+                      onRefresh: () =>
+                          ref.read(ordersProvider.notifier).refresh(),
+                      child: CustomScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: slivers,
+                      ),
                     ),
                   ),
                 ],

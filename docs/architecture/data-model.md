@@ -282,6 +282,8 @@ kolom nominal dan identitas untuk non-owner.
 | --- | --- | --- |
 | `create_order` | `p_items jsonb`, `p_fulfillment`, `p_payment_method`, `p_address_id`, `p_note` | Validasi sesi, hitung harga + ongkir, tolak delivery saat nonaktif, tulis order + item + opsi + payment + history, kosongkan cart, kembalikan `order_number` |
 | `cancel_order` | `p_order_id uuid` | Hanya pemilik dan hanya saat `confirmed` |
+| `mark_payment_claimed` | `p_order_id uuid` | Hanya pemilik; hanya dari `unpaid` ke `waiting_confirmation`; raise bila bukan `unpaid` |
+| `confirm_payment` | `p_order_id uuid` | Hanya staf; hanya dari `unpaid`/`waiting_confirmation` ke `paid`; insert baris `payments` (`method`/`amount` dari order, `confirmed_by = auth.uid()`) dalam satu transaksi |
 | `update_order_status` | `p_order_id uuid`, `p_status order_status` | Hanya staf; trigger tetap memvalidasi transisi |
 | `next_order_number` | — | Internal; counter harian |
 | `menu_unit_price` | `p_menu_id uuid`, `p_options jsonb` | `base_price` + Σ(delta opsi × qty); memakai override `menu_options`; raise bila menu/opsi tidak valid |

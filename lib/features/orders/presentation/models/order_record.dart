@@ -52,6 +52,7 @@ class OrderItem {
     this.note,
     this.spiceLevel,
     this.isCustomize = false,
+    this.snapshotLineTotal,
   });
 
   final String menuId;
@@ -64,7 +65,10 @@ class OrderItem {
   final int? spiceLevel;
   final bool isCustomize;
 
-  int get lineTotal => unitPrice * quantity;
+  /// Total baris dari snapshot DB (termasuk delta opsi); null berarti hitung lokal.
+  final int? snapshotLineTotal;
+
+  int get lineTotal => snapshotLineTotal ?? unitPrice * quantity;
 }
 
 /// Satu pesanan = satu snapshot keranjang saat checkout.
@@ -82,6 +86,8 @@ class OrderRecord {
     this.note,
     this.cancelReason,
     this.isPaid = false,
+    this.backendId = '',
+    this.paymentStatus = '',
   });
 
   final String id;
@@ -100,6 +106,12 @@ class OrderRecord {
   final String? note;
   final String? cancelReason;
   final bool isPaid;
+
+  /// UUID baris `orders` untuk RPC; kosong pada data mock/test lama.
+  final String backendId;
+
+  /// `unpaid`, `waiting_confirmation`, `paid`, atau `refunded`; kosong pada mock lama.
+  final String paymentStatus;
 
   bool get isActive => status.isActive;
   bool get canCancel => status.canCancel;
@@ -140,6 +152,8 @@ class OrderRecord {
       note: note,
       cancelReason: cancelReason ?? this.cancelReason,
       isPaid: isPaid,
+      backendId: backendId,
+      paymentStatus: paymentStatus,
     );
   }
 }

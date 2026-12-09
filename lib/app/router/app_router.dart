@@ -107,7 +107,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.qrisPayment,
-        builder: (context, state) => const QrisPaymentPage(),
+        builder: (context, state) => QrisPaymentPage(
+          orderNumber: state.uri.queryParameters['order'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRoutes.orderTracking,

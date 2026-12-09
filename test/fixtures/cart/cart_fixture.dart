@@ -21,4 +21,5 @@ const cartStateFixture = CartState(
   ],
   serviceFee: 2000,
   fulfillment: FulfillmentMode.pickup,
+  qrisStaticPayload: 'payload-statis-fixture',
 );

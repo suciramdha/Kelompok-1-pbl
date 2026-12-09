@@ -31,12 +31,14 @@ class FakeCartRepository implements CartRepository {
     this.serviceFee = 2000,
     this.deliveryFee = 8000,
     this.deliveryEnabled = false,
+    this.qrisStaticPayload,
   });
   final Map<String, int> basePrices;
   final Map<String, int> optionDeltas;
   final int serviceFee;
   final int deliveryFee;
   final bool deliveryEnabled;
+  final String? qrisStaticPayload;
 
   final List<_FakeLine> _lines = [];
   String? _fulfillment;
@@ -186,6 +188,7 @@ class FakeCartRepository implements CartRepository {
         serviceFee: serviceFee,
         deliveryFeeFlat: deliveryFee,
         deliveryEnabled: deliveryEnabled,
+        qrisStaticPayload: qrisStaticPayload,
       ),
     );
   }

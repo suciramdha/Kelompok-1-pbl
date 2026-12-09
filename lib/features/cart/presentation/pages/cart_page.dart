@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/domain/entities/saved_address.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../auth/presentation/auth_gate.dart';
+import '../../../orders/presentation/providers/orders_provider.dart';
 import '../models/cart_address.dart';
 import '../models/cart_line_item.dart';
 import '../models/cart_payment_option.dart';
@@ -190,7 +191,10 @@ class _CartPageState extends ConsumerState<CartPage> {
     }
   }
 
+  bool _checkingOut = false;
+
   Future<void> _checkout() async {
+    if (_checkingOut) return;
     final signedIn = await ensureAuthenticated(
       context,
       ref,
@@ -198,13 +202,25 @@ class _CartPageState extends ConsumerState<CartPage> {
     );
     if (!signedIn || !mounted) return;
 
-    if ((ref.read(cartProvider).value?.paymentMethodId ??
-            cartDefaultPaymentMethodId) ==
-        'qris') {
-      context.push(AppRoutes.qrisPayment);
-      return;
+    final paymentMethodId =
+        ref.read(cartProvider).value?.paymentMethodId ??
+        cartDefaultPaymentMethodId;
+    setState(() => _checkingOut = true);
+    try {
+      final orderNumber = await ref.read(cartProvider.notifier).checkout();
+      ref.invalidate(ordersProvider);
+      if (!mounted) return;
+      if (paymentMethodId == 'qris') {
+        context.push(AppRoutes.qrisPaymentPath(orderNumber));
+      } else {
+        context.push(AppRoutes.trackingPath(orderNumber));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal membuat pesanan. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _checkingOut = false);
     }
-    _showMessage('Checkout belum tersedia di prototype.');
   }
 
   @override

@@ -24,6 +24,9 @@ abstract final class AppRoutes {
   static String trackingPath(String id) =>
       '/orders/${Uri.encodeComponent(id)}/tracking';
 
+  static String qrisPaymentPath(String orderNumber) =>
+      '/cart/payment?order=${Uri.encodeComponent(orderNumber)}';
+
   static String addressEditPath(String id) =>
       '/profile/addresses/${Uri.encodeComponent(id)}/edit';
 }

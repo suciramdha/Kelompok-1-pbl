@@ -16,7 +16,8 @@ class SupabaseCartRepository implements CartRepository {
       'id, fulfillment, payment_method, address_id, note';
 
   static const _outletColumns =
-      'name, service_fee, delivery_fee_flat, delivery_enabled';
+      'name, service_fee, delivery_fee_flat, delivery_enabled, '
+      'qris_static_payload';
 
   static const _maxItemQuantity = 20;
 

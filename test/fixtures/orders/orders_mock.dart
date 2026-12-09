@@ -1,5 +1,5 @@
-// MOCK ONLY — hapus saat backend tersedia.
-import '../models/order_record.dart';
+// MOCK ONLY — fixture test; bukan sumber data aplikasi.
+import 'package:lokuak/features/orders/presentation/models/order_record.dart';
 
 /// Contoh pesanan aktif + riwayat. Nama menu mengikuti data Beranda.
 final ordersMock = <OrderRecord>[

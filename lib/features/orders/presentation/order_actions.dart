@@ -10,8 +10,8 @@ import 'models/order_record.dart';
 
 /// Menyalin item pesanan ke keranjang, dipakai aksi `Pesan Lagi`.
 ///
-/// Pesanan masih mock, jadi opsi dicocokkan lewat label katalog. Item yang
-/// sudah tidak ada di katalog dilewati.
+/// Opsi snapshot dicocokkan lagi ke katalog lewat label; item yang sudah
+/// tidak ada di katalog dilewati.
 void addOrderItemsToCart(WidgetRef ref, OrderRecord order) {
   unawaited(_add(ref, order));
 }
@@ -31,7 +31,7 @@ Future<void> _add(WidgetRef ref, OrderRecord order) async {
         options: _matchOptions(detail, line.optionLines),
       );
     } catch (_) {
-      // Best effort: pesanan mock tidak boleh memblokir keranjang.
+      // Best effort: satu item gagal tidak boleh memblokir item lain.
     }
   }
 }

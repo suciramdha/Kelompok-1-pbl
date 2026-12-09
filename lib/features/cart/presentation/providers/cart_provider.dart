@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/errors/app_failure.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/supabase_cart_repository.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/cart_option.dart';
 import '../../domain/entities/cart_snapshot.dart';
 import '../../domain/repositories/cart_repository.dart';
+import '../../../orders/domain/entities/order_item_selection.dart';
+import '../../../orders/presentation/providers/orders_provider.dart';
 import '../models/cart_line_item.dart';
 import '../models/cart_payment_option.dart';
 
@@ -22,6 +25,7 @@ class CartState {
     this.note = '',
     this.outletName = '',
     this.deliveryEnabled = false,
+    this.qrisStaticPayload,
   });
 
   final List<CartLineItem> items;
@@ -32,6 +36,9 @@ class CartState {
   final String note;
   final String outletName;
   final bool deliveryEnabled;
+
+  /// Payload QRIS statis dari `outlets`; null bila belum diisi owner.
+  final String? qrisStaticPayload;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -142,6 +149,46 @@ class CartController extends AsyncNotifier<CartState> {
     return _apply((repository) => repository.setNote(note));
   }
 
+  /// Membuat pesanan dari snapshot server terbaru; server mengosongkan cart.
+  ///
+  /// Pilot pickup-only, jadi metode yang belum dipilih berarti `pickup`.
+  /// Mengembalikan `order_number` dari respons RPC.
+  Future<String> checkout() async {
+    final cartRepository = _repository;
+    final snapshot = await cartRepository.fetchCart();
+    if (snapshot.items.isEmpty) throw const ValidationFailed();
+
+    final orderNumber = await ref
+        .read(orderRepositoryProvider)
+        .createOrder(
+          items: [
+            for (final item in snapshot.items)
+              OrderItemSelection(
+                menuId: item.menuId,
+                quantity: item.quantity,
+                note: item.note,
+                options: [
+                  for (final option in item.options)
+                    OrderOptionSelection(
+                      optionId: option.optionId,
+                      quantity: option.quantity,
+                    ),
+                ],
+              ),
+          ],
+          fulfillment: snapshot.fulfillment ?? 'pickup',
+          paymentMethod: snapshot.paymentMethod ?? cartDefaultPaymentMethodId,
+          addressId: snapshot.addressId,
+          note: snapshot.note,
+        );
+
+    // Order sudah dibuat; gagal refresh cart tidak boleh menggagalkan checkout.
+    try {
+      state = AsyncData(_toState(await cartRepository.fetchCart()));
+    } catch (_) {}
+    return orderNumber;
+  }
+
   Future<void> clear() async {
     await _repository.clear();
     if (!ref.mounted) return;
@@ -179,6 +226,7 @@ class CartController extends AsyncNotifier<CartState> {
       note: snapshot.note ?? '',
       outletName: snapshot.outlet.name,
       deliveryEnabled: deliveryEnabled,
+      qrisStaticPayload: snapshot.outlet.qrisStaticPayload,
     );
   }
 

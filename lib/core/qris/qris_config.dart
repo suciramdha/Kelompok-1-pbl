@@ -1,8 +1,8 @@
 /// Konfigurasi generator QRIS dinamis.
 ///
-/// Generator memakai layanan eksternal `qrisku.my.id` sesuai keputusan
-/// pemilik proyek. Ini satu-satunya panggilan jaringan di aplikasi; tidak ada
-/// backend, database, atau auth di proyek ini.
+/// Generator utama memakai layanan eksternal `qrisku.my.id` sesuai keputusan
+/// pemilik proyek; `LocalQrisGenerator` menjadi fallback lokal bila layanan
+/// itu gagal.
 abstract final class QrisConfig {
   static const endpoint = 'https://qrisku.my.id/api';
 

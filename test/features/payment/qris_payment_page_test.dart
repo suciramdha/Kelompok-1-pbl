@@ -9,10 +9,13 @@ import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/qris/qris_generator.dart';
 import 'package:lokuak/core/utils/rupiah.dart';
 import 'package:lokuak/features/cart/presentation/providers/cart_provider.dart';
+import 'package:lokuak/features/orders/domain/entities/placed_order.dart';
+import 'package:lokuak/features/orders/presentation/providers/orders_provider.dart';
 import 'package:lokuak/features/payment/presentation/pages/qris_payment_page.dart';
 import 'package:lokuak/features/payment/presentation/providers/qris_provider.dart';
 
 import '../../fixtures/cart/cart_fixture.dart';
+import '../../helpers/fake_order_repository.dart';
 
 const _pngBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA'
@@ -28,6 +31,21 @@ QrisResult qrisResult(int amountRupiah) {
     amountLabel: formatRupiah(amountRupiah),
   );
 }
+
+final _orderFixture = PlacedOrder(
+  id: 'uuid-order-1',
+  orderNumber: 'SLK-TEST-001',
+  status: 'confirmed',
+  paymentStatus: 'unpaid',
+  paymentMethod: 'qris',
+  fulfillment: 'pickup',
+  subtotal: 20000,
+  deliveryFee: 0,
+  serviceFee: 2000,
+  total: 22000,
+  createdAt: DateTime(2026, 12, 9, 6),
+  updatedAt: DateTime(2026, 12, 9, 6),
+);
 
 /// Keranjang berisi satu item; total = 20.000 + biaya layanan 2.000.
 class _SeededCartController extends CartController {
@@ -71,6 +89,7 @@ class _ControlledQrisGenerator implements QrisGenerator {
 Future<void> pumpQrisPage(
   WidgetTester tester, {
   required QrisGenerator generator,
+  FakeOrderRepository? orderRepository,
   Size size = const Size(390, 844),
   double textScale = 1,
 }) async {
@@ -84,6 +103,9 @@ Future<void> pumpQrisPage(
       overrides: [
         cartProvider.overrideWith(_SeededCartController.new),
         qrisGeneratorProvider.overrideWithValue(generator),
+        orderRepositoryProvider.overrideWithValue(
+          orderRepository ?? FakeOrderRepository(seed: [_orderFixture]),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -92,7 +114,7 @@ Future<void> pumpQrisPage(
             size: size,
             textScaler: TextScaler.linear(textScale),
           ),
-          child: const QrisPaymentPage(),
+          child: const QrisPaymentPage(orderNumber: 'SLK-TEST-001'),
         ),
       ),
     ),
@@ -148,18 +170,25 @@ void main() {
     expect(find.text('Tidak ada koneksi'), findsOneWidget);
   });
 
-  testWidgets('tap Saya Sudah Bayar menampilkan konfirmasi sukses', (
+  testWidgets('tap Saya Sudah Bayar menandai menunggu konfirmasi kasir', (
     tester,
   ) async {
     final generator = _FakeQrisGenerator();
+    final orderRepository = FakeOrderRepository(seed: [_orderFixture]);
 
-    await pumpQrisPage(tester, generator: generator);
+    await pumpQrisPage(
+      tester,
+      generator: generator,
+      orderRepository: orderRepository,
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Saya Sudah Bayar'));
     await tester.pumpAndSettle();
 
+    expect(orderRepository.claimCalls, 1);
     expect(find.text('Terima kasih!'), findsOneWidget);
+    expect(find.textContaining('sudah kamu konfirmasi'), findsOneWidget);
     expect(find.text('Kembali ke Beranda'), findsOneWidget);
     expect(find.text('Saya Sudah Bayar'), findsNothing);
     expect(find.byType(Image), findsNothing);

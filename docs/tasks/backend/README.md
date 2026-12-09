@@ -4,7 +4,7 @@
 > [`../../rules/backend.md`](../../rules/backend.md); bentuk tabel dan RLS di
 > [`../../architecture/data-model.md`](../../architecture/data-model.md).
 
-**Status:** M0–M4 selesai; M5 `todo`, M6 `blocked`.
+**Status:** M0–M5 selesai; M6 `blocked`.
 **Lingkungan:** `dev` untuk kerja, `prod` hanya dibaca agent.
 
 ---
@@ -18,7 +18,7 @@
 | M2 | Auth & profil | `done` | M1 |
 | M3 | Katalog dari DB | `done` | M2 |
 | M4 | Cart & alamat | `done` | M3 |
-| M5 | Checkout, pesanan, realtime | `todo` | M4 |
+| M5 | Checkout, pesanan, realtime | `done` | M4 |
 | M6 | Layar kasir & owner | `blocked` | M5 + desain |
 
 File milestone baru dibuat saat milestone itu mulai dikerjakan, bukan sebagai

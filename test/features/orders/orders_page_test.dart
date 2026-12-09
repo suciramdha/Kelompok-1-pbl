@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/ui/app_category_chip.dart';
-import 'package:lokuak/features/orders/presentation/mock/orders_mock.dart';
+
+import '../../fixtures/orders/orders_mock.dart';
+
 import 'package:lokuak/features/orders/presentation/models/order_record.dart';
 import 'package:lokuak/features/orders/presentation/pages/orders_page.dart';
 import 'package:lokuak/features/orders/presentation/providers/orders_provider.dart';
@@ -22,9 +24,11 @@ Future<void> pumpOrders(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: empty
-          ? [ordersProvider.overrideWith(_EmptyOrdersNotifier.new)]
-          : const [],
+      overrides: [
+        ordersProvider.overrideWith(
+          () => _FixtureOrdersNotifier(empty ? const [] : ordersMock),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: MediaQuery(
@@ -37,7 +41,7 @@ Future<void> pumpOrders(
       ),
     ),
   );
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 Future<void> pumpCard(
@@ -100,9 +104,31 @@ bool isChipSelected(WidgetTester tester, String label) {
   return chipByLabel(tester, label).selected;
 }
 
-class _EmptyOrdersNotifier extends OrdersNotifier {
+class _FixtureOrdersNotifier extends OrdersNotifier {
+  _FixtureOrdersNotifier(this._seed);
+
+  final List<OrderRecord> _seed;
+
   @override
-  List<OrderRecord> build() => const <OrderRecord>[];
+  Future<List<OrderRecord>> build() async => List.unmodifiable(_seed);
+
+  @override
+  Future<void> cancelOrder(OrderRecord order) async {
+    final current = state.value ?? const <OrderRecord>[];
+    final index = current.indexWhere((entry) => entry.id == order.id);
+    if (index < 0 || !current[index].canCancel) return;
+
+    final target = current[index];
+    final next = [...current];
+    next[index] = target.copyWith(
+      status: OrderStatus.cancelled,
+      cancelReason: 'Dibatalkan oleh pembeli',
+      paymentLabel: target.isPaid
+          ? '${target.paymentLabel.split(' • ').first} • Dikembalikan'
+          : target.paymentLabel,
+    );
+    state = AsyncData(List.unmodifiable(next));
+  }
 }
 
 void main() {

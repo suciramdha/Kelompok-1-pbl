@@ -64,6 +64,7 @@ class OutletDto {
       serviceFee: _row['service_fee'] as int? ?? 0,
       deliveryFeeFlat: _row['delivery_fee_flat'] as int? ?? 0,
       deliveryEnabled: _row['delivery_enabled'] as bool? ?? false,
+      qrisStaticPayload: _row['qris_static_payload'] as String?,
     );
   }
 }
