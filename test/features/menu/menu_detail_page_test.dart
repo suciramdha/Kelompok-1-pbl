@@ -15,6 +15,7 @@ import 'package:lokuak/features/menu/presentation/pages/menu_detail_page.dart';
 
 import '../../fixtures/catalog/home_fixture.dart';
 import '../../fixtures/catalog/menu_detail_fixture.dart';
+import '../../helpers/fake_cart_repository.dart';
 
 Future<void> pumpDetail(
   WidgetTester tester, {
@@ -38,6 +39,28 @@ Future<void> pumpDetail(
             id == 'seblak-prasmanan-komplit'
                 ? seblakPrasmananDetail
                 : menuDetailById(id),
+          ),
+        ),
+        cartRepositoryProvider.overrideWithValue(
+          FakeCartRepository(
+            basePrices: const {
+              'menu-mie-rawit-hijau': 12000,
+              'menu-mie-jontor': 12000,
+              'menu-jus-jeruk': 10000,
+              'menu-nuget-crispy': 10000,
+            },
+            optionDeltas: const {
+              'opt-telur-ekstra': 4000,
+              'opt-sosis-bakar': 3000,
+              'opt-bakso-goreng': 4000,
+              'opt-kerupuk-bawang': 2000,
+              'opt-pangsit-goreng': 3000,
+              'opt-level-1': 0,
+              'opt-level-2': 0,
+              'opt-level-3': 0,
+              'opt-dingin': 0,
+              'opt-panas': 0,
+            },
           ),
         ),
       ],
@@ -149,14 +172,15 @@ void main() {
     expect(tester.widget<AppTemperatureSelector>(selector).selected, isNull);
 
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Pilih suhu penyajian dulu ya.'), findsOneWidget);
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MenuDetailPage)),
     );
-    expect(container.read(cartProvider).itemCount, 0);
+    await container.read(cartProvider.future);
+    expect(container.read(cartProvider).value!.itemCount, 0);
 
     await tester.tap(find.text('Panas'));
     await tester.pump();
@@ -165,9 +189,9 @@ void main() {
     expect(find.byType(AppToppingTile), findsNothing);
 
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(container.read(cartProvider).itemCount, 1);
+    expect(container.read(cartProvider).value!.itemCount, 1);
   });
 
   testWidgets('Camilan hanya menampilkan info, catatan, dan bottom bar', (
@@ -207,12 +231,13 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MenuDetailPage)),
     );
+    await container.read(cartProvider.future);
 
     // Tanpa level pedas, CTA harus menampilkan validasi.
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Pilih tingkat kepedasan dulu ya.'), findsOneWidget);
-    expect(container.read(cartProvider).itemCount, 0);
+    expect(container.read(cartProvider).value!.itemCount, 0);
 
     await tester.tap(find.text('Level 2 - Pedas Nampol'));
     await tester.pump();
@@ -233,7 +258,7 @@ void main() {
     expect(find.text('Rp 32.000'), findsOneWidget);
 
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     final toastOpacity = tester.widget<AnimatedOpacity>(
       find
@@ -245,8 +270,8 @@ void main() {
     );
     expect(toastOpacity.opacity, 1);
 
-    expect(container.read(cartProvider).itemCount, 2);
-    expect(container.read(cartProvider).total, 34000);
+    expect(container.read(cartProvider).value!.itemCount, 2);
+    expect(container.read(cartProvider).value!.total, 34000);
 
     await tester.pump(const Duration(milliseconds: 2500));
     await tester.pump(const Duration(milliseconds: 300));

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/layout/app_bottom_nav.dart';
-import '../../features/address/presentation/models/saved_address.dart';
+import '../../features/address/domain/entities/saved_address.dart';
 import '../../features/address/presentation/pages/address_form_page.dart';
 import '../../features/address/presentation/pages/address_list_page.dart';
 import '../../features/address/presentation/pages/address_map_picker_page.dart';

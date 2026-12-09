@@ -25,7 +25,7 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(homeFilterProvider);
-    final cart = ref.watch(cartProvider);
+    final cart = ref.watch(cartProvider).value;
     final primaryAddress = ref.watch(primaryAddressProvider);
     final catalog = ref.watch(homeCatalogProvider);
 
@@ -94,8 +94,8 @@ class HomePage extends ConsumerWidget {
           selected: selected,
           data: data,
           address: primaryAddress?.addressLine,
-          cartCount: cart.itemCount,
-          cartTotal: cart.total,
+          cartCount: cart?.itemCount ?? 0,
+          cartTotal: cart?.total ?? 0,
           onFilter: (category) =>
               ref.read(homeFilterProvider.notifier).select(category),
           onDishTap: openDish,

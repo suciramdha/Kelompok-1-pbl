@@ -1,19 +1,3 @@
-// MOCK ONLY — hapus saat backend tersedia.
-
-class CartAddress {
-  const CartAddress({
-    required this.label,
-    required this.tag,
-    required this.address,
-    required this.note,
-  });
-
-  final String label;
-  final String tag;
-  final String address;
-  final String note;
-}
-
 class CartPaymentOption {
   const CartPaymentOption({
     required this.id,
@@ -43,7 +27,3 @@ const cartPaymentOptions = <CartPaymentOption>[
 ];
 
 const cartDefaultPaymentMethodId = 'qris';
-
-const cartDeliveryFee = 8000;
-const cartServiceFee = 2000;
-const cartDistanceLabel = '1.8 km';

@@ -98,7 +98,7 @@ Tidak ada state loading/error async karena data mock in-memory.
 | Harga | `formatRupiah` | `reuse` | `lib/core/utils/rupiah.dart` | Format konsisten |
 | Relasi pesanan | `ordersProvider` | `extend` | `lib/features/orders/presentation/providers/orders_provider.dart` | Tambah `orderByIdProvider` |
 | Data pesanan | `OrderRecord` | `extend` | `lib/features/orders/presentation/models/order_record.dart` | Tambah `statusUpdatedLabel`, `subtotal`, `fee` |
-| Aksi keranjang | `CartNotifier.addItem` | `compose` | `lib/features/orders/presentation/order_actions.dart` | Helper `addOrderItemsToCart` dipakai daftar + detail |
+| Aksi keranjang | `CartController.addItem` | `compose` | `lib/features/orders/presentation/order_actions.dart` | Helper `addOrderItemsToCart` dipakai daftar + detail |
 | Route | `PlaceholderScreen` | `edit` | `lib/app/router/app_router.dart` | `/orders/:id/tracking` memakai `OrderDetailPage` |
 
 Tidak ada dependency baru.
@@ -140,7 +140,7 @@ Tidak ada dependency baru.
   Kemasan` untuk pickup.
 - UI state: `orderByIdProvider` (`Provider.autoDispose.family`) membaca
   `ordersProvider`; `null` memicu state not found.
-- `Pesan Lagi` memakai `CartLineItem` + `CartNotifier.addItem`; tidak membuat
+- `Pesan Lagi` memakai `CatalogRepository` + `CartRepository.addItem`; tidak membuat
   pesanan baru.
 - Data saat ini: mock in-memory; migrasi pesanan ke Supabase pada M5
   (`docs/tasks/backend/README.md`).

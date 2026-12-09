@@ -25,4 +25,9 @@ abstract final class MapConfig {
 
   /// Jeda setelah peta berhenti digeser sebelum reverse geocoding.
   static const reverseGeocodeDebounce = Duration(milliseconds: 700);
+
+  /// Titik awal peta bila belum ada alamat/lokasi perangkat.
+  static const defaultLatitude = -6.9025;
+  static const defaultLongitude = 107.5935;
+  static const defaultZoom = 16.0;
 }

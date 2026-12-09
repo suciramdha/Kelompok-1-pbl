@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
-import '../models/saved_address.dart';
+import '../../domain/entities/saved_address.dart';
 import '../providers/address_provider.dart';
 import '../widgets/saved_address_card.dart';
 
@@ -41,9 +41,15 @@ class _AddressListPageState extends ConsumerState<AddressListPage> {
     context.push(AppRoutes.addressEditPath(address.id));
   }
 
-  void _setPrimary(SavedAddress address) {
-    ref.read(addressProvider.notifier).setPrimary(address.id);
-    _showMessage('Alamat utama diperbarui.');
+  Future<void> _setPrimary(SavedAddress address) async {
+    try {
+      await ref.read(addressProvider.notifier).setPrimary(address.id);
+      if (!mounted) return;
+      _showMessage('Alamat utama diperbarui.');
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal memperbarui alamat utama. Coba lagi.');
+    }
   }
 
   Future<void> _deleteAddress(SavedAddress address) async {
@@ -71,13 +77,19 @@ class _AddressListPageState extends ConsumerState<AddressListPage> {
 
     if (confirmed != true || !mounted) return;
 
-    ref.read(addressProvider.notifier).remove(address.id);
-    _showMessage('Alamat dihapus.');
+    try {
+      await ref.read(addressProvider.notifier).remove(address.id);
+      if (!mounted) return;
+      _showMessage('Alamat dihapus.');
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal menghapus alamat. Coba lagi.');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final addresses = ref.watch(addressProvider).addresses;
+    final addressesAsync = ref.watch(addressProvider);
     final scheme = Theme.of(context).colorScheme;
     final spacing = context.spacing;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
@@ -109,8 +121,18 @@ class _AddressListPageState extends ConsumerState<AddressListPage> {
           ),
         ],
       ),
-      body: addresses.isEmpty
-          ? AppEmptyState(
+      body: addressesAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Alamat gagal dimuat',
+          message: 'Periksa koneksi internet lalu coba lagi.',
+          actionLabel: 'Coba Lagi',
+          onAction: () => ref.invalidate(addressProvider),
+        ),
+        data: (addresses) {
+          if (addresses.isEmpty) {
+            return AppEmptyState(
               icon: Icons.add_location_alt_outlined,
               title: 'Belum ada alamat',
               message:
@@ -118,36 +140,39 @@ class _AddressListPageState extends ConsumerState<AddressListPage> {
                   'tempat yang tepat.',
               actionLabel: 'Tambah Alamat',
               onAction: _addAddress,
-            )
-          : SafeArea(
-              top: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                  child: ListView.separated(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      spacing.margin,
-                      spacing.lg,
-                      spacing.margin,
-                      spacing.xl,
-                    ),
-                    itemCount: addresses.length,
-                    separatorBuilder: (context, index) =>
-                        SizedBox(height: spacing.lg),
-                    itemBuilder: (context, index) {
-                      final address = addresses[index];
-                      return SavedAddressCard(
-                        address: address,
-                        onEdit: () => _editAddress(address),
-                        onDelete: () => _deleteAddress(address),
-                        onSetPrimary: () => _setPrimary(address),
-                      );
-                    },
+            );
+          }
+          return SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                child: ListView.separated(
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.margin,
+                    spacing.lg,
+                    spacing.margin,
+                    spacing.xl,
                   ),
+                  itemCount: addresses.length,
+                  separatorBuilder: (context, index) =>
+                      SizedBox(height: spacing.lg),
+                  itemBuilder: (context, index) {
+                    final address = addresses[index];
+                    return SavedAddressCard(
+                      address: address,
+                      onEdit: () => _editAddress(address),
+                      onDelete: () => _deleteAddress(address),
+                      onSetPrimary: () => _setPrimary(address),
+                    );
+                  },
                 ),
               ),
             ),
+          );
+        },
+      ),
     );
   }
 }

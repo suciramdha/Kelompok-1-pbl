@@ -117,7 +117,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartItemNoteSheet` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | ada; bottom sheet edit catatan item, textarea borderless + `Simpan` |
 | cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; input driver 120 tanpa quick tag |
 | cart | `PaymentMethodCard` | `lib/features/cart/presentation/widgets/payment_method_card.dart` | ada; QRIS/COD single-select |
-| cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill |
+| cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill; Delivery nonaktif dengan subtitle `Delivery belum tersedia` selama pilot |
 | cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir kondisional (Delivery), layanan, total |
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
 | orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search + filter status, sections aktif/riwayat, empty/no results |

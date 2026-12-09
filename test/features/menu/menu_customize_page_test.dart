@@ -14,6 +14,7 @@ import 'package:lokuak/features/menu/presentation/widgets/customize_topping_row.
 
 import '../../fixtures/catalog/customize_fixture.dart';
 import '../../fixtures/catalog/domain_fixture.dart';
+import '../../helpers/fake_cart_repository.dart';
 
 Future<void> pumpCustomize(
   WidgetTester tester, {
@@ -35,6 +36,33 @@ Future<void> pumpCustomize(
         catalogMenuDetailProvider(id)
             .overrideWithValue(AsyncValue.data(dummyMenuDetail(id))),
         customizeModelProvider(id).overrideWithValue(customizeById(id)),
+        cartRepositoryProvider.overrideWithValue(
+          FakeCartRepository(
+            basePrices: const {'menu-seblak-prasmanan-komplit': 10000},
+            optionDeltas: const {
+              'opt-level-0': 0,
+              'opt-level-1': 0,
+              'opt-level-2': 0,
+              'opt-level-3': 0,
+              'opt-level-4': 0,
+              'opt-level-5': 0,
+              'opt-kerupuk-bawang-oranye': 2000,
+              'opt-kerupuk-mawar-putih': 2000,
+              'opt-makaroni-spiral': 2000,
+              'opt-mie-kuning-kwetiau': 3000,
+              'opt-dumpling-keju': 3500,
+              'opt-chikuwa-ikan': 3000,
+              'opt-cuanki-lidah': 2500,
+              'opt-siomay-mini': 2000,
+              'opt-sosis-sapi-bakar': 3000,
+              'opt-bakso-sapi-urat': 4000,
+              'opt-ceker-ayam': 3000,
+              'opt-telur-ayam': 4000,
+              'opt-jamur-enoki': 3500,
+              'opt-sayur-sawi': 2000,
+            },
+          ),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -219,13 +247,14 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MenuCustomizePage)),
     );
-    expect(container.read(cartProvider).itemCount, 0);
+    await container.read(cartProvider.future);
+    expect(container.read(cartProvider).value!.itemCount, 0);
 
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(container.read(cartProvider).itemCount, 1);
-    expect(container.read(cartProvider).total, 5500);
+    expect(container.read(cartProvider).value!.itemCount, 1);
+    expect(container.read(cartProvider).value!.total, 15500);
 
     final toastOpacity = tester.widget<AnimatedOpacity>(
       find
@@ -249,19 +278,27 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MenuCustomizePage)),
     );
-    expect(container.read(cartProvider).itemCount, 0);
+    await container.read(cartProvider.future);
+    expect(container.read(cartProvider).value!.itemCount, 0);
 
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Pilih jenis kuah seblak dulu ya.'), findsOneWidget);
-    expect(container.read(cartProvider).itemCount, 0);
+    expect(container.read(cartProvider).value!.itemCount, 0);
+
+    // Tunggu SnackBar validasi hilang agar tidak menutupi CTA berikutnya.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Kuah Nyemek Gurih'));
     await tester.pump();
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Pilih tingkat kepedasan dulu ya.'), findsOneWidget);
-    expect(container.read(cartProvider).itemCount, 0);
+    expect(container.read(cartProvider).value!.itemCount, 0);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('Pedas Jontor'),
@@ -284,7 +321,7 @@ void main() {
       find.text('Pilih minimal 1 topping prasmanan dulu ya.'),
       findsOneWidget,
     );
-    expect(container.read(cartProvider).itemCount, 0);
+    expect(container.read(cartProvider).value!.itemCount, 0);
 
     await tester.scrollUntilVisible(
       find.text('Dumpling Keju Lumer'),
@@ -303,9 +340,9 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Tambah ke Keranjang'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(container.read(cartProvider).itemCount, 1);
+    expect(container.read(cartProvider).value!.itemCount, 1);
   });
 
   testWidgets('catatan dibatasi 120 karakter', (tester) async {

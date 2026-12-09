@@ -3,6 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/features/address/presentation/pages/address_form_page.dart';
+import 'package:lokuak/features/address/presentation/providers/address_provider.dart';
+import 'package:lokuak/features/auth/domain/entities/auth_session.dart';
+import 'package:lokuak/features/auth/domain/entities/user_role.dart';
+import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
+
+import '../../fixtures/address/address_fixture.dart';
+import '../../helpers/fake_address_repository.dart';
 
 Future<void> pumpAddressForm(
   WidgetTester tester, {
@@ -17,6 +24,14 @@ Future<void> pumpAddressForm(
 
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        addressRepositoryProvider.overrideWithValue(
+          FakeAddressRepository(seed: addressFixture),
+        ),
+        sessionProvider.overrideWithValue(
+          const AuthSession(id: 'test-user', role: UserRole.user),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: MediaQuery(
@@ -29,7 +44,7 @@ Future<void> pumpAddressForm(
       ),
     ),
   );
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 void main() {

@@ -8,10 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/qris/qris_generator.dart';
 import 'package:lokuak/core/utils/rupiah.dart';
-import 'package:lokuak/features/cart/presentation/models/cart_line_item.dart';
 import 'package:lokuak/features/cart/presentation/providers/cart_provider.dart';
 import 'package:lokuak/features/payment/presentation/pages/qris_payment_page.dart';
 import 'package:lokuak/features/payment/presentation/providers/qris_provider.dart';
+
+import '../../fixtures/cart/cart_fixture.dart';
 
 const _pngBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA'
@@ -29,22 +30,9 @@ QrisResult qrisResult(int amountRupiah) {
 }
 
 /// Keranjang berisi satu item; total = 20.000 + biaya layanan 2.000.
-class _SeededCartNotifier extends CartNotifier {
+class _SeededCartController extends CartController {
   @override
-  CartState build() {
-    return const CartState(
-      items: [
-        CartLineItem(
-          id: 'qris-item',
-          menuId: 'mie-rawit-hijau',
-          name: 'Mie Rawit Hijau',
-          imageSeed: 'mie-rawit-hijau',
-          unitPrice: 20000,
-        ),
-      ],
-      fulfillment: FulfillmentMode.pickup,
-    );
-  }
+  Future<CartState> build() async => cartStateFixture;
 }
 
 class _FakeQrisGenerator implements QrisGenerator {
@@ -94,7 +82,7 @@ Future<void> pumpQrisPage(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        cartProvider.overrideWith(_SeededCartNotifier.new),
+        cartProvider.overrideWith(_SeededCartController.new),
         qrisGeneratorProvider.overrideWithValue(generator),
       ],
       child: MaterialApp(

@@ -11,8 +11,8 @@
 | File utama | `lib/features/cart/presentation/pages/cart_page.dart` |
 | Screen ID Stitch | `bf1c60ee794b45788adcd987f8f81168` |
 | Status | `done` |
-| Mock | `lib/features/cart/presentation/mock/cart_mock.dart` |
-| Terakhir diperbarui | 2026-12-03 |
+| Data | `CartRepository` + view `cart_lines`; mock hanya fixture test |
+| Terakhir diperbarui | 2026-12-09 |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `done`: implementasi selesai dan `flutter analyze` bersih; e2e, widget
@@ -24,7 +24,8 @@ test baru, dan visual di HP fisik diserahkan ke pengguna.
 
 Menjadi layar review pesanan sebelum checkout: pengguna melihat alamat, item
 keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
-`Pesan Sekarang`. Semua data masih mock; tidak ada pembuatan pesanan final.
+`Pesan Sekarang`. Cart, item, opsi, dan biaya dibaca dari Supabase; checkout
+final (`create_order` dari UI) menyusul di M5.
 
 ---
 
@@ -49,10 +50,11 @@ keranjang, catatan driver, metode pembayaran, dan rincian biaya, lalu menekan
   `tulis permintaan khusus di sini ya`; `Simpan` memperbarui catatan item.
 - `Catatan untuk Driver`: input teks maksimal 120; tanpa quick tag.
 - `Metode Pembayaran`: QRIS / E-Wallet (default) dan Tunai / COD.
-- `Opsi Pengambilan`: kartu `Delivery` dan `Pick Up` dua kolom; default belum
-  dipilih; status pill `Pilih Salah Satu`/`Delivery`/`Pick Up`.
+- `Opsi Pengambilan`: kartu `Delivery` (nonaktif, "Delivery belum tersedia")
+  dan `Pick Up` dua kolom; default belum dipilih; status pill
+  `Pilih Salah Satu`/`Pick Up`.
 - `Rincian Pembayaran`: subtotal, biaya layanan & kemasan, dan total akhir.
-  Ongkos kirim + jarak hanya tampil saat `Delivery` dipilih.
+  Ongkos kirim tidak tampil selama pilot pickup-only; server menolak delivery.
 - Sticky checkout bar: label `Total Pembayaran` lebih besar, nominal, dan CTA
   `Pesan Sekarang`.
 - Empty state defensif saat cart kosong.
@@ -141,17 +143,17 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Isi keranjang | Item ditambahkan dari Detail Menu/Kustomisasi | Section pesanan, catatan driver, pembayaran, opsi pengambilan, dan rincian tampil; QRIS aktif; opsi pengambilan belum dipilih; input driver kosong; total dihitung dari line item + layanan | `CartPage` + `cartProvider` |
 | Ubah qty | Tap `+`/`−` saat qty > 1 | 1–20; subtotal, item count, dan total dihitung ulang; item count di ringkasan memakai total porsi | `AppQuantityStepper` |
 | Edit pilihan | Tap `Edit` pada item `canEdit` | Halaman Detail Menu atau Kustomisasi dibuka dengan pedas/topping/suhu/kuah, quantity, dan catatan item terisi | `CartPage`, `MenuDetailPage`, `MenuCustomizePage` |
-| Simpan perubahan | Tap `Simpan Perubahan` di halaman edit | Item keranjang yang sama diganti lewat `updateItem`; SnackBar `Perubahan {nama} disimpan.`; kembali ke Keranjang | `CartNotifier.updateItem` |
+| Simpan perubahan | Tap `Simpan Perubahan` di halaman edit | Item keranjang yang sama diganti lewat `updateItem`; SnackBar `Perubahan {nama} disimpan.`; kembali ke Keranjang | `CartController.updateItem` |
 | Batal edit | Back dari halaman edit | Tidak ada perubahan pada item keranjang | `context.pop` |
 | Konfirmasi hapus | Tap `−` saat qty 1 | Dialog `Hapus item?` tampil; `Batal` menutup tanpa perubahan; `Hapus` menghapus item | `AlertDialog` |
 | Setelah hapus | Tap `Hapus` di dialog | Item hilang, SnackBar `Item dihapus dari keranjang.`; jika item terakhir, empty state dan sticky bar hilang | `CartPage` + `cartProvider` |
 | Buka catatan item | Tap baris catatan pada kartu item | Bottom sheet muncul setinggi ±90% layar; textarea borderless terisi catatan item saat ini; keyboard menyesuaikan | `CartItemTile`, `CartItemNoteSheet` |
-| Simpan catatan item | Tap `Simpan` | Catatan item diperbarui; sheet menutup; baris catatan di item langsung berubah | `CartNotifier.setItemNote` |
+| Simpan catatan item | Tap `Simpan` | Catatan item diperbarui; sheet menutup; baris catatan di item langsung berubah | `CartController.setItemNote` |
 | Tutup catatan item | Tap `Tutup`, back, atau tap di luar sheet | Sheet menutup tanpa mengubah catatan item | `CartItemNoteSheet` |
 | Tambah menu | Tap `Tambah Menu Lainnya` | Kembali ke Beranda (pop bila memungkinkan) | Tombol section |
 | Pilih pembayaran | Tap kartu QRIS/COD | Single-select; status radio + semantics berubah | `PaymentMethodCard` |
-| Pilih pengambilan | Tap kartu Delivery/Pick Up | Single-select; status pill berubah; pilihan tidak bisa dikosongkan | `CartFulfillmentCard` |
-| Ongkir muncul | `Delivery` terpilih | Baris `Ongkos Kirim` + jarak tampil; total bertambah `deliveryFee` | `OrderSummary` |
+| Pilih pengambilan | Tap kartu Pick Up | Single-select; status pill berubah; `Delivery` nonaktif | `CartFulfillmentCard` |
+| Delivery | Tap kartu Delivery | Tidak ada aksi; subtitle `Delivery belum tersedia` | `CartFulfillmentCard` |
 | Ongkir tersembunyi | `none`/`Pick Up` | Baris `Ongkos Kirim` tidak tampil; total tanpa ongkir | `OrderSummary` |
 | Input driver | Fokus + ketik | Maksimal 120 karakter; tanpa counter; keyboard tidak menutup field | `AppNoteField` |
 | Bantuan | Tap ikon `?` | SnackBar `Pusat bantuan belum tersedia di prototype.` | App bar |
@@ -164,49 +166,44 @@ Tidak ada dependency baru. `Tambah Menu Lainnya` memakai `AppButton` secondary.
 | Large text | Text scale > 1.5 | Nama membungkus; baris pilihan maksimal dua baris lalu ellipsis; foto tetap 80; harga pindah ke bawah baris atas; baris Edit + stepper tetap satu baris; total sticky bar terbaca | Semua |
 | Lebar < 360 | Layout sempit | Kolom teks menyusut dan membungkus; harga pindah ke bawah baris atas; foto tetap di kanan; tidak overflow | `CartItemTile` |
 
-Tidak ada loading/error screen-level; data mock statis. Error hanya pada gambar
-remote.
+Loading screen-level tampil saat cart belum termuat; error memakai
+`AppEmptyState` dengan `Coba Lagi` (`ref.invalidate(cartProvider)`). Error gambar
+tetap ditangani `AppNetworkImage`.
 
 ---
 
-## 7. Data & mock
+## 7. Data & repository
 
-- `cart_mock.dart` (`// MOCK ONLY — hapus saat backend tersedia.`):
-  - `CartAddress` adalah model tampilan kartu; nilainya dipetakan dari
-    `primaryAddressProvider` (`SavedAddress`), bukan konstanta alamat statis.
-    Seed alamat ada di `AddressMock` (Bandung primary + kantor Jakarta).
-  - `cartDeliveryFee = 8000`, `cartServiceFee = 2000`,
-    `cartDistanceLabel = '1.8 km'`.
-  - `cartPaymentOptions`: QRIS (tag `Bebas Biaya`) dan Tunai / COD.
+- `CartRepository` (`domain`) + `SupabaseCartRepository` (`data`):
+  - `fetchCart`, `addItem`, `updateItem`, `setItemQuantity`, `setItemNote`,
+    `removeItem`, `setFulfillment`, `setPaymentMethod`, `setAddress`,
+    `setNote`, `clear`.
+  - Satu cart per user (`carts.user_id` unik); item + opsi di
+    `cart_items`/`cart_item_options`.
+  - Baris dibaca dari view `cart_lines`; `unit_price`/`line_total` dihitung
+    server lewat `menu_unit_price()`.
+  - `addItem` menggabungkan baris dengan menu, catatan, dan set `option_id`
+    + qty yang sama; quantity dijaga 1–20.
+  - Fee dan nama outlet dibaca dari tabel `outlets`, bukan konstanta.
 - `cart_provider.dart`:
+  - `CartProvider` adalah `AsyncNotifierProvider<CartController, CartState>`;
+    cart dimuat ulang saat sesi berubah dan bertahan setelah restart/lintas
+    device karena tersimpan di DB.
   - `FulfillmentMode`: `none`, `delivery`, `pickup`.
   - `CartState` menyimpan `items`, `deliveryFee`, `serviceFee`,
-    `distanceLabel`, `paymentMethodId`, dan `fulfillment` (default `none`).
-  - Getter: `itemCount` (total porsi), `lineCount` (jumlah baris),
-    `subtotal`, `isDelivery`, `appliedDeliveryFee` (0 kecuali Delivery),
-    `total` (subtotal + layanan + ongkir kondisional; 0 saat kosong), `isEmpty`.
-  - `CartNotifier`: `addItem`, `updateItem`, `itemById`, `setQuantity`,
-    `incrementItem`, `decrementItem`, `removeItem`, `selectPaymentMethod`,
-    `selectFulfillment`, `setItemNote`.
-  - `CartLineItem` menyimpan `menuId`, `optionLines`, `spiceLevel`,
-    `temperature`, `toppingIds`, `kuahId`, `toppingQuantities`, `canEdit`, dan
+    `paymentMethodId`, `fulfillment`, `note`, dan `outletName`.
+  - Getter: `itemCount`, `lineCount`, `subtotal`, `isDelivery`,
+    `appliedDeliveryFee`, `total`, `isEmpty`.
+  - `CartLineItem` dipetakan dari opsi DB: `optionLines`, `spiceLevel`,
+    `temperature`, `toppingIds`, `kuahId`, `toppingQuantities`, `canEdit`,
     `isCustomize`.
   - `optionLines` adalah daftar `CartItemOptionLine(label, values)` yang
     dirender satu baris per pilihan; nilai digabung ` + `.
-  - `addItem` menggabungkan line dengan `signature` yang sama (`menuId` +
-    `optionLines` + catatan + harga); quantity selalu dijaga 1–20.
-  - `updateItem` mengganti item dengan `id` yang sama setelah edit pilihan.
-  - `setItemNote` mengubah catatan line item; kosong menghapus catatan.
-- Entry dari Detail Menu: line item membawa nama, gambar, harga (termasuk
-  topping), quantity, level pedas, suhu, `toppingIds`, `optionLines` per
-  pilihan terpilih, `canEdit`, dan catatan.
-- Catatan item dari Detail Menu tampil di masing-masing item. Baris catatan
-  tersebut dapat ditekan untuk membuka drawer dan mengedit catatan item yang
-  sama; `Simpan` langsung memperbarui catatan pada item.
-- Entry dari Kustomisasi: line item membawa `kuahId`, level pedas,
-  `toppingQuantities`, `optionLines` (kuah/pedas/topping dengan porsi), catatan,
-  `canEdit: true`, `isCustomize: true`, dan `state.total` (total topping; tanpa
-  harga dasar, sesuai keputusan Kustomisasi).
+- Pilihan pembayaran (`CartPaymentOption`) tetap konstanta copy UI di
+  `presentation/models/cart_payment_option.dart`.
+- Entry dari Detail Menu/Kustomisasi: halaman memanggil repository dengan
+  `menu_id` (UUID) dan `option_id` (UUID), bukan harga; total final berasal dari
+  DB.
 - Edit item: `CartPage` membuka
   `AppRoutes.menuPath(menuId)` atau `AppRoutes.customizePath(menuId)` dengan
   query `?edit=<cartItemId>`. Halaman sumber mengisi pilihan dari item tersebut;
@@ -216,8 +213,7 @@ remote.
   disembunyikan saat keranjang kosong.
 - Gambar: `RemoteImages.dish(imageSeed, width: 200, height: 200)`;
   `seblak-prasmanan` dipetakan ke foto makanan.
-- Data saat ini: mock in-memory; migrasi cart dan checkout ke Supabase pada
-  M4–M5 (`docs/tasks/backend/README.md`).
+- Tidak ada mock cart di `lib/`; fixture test ada di `test/fixtures/cart/`.
 
 ---
 
@@ -234,7 +230,7 @@ remote.
 | Drawer catatan item | `Tambah Catatan untuk Pembelian`, placeholder `tulis permintaan khusus di sini ya`, `Tutup`, `Simpan` |
 | Catatan driver | `Catatan untuk Driver`, placeholder `Tulis instruksi tambahan bagi driver...` |
 | Pembayaran | `Metode Pembayaran`, `Pilih 1 metode`, `QRIS / E-Wallet`, `Bebas Biaya`, `GoPay, OVO, ShopeePay, DANA, BCA`, `Tunai / COD saat Tiba`, `Siapkan uang pas ke driver` |
-| Opsi pengambilan | `Opsi Pengambilan`, `Pilih Salah Satu`, `Delivery`, `Diantar ke Alamat`, `Pick Up`, `Ambil Sendiri di Outlet` |
+| Opsi pengambilan | `Opsi Pengambilan`, `Pilih Salah Satu`, `Delivery`, `Delivery belum tersedia`, `Pick Up`, `Ambil Sendiri di Outlet` |
 | Rincian | `Rincian Pembayaran`, `Subtotal Pesanan ({n} Item)`, `Ongkos Kirim`, `1.8 km`, `Biaya Layanan & Kemasan`, `Total Akhir` |
 | Sticky bar | `Total Pembayaran`, `{total}`, `Pesan Sekarang` |
 | Dialog hapus | `Hapus item?`, `{nama item} akan dihapus dari keranjang.`, `Batal`, `Hapus` |
@@ -305,9 +301,9 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
       `Tutup`/back tidak mengubah.
 - [x] `Tambah Menu Lainnya` kembali ke Beranda.
 - [x] QRIS/COD single-select; default QRIS.
-- [x] Opsi pengambilan Delivery/Pick Up single-select; default belum dipilih;
+- [x] Opsi pengambilan Pick Up single-select; Delivery nonaktif; default belum dipilih;
       status pill mengikuti pilihan.
-- [x] Ongkir Rp 8.000 hanya tampil dan dihitung saat Delivery; Pick Up dan
+- [x] Ongkir tampil hanya bila outlet mengaktifkan Delivery; Pick Up dan
       belum dipilih tanpa ongkir.
 - [x] Input driver maksimal 120 karakter; tanpa quick tag.
 - [x] Rincian: subtotal dari line item, layanan Rp 2.000, ongkir kondisional;
@@ -316,7 +312,8 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 - [x] Empty state + CTA Beranda tampil setelah item terakhir dihapus.
 - [x] Tidak ada nilai desain hardcoded di widget fitur (ukuran gambar/ikon
       eksplisit diizinkan).
-- [x] Tidak ada database/backend/API/auth; mock ditandai `// MOCK ONLY`.
+- [x] Cart dan alamat dibaca/ditulis lewat repository Supabase; mock hanya
+      fixture test.
 - [ ] E2E dan visual di HP fisik (pengguna).
 
 ---
@@ -327,7 +324,7 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
 | --- | --- |
 | `dart format` file yang berubah | Lulus |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Lulus (37 test); mencakup total tanpa ongkir dan ongkir saat Delivery |
+| `flutter test` | Lulus (139 test seluruh suite); cart/alamat memakai fake repository, harga dan total tetap diverifikasi |
 | E2E / `flutter run` | Diserahkan ke pengguna |
 | Visual Stitch | HTML screen `bf1c60e...`: foto di kanan, baris pilihan, Edit, sampel Jus Jeruk, opsi pengambilan Delivery/Pick Up; screenshot cache Stitch belum diregenerasi |
 | Drawer catatan item | Diimplementasikan di Flutter; belum diuji di perangkat |
@@ -359,7 +356,7 @@ Pengantaran`, `15–25 menit`, badge `Seblak Lokuak`, `Voucher & Kupon UMKM`,
    ke pengguna. Assertion total di test mengikuti keranjang yang dimulai kosong.
 9. **Hapus item** — icon delete/trash tidak ditampilkan. Penghapusan hanya lewat
    tombol `−` pada qty 1, yang membuka `AlertDialog` konfirmasi (Batal/Hapus).
-   `CartNotifier.removeItem` dipanggil setelah konfirmasi.
+   `CartController.removeItem` dipanggil setelah konfirmasi.
 10. **Dialog konfirmasi** — title `Hapus item?`, isi `{nama} akan dihapus dari
     keranjang.`, aksi `Batal`/`Hapus`; `Hapus` memakai warna `error`. Tap di luar
     dialog sama dengan Batal. Frame dialog belum dibuat di Stitch.

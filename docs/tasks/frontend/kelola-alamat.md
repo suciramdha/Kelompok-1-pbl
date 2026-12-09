@@ -11,8 +11,8 @@
 | File utama | `lib/features/address/presentation/pages/` |
 | Screen ID Stitch | — (referensi screenshot pengguna) |
 | Status | `in-progress` |
-| Mock | `lib/features/address/presentation/mock/address_mock.dart` |
-| Terakhir diperbarui | `2026-12-03` |
+| Data | `AddressRepository` + tabel `addresses`; mock hanya fixture test |
+| Terakhir diperbarui | `2026-12-09` |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 
 Status `in-progress`: implementasi dan verifikasi statis; verifikasi visual di
@@ -42,7 +42,8 @@ lalu melengkapi label, penerima, nomor HP, dan patokan.
   lokasi saat ini didapat.
 - State izin lokasi: diizinkan, ditolak, ditolak permanen, layanan lokasi mati,
   timeout.
-- Alamat disimpan di provider Riverpod in-memory; tidak ada persistence.
+- Alamat tersimpan di tabel `addresses`; invariant satu alamat utama dijaga
+  trigger database.
 - Entry point dari Profil dan Edit Profil.
 - Keranjang membaca alamat utama; `Ubah` membuka daftar alamat; jika belum ada
   alamat, kartu Keranjang menampilkan CTA `Tambah Alamat`.
@@ -144,23 +145,28 @@ mendekati nuansa abu-abu.
 
 ---
 
-## 7. Data & mock
+## 7. Data & repository
 
-- Mock: `lib/features/address/presentation/mock/address_mock.dart` (`// MOCK ONLY`).
-- Model UI: `SavedAddress` (`id`, `label`, `recipientName`, `phone`,
-  `addressLine`, `detail`, `note`, `latitude`, `longitude`, `isPrimary`).
-- State: `addressProvider` (Notifier) dengan invariant tepat satu alamat utama
-  saat daftar tidak kosong.
-- Seed: satu alamat utama Bandung + satu alamat kantor Jakarta (mock fitur alamat).
+- `AddressRepository` (`domain`) + `SupabaseAddressRepository` (`data`):
+  `fetchAddresses`, `createAddress`, `updateAddress`, `deleteAddress`,
+  `setPrimary`.
+- Entity: `SavedAddress` di `domain/entities/` (`id`, `label`,
+  `recipientName`, `phone`, `addressLine`, `detail`, `note`, `latitude`,
+  `longitude`, `isPrimary`).
+- State: `addressProvider` (`AsyncNotifier<List<SavedAddress>>`);
+  `primaryAddressProvider` tetap sync untuk header/kartu keranjang.
+- Invariant tepat satu alamat utama dijaga trigger `addresses_*`; repository
+  tidak membersihkan primary lain sendiri.
+- Fixture test: `test/fixtures/address/address_fixture.dart`; tidak ada mock
+  alamat di `lib/`.
 - Keranjang memetakan `primaryAddressProvider` ke `CartAddress` untuk kartu
-  alamat; tidak ada alamat statis di `cart_mock.dart`.
+  alamat.
 - Service: `locationServiceProvider` (geolocator), `geocodingServiceProvider`
   (geocoding native), dapat di-override di test.
 - Tile: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, user agent
   `id.lokuak.app`, atribusi OSM. Tidak ada API key.
 - Form memakai preview lokasi statis (bukan peta jaringan) agar ringan dan
   mudah diuji; peta interaktif ada di halaman pemilih lokasi.
-- Tidak ada database/backend/API/repository/persistence.
 - Tidak ada gambar lokal; peta memakai tile remote.
 
 ---

@@ -8,12 +8,17 @@ const kSeblakPrasmananId = 'seblak-prasmanan-komplit';
 class CustomizeKuahOption {
   const CustomizeKuahOption({
     required this.id,
+    required this.optionId,
     required this.name,
     required this.description,
     this.tag,
   });
 
+  /// Slug opsi.
   final String id;
+
+  /// UUID opsi.
+  final String optionId;
   final String name;
   final String description;
   final String? tag;
@@ -22,6 +27,7 @@ class CustomizeKuahOption {
 class CustomizeSpiceLevel {
   const CustomizeSpiceLevel({
     required this.level,
+    required this.optionId,
     required this.name,
     required this.description,
     required this.icon,
@@ -29,6 +35,7 @@ class CustomizeSpiceLevel {
   });
 
   final int level;
+  final String optionId;
   final String name;
   final String description;
   final IconData icon;
@@ -38,6 +45,7 @@ class CustomizeSpiceLevel {
 class CustomizeTopping {
   const CustomizeTopping({
     required this.id,
+    required this.optionId,
     required this.name,
     required this.description,
     required this.price,
@@ -45,7 +53,11 @@ class CustomizeTopping {
     this.maxQty = 20,
   });
 
+  /// Slug opsi.
   final String id;
+
+  /// UUID opsi.
+  final String optionId;
   final String name;
   final String description;
   final int price;
@@ -68,6 +80,7 @@ class CustomizeToppingGroup {
 class CustomizeModel {
   const CustomizeModel({
     required this.id,
+    required this.menuUuid,
     required this.name,
     required this.description,
     required this.cookTime,
@@ -97,6 +110,7 @@ class CustomizeModel {
             for (final option in group.options)
               CustomizeTopping(
                 id: option.slug,
+                optionId: option.id,
                 name: option.displayName,
                 description: option.displayDescription,
                 price: option.effectivePrice,
@@ -110,6 +124,7 @@ class CustomizeModel {
 
     return CustomizeModel(
       id: menu.slug,
+      menuUuid: menu.id,
       name: menu.name,
       description: menu.description,
       cookTime: formatCookTime(menu.cookTimeMinutes) ?? '',
@@ -118,6 +133,7 @@ class CustomizeModel {
         for (final option in kuahGroup?.options ?? const [])
           CustomizeKuahOption(
             id: option.slug,
+            optionId: option.id,
             name: option.displayName,
             description: option.displayDescription,
             tag: option.tag,
@@ -128,6 +144,7 @@ class CustomizeModel {
           if (option.spiceLevel != null)
             CustomizeSpiceLevel(
               level: option.spiceLevel!,
+              optionId: option.id,
               name: option.name,
               description: option.description,
               icon: _spiceIcon(option.iconKey),
@@ -142,6 +159,7 @@ class CustomizeModel {
   /// Produk kosong agar provider tetap sinkron sebelum detail selesai dimuat.
   factory CustomizeModel.empty(String id) => CustomizeModel(
     id: id,
+    menuUuid: id,
     name: '',
     description: '',
     cookTime: '',
@@ -152,6 +170,9 @@ class CustomizeModel {
   );
 
   final String id;
+
+  /// UUID menu di database; dipakai repository keranjang.
+  final String menuUuid;
   final String name;
   final String description;
   final String cookTime;

@@ -11,7 +11,7 @@
 | File utama | `lib/features/payment/presentation/pages/qris_payment_page.dart` |
 | Screen ID Stitch | — (tanpa desain Stitch; mengikuti pola layar existing) |
 | Status | `done` |
-| Mock | `lib/features/cart/presentation/mock/cart_mock.dart`, state lokal `_paid` |
+| Data | `cart_lines` via `CartRepository`; state lokal `_paid` |
 | Terakhir diperbarui | `2026-12-03` |
 | Referensi | [`DESIGN.md`](../../design/DESIGN.md), [`components.md`](../../design/components.md), [`design-to-code.md`](../../rules/design-to-code.md) |
 

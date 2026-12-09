@@ -118,3 +118,4 @@ tempat.
 | 2026-12-09 | M1 selesai: skema, RLS, trigger, RPC, seed katalog + outlet, dan 5 query verifikasi dev |
 | 2026-12-09 | M2 diimplementasikan: Supabase Auth, sheet Masuk/Daftar, deferred intent, redirect per role, profil dari `profiles` |
 | 2026-12-09 | M3 diimplementasikan: katalog dari Supabase lewat `CatalogRepository`, Beranda/Detail Menu/Kustomisasi tanpa mock, state habis, seed tag + override opsi |
+| 2026-12-09 | M4 selesai: cart & alamat dari Supabase (`cart_lines`, `menu_unit_price`, trigger alamat utama), repository + provider async, mock pindah ke fixture test |

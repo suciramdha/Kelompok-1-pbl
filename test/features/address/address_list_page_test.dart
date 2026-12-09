@@ -4,6 +4,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/features/address/presentation/pages/address_list_page.dart';
 import 'package:lokuak/features/address/presentation/providers/address_provider.dart';
+import 'package:lokuak/features/auth/domain/entities/auth_session.dart';
+import 'package:lokuak/features/auth/domain/entities/user_role.dart';
+import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
+
+import '../../fixtures/address/address_fixture.dart';
+import '../../helpers/fake_address_repository.dart';
+
+ProviderContainer _container({bool seeded = true}) {
+  return ProviderContainer.test(
+    overrides: [
+      addressRepositoryProvider.overrideWithValue(
+        FakeAddressRepository(seed: seeded ? addressFixture : const []),
+      ),
+      sessionProvider.overrideWithValue(
+        const AuthSession(id: 'test-user', role: UserRole.user),
+      ),
+    ],
+  );
+}
 
 Future<void> pumpAddressList(
   WidgetTester tester, {
@@ -18,7 +37,7 @@ Future<void> pumpAddressList(
 
   await tester.pumpWidget(
     UncontrolledProviderScope(
-      container: container ?? ProviderContainer.test(),
+      container: container ?? _container(),
       child: MaterialApp(
         theme: AppTheme.light,
         home: MediaQuery(
@@ -31,7 +50,7 @@ Future<void> pumpAddressList(
       ),
     ),
   );
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -47,12 +66,9 @@ void main() {
   testWidgets('daftar kosong menampilkan empty state tambah alamat', (
     tester,
   ) async {
-    final container = ProviderContainer.test();
-    final notifier = container.read(addressProvider.notifier);
-    for (final address in container.read(addressProvider).addresses.toList()) {
-      notifier.remove(address.id);
-    }
-    expect(container.read(addressProvider).isEmpty, isTrue);
+    final container = _container(seeded: false);
+    await container.read(addressProvider.future);
+    expect(container.read(addressProvider).value!.isEmpty, isTrue);
 
     await pumpAddressList(tester, container: container);
 

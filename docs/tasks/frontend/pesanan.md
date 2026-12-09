@@ -118,7 +118,7 @@ Tidak ada dependency baru.
 | Detail | Tap `Detail Pesanan` / `+N` | `context.push` ke `/orders/:id/tracking` | `OrdersPage` |
 | Batalkan | Tap `Batalkan` | Dialog `Batalkan pesanan?`; `Ya, Batalkan` mengubah status, pindah riwayat, SnackBar | `OrderCard`, `AlertDialog` |
 | Batalkan ditolak | Status bukan `Dikonfirmasi` | Tombol tidak tampil; provider juga menolak | `OrdersNotifier.cancelOrder` |
-| Pesan Lagi | Tap `Pesan Lagi` | Semua line item ditambahkan ke cart (merge), buka `/cart` | `CartNotifier.addItem` |
+| Pesan Lagi | Tap `Pesan Lagi` | Semua line item ditambahkan ke cart (merge), buka `/cart` | `CartController.addItem` |
 | Hubungi Warung | Tap | SnackBar prototype | `OrdersPage` |
 | Large text | Scale >1.5 | Badge memakai label ringkas; meta/total/aksi menumpuk | `OrderCard` |
 | Landscape / >600 | Lebar besar | Konten maksimal 600 dan center | `OrdersPage` |

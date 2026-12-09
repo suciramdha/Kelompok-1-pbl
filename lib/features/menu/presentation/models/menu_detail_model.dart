@@ -7,12 +7,17 @@ import '../widgets/menu_hero.dart';
 class ToppingOption {
   const ToppingOption({
     required this.id,
+    required this.optionId,
     required this.name,
     required this.description,
     required this.price,
   });
 
+  /// Slug opsi; dipakai untuk hidrasi item keranjang.
   final String id;
+
+  /// UUID opsi di database.
+  final String optionId;
   final String name;
   final String description;
   final int price;
@@ -21,6 +26,7 @@ class ToppingOption {
 class MenuDetailModel {
   const MenuDetailModel({
     required this.id,
+    required this.menuUuid,
     required this.name,
     required this.description,
     required this.price,
@@ -29,8 +35,10 @@ class MenuDetailModel {
     this.heroBadges = const [],
     this.cookTime,
     this.spiceOptions = const [],
+    this.spiceOptionIds = const {},
     this.toppings = const [],
     this.temperatureOptions = const [],
+    this.temperatureOptionIds = const {},
     this.noteMaxLength = 120,
     this.isAvailable = true,
     this.isCustomizable = false,
@@ -41,6 +49,7 @@ class MenuDetailModel {
     final menu = detail.menu;
     return MenuDetailModel(
       id: menu.slug,
+      menuUuid: menu.id,
       name: menu.name,
       description: menu.description,
       price: menu.basePrice,
@@ -66,10 +75,15 @@ class MenuDetailModel {
               tagIcon: spiceTagIcon(option.tag),
             ),
       ],
+      spiceOptionIds: {
+        for (final option in detail.spiceOptions)
+          if (option.spiceLevel != null) option.spiceLevel!: option.id,
+      },
       toppings: [
         for (final option in detail.additionToppings)
           ToppingOption(
             id: option.slug,
+            optionId: option.id,
             name: option.displayName,
             description: option.displayDescription,
             price: option.effectivePrice,
@@ -78,12 +92,18 @@ class MenuDetailModel {
       temperatureOptions: [
         for (final option in detail.temperatureOptions) option.name,
       ],
+      temperatureOptionIds: {
+        for (final option in detail.temperatureOptions) option.name: option.id,
+      },
       isAvailable: menu.isAvailable,
       isCustomizable: detail.isCustomizable,
     );
   }
 
   final String id;
+
+  /// UUID menu di database; dipakai repository keranjang.
+  final String menuUuid;
   final String name;
   final String description;
   final int price;
@@ -92,8 +112,14 @@ class MenuDetailModel {
   final List<MenuHeroBadge> heroBadges;
   final String? cookTime;
   final List<AppSpiceOption> spiceOptions;
+
+  /// Level pedas → UUID opsi.
+  final Map<int, String> spiceOptionIds;
   final List<ToppingOption> toppings;
   final List<String> temperatureOptions;
+
+  /// Nama suhu → UUID opsi.
+  final Map<String, String> temperatureOptionIds;
   final int noteMaxLength;
   final bool isAvailable;
   final bool isCustomizable;

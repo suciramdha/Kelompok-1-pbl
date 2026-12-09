@@ -11,7 +11,7 @@ import '../../../../core/ui/app_note_field.dart';
 import '../../../../core/ui/app_spice_selector.dart';
 import '../../../../core/ui/app_temperature_selector.dart';
 import '../../../../core/ui/app_topping_tile.dart';
-import '../../../cart/presentation/models/cart_line_item.dart';
+import '../../../cart/domain/entities/cart_option.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../placeholder/presentation/placeholder_page.dart';
 import '../../../auth/presentation/auth_gate.dart';
@@ -95,36 +95,6 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
 
   int _total(MenuDetailModel detail) => _unitPrice(detail) * _quantity;
 
-  List<CartItemOptionLine> _optionLines(MenuDetailModel detail) {
-    final lines = <CartItemOptionLine>[];
-    if (_selectedSpiceLevel != null) {
-      for (final option in detail.spiceOptions) {
-        if (option.level == _selectedSpiceLevel) {
-          lines.add(
-            CartItemOptionLine(
-              label: 'Tingkat Kepedasan',
-              values: [option.title],
-            ),
-          );
-          break;
-        }
-      }
-    }
-    if (_selectedTemperature != null) {
-      lines.add(
-        CartItemOptionLine(label: 'Suhu', values: [_selectedTemperature!]),
-      );
-    }
-    final toppingNames = detail.toppings
-        .where((topping) => _selectedToppingIds.contains(topping.id))
-        .map((topping) => topping.name)
-        .toList();
-    if (toppingNames.isNotEmpty) {
-      lines.add(CartItemOptionLine(label: 'Topping', values: toppingNames));
-    }
-    return lines;
-  }
-
   void _toggleTopping(String id) {
     setState(() {
       if (!_selectedToppingIds.add(id)) {
@@ -147,31 +117,46 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
     );
     if (!signedIn || !mounted) return;
     final note = _noteController.text.trim();
-    final item = CartLineItem(
-      id: widget.editItemId ?? 'cart-${DateTime.now().microsecondsSinceEpoch}',
-      menuId: detail.id,
-      name: detail.name,
-      imageSeed: detail.imageSeed,
-      unitPrice: _unitPrice(detail),
-      quantity: _quantity,
-      note: note.isEmpty ? null : note,
-      spiceLevel: _selectedSpiceLevel,
-      temperature: _selectedTemperature,
-      toppingIds: _selectedToppingIds.toList(),
-      optionLines: _optionLines(detail),
-      canEdit:
-          detail.spiceOptions.isNotEmpty ||
-          detail.toppings.isNotEmpty ||
-          detail.temperatureOptions.isNotEmpty,
-      isCustomize: false,
-    );
+    final options = <CartOptionSelection>[
+      if (_selectedSpiceLevel != null &&
+          detail.spiceOptionIds[_selectedSpiceLevel] != null)
+        CartOptionSelection(
+          optionId: detail.spiceOptionIds[_selectedSpiceLevel]!,
+        ),
+      if (_selectedTemperature != null &&
+          detail.temperatureOptionIds[_selectedTemperature] != null)
+        CartOptionSelection(
+          optionId: detail.temperatureOptionIds[_selectedTemperature]!,
+        ),
+      for (final topping in detail.toppings)
+        if (_selectedToppingIds.contains(topping.id))
+          CartOptionSelection(optionId: topping.optionId),
+    ];
     final cart = ref.read(cartProvider.notifier);
-    if (widget.editItemId == null) {
-      cart.addItem(item);
-      _showAddedToast();
+    try {
+      if (widget.editItemId == null) {
+        await cart.addItem(
+          menuId: detail.menuUuid,
+          quantity: _quantity,
+          note: note,
+          options: options,
+        );
+        if (!mounted) return;
+        _showAddedToast();
+        return;
+      }
+      await cart.updateItem(
+        cartItemId: widget.editItemId!,
+        note: note,
+        quantity: _quantity,
+        options: options,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _showValidation('Gagal menyimpan keranjang. Coba lagi.');
       return;
     }
-    cart.updateItem(item);
+    if (!mounted) return;
     if (context.canPop()) {
       context.pop(true);
     } else {

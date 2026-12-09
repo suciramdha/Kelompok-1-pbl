@@ -26,11 +26,7 @@ class OrderSummary extends StatelessWidget {
           amount: cart.subtotal,
         ),
         if (cart.isDelivery)
-          _SummaryRow(
-            label: 'Ongkos Kirim',
-            amount: cart.appliedDeliveryFee,
-            labelTrailing: _DistanceTag(label: cart.distanceLabel),
-          ),
+          _SummaryRow(label: 'Ongkos Kirim', amount: cart.appliedDeliveryFee),
         _SummaryRow(
           label: 'Biaya Layanan & Kemasan',
           amount: cart.serviceFee,
@@ -154,33 +150,6 @@ class _TotalRow extends StatelessWidget {
         SizedBox(width: spacing.sm),
         amount,
       ],
-    );
-  }
-}
-
-class _DistanceTag extends StatelessWidget {
-  const _DistanceTag({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.spacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: context.radius.fullRadius,
-      ),
-      child: Text(
-        label,
-        style: textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
-      ),
     );
   }
 }

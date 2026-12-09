@@ -11,8 +11,7 @@ import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/map_config.dart';
 import '../../../../core/location/geocoding_service.dart';
 import '../../../../core/location/location_service.dart';
-import '../mock/address_mock.dart';
-import '../models/saved_address.dart';
+import '../../domain/entities/saved_address.dart';
 import '../providers/address_provider.dart';
 import '../widgets/address_map_pin.dart';
 import '../widgets/address_picker_sheet.dart';
@@ -60,10 +59,10 @@ class _AddressMapPickerPageState extends ConsumerState<AddressMapPickerPage> {
     final args = widget.args;
     final primary = ref.read(primaryAddressProvider);
     _center = LatLng(
-      args?.initialLatitude ?? primary?.latitude ?? AddressMock.defaultLatitude,
+      args?.initialLatitude ?? primary?.latitude ?? MapConfig.defaultLatitude,
       args?.initialLongitude ??
           primary?.longitude ??
-          AddressMock.defaultLongitude,
+          MapConfig.defaultLongitude,
     );
 
     final initialAddress = args?.initialAddress?.trim() ?? '';
@@ -311,7 +310,7 @@ class _AddressMapPickerPageState extends ConsumerState<AddressMapPickerPage> {
                       mapController: _mapController,
                       options: MapOptions(
                         initialCenter: _center,
-                        initialZoom: AddressMock.defaultZoom,
+                        initialZoom: MapConfig.defaultZoom,
                         minZoom: 3,
                         maxZoom: MapConfig.maxNativeZoom.toDouble(),
                         backgroundColor: scheme.surfaceContainer,

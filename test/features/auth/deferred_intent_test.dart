@@ -14,6 +14,7 @@ import 'package:lokuak/features/menu/presentation/providers/menu_detail_provider
 
 import '../../fixtures/catalog/menu_detail_fixture.dart';
 import '../../helpers/auth_fakes.dart';
+import '../../helpers/fake_cart_repository.dart';
 
 void main() {
   testWidgets(
@@ -46,6 +47,9 @@ void main() {
             menuDetailProvider('nuget-crispy').overrideWithValue(
               AsyncValue<MenuDetailModel?>.data(menuDetailById('nuget-crispy')),
             ),
+            cartRepositoryProvider.overrideWithValue(
+              FakeCartRepository(basePrices: {'menu-nuget-crispy': 10000}),
+            ),
           ],
           child: MaterialApp(
             theme: AppTheme.light,
@@ -58,7 +62,8 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MenuDetailPage)),
       );
-      expect(container.read(cartProvider).itemCount, 0);
+      await container.read(cartProvider.future);
+      expect(container.read(cartProvider).value!.itemCount, 0);
 
       await tester.tap(find.text('Tambah ke Keranjang'));
       await tester.pumpAndSettle();
@@ -80,7 +85,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Masuk ke Seblak Lokuak'), findsNothing);
-      expect(container.read(cartProvider).itemCount, 1);
+      expect(container.read(cartProvider).value!.itemCount, 1);
     },
   );
 
@@ -113,13 +118,14 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MenuDetailPage)),
     );
+    await container.read(cartProvider.future);
 
     await tester.tap(find.text('Tambah ke Keranjang'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
 
-    expect(container.read(cartProvider).itemCount, 0);
+    expect(container.read(cartProvider).value!.itemCount, 0);
     expect(find.text('Masuk ke Seblak Lokuak'), findsNothing);
   });
 }

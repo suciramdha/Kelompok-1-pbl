@@ -1,6 +1,4 @@
-/// Alamat tersimpan yang ditampilkan di fitur Kelola Alamat.
-///
-/// View model UI-only; tidak ada serialisasi atau kontrak backend.
+/// Alamat tersimpan pengguna, dipetakan dari tabel `addresses`.
 class SavedAddress {
   const SavedAddress({
     required this.id,

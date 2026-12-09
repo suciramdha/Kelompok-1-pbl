@@ -168,6 +168,10 @@ Satu baris.
 Index unik parsial: satu alamat utama per user —
 `unique (user_id) where is_primary`.
 
+Invariant dijalankan trigger: alamat pertama otomatis utama, primary baru
+menurunkan primary lama, dan menghapus primary mempromosikan alamat tertua.
+Repository tidak membersihkan primary lain sendiri.
+
 ### `carts`
 
 `id`, `user_id` FK **unik**, `fulfillment` null, `payment_method` null,
@@ -181,6 +185,14 @@ dihitung dari master saat dibaca dan divalidasi ulang saat checkout.
 ### `cart_item_options`
 
 PK `(cart_item_id, option_id)`; `quantity` default 1.
+
+### `cart_lines` (view)
+
+`cart_id`, `cart_item_id`, `menu_id`, `slug`, `name`, `image_url`, `quantity`,
+`note`, `is_available`, `created_at`, `options` (jsonb: `option_id`,
+`option_slug`, `group_slug`, `group_label`, `option_label`, `delta`, `qty`),
+`unit_price`, `line_total`. `security_invoker = true`; harga memakai
+`menu_unit_price()` sehingga selalu sama dengan perhitungan checkout.
 
 ---
 
@@ -272,6 +284,7 @@ kolom nominal dan identitas untuk non-owner.
 | `cancel_order` | `p_order_id uuid` | Hanya pemilik dan hanya saat `confirmed` |
 | `update_order_status` | `p_order_id uuid`, `p_status order_status` | Hanya staf; trigger tetap memvalidasi transisi |
 | `next_order_number` | — | Internal; counter harian |
+| `menu_unit_price` | `p_menu_id uuid`, `p_options jsonb` | `base_price` + Σ(delta opsi × qty); memakai override `menu_options`; raise bila menu/opsi tidak valid |
 
 `p_items` berbentuk
 `[{"menu_id","quantity","note","options":[{"option_id","quantity"}]}]`. Harga
@@ -293,6 +306,8 @@ sendiri.
 | `guard_order_money` | `orders` | Tolak perubahan nominal/identitas oleh non-owner |
 | `log_order_status` | `orders` | Tulis `order_status_history` |
 | `validate_menu_option` | `menu_options` | Pastikan opsi berasal dari grup yang ditautkan ke menu |
+| `addresses_enforce_single_primary` | `addresses` | Before insert/update: alamat pertama jadi utama, primary baru menurunkan primary lain |
+| `addresses_promote_primary` | `addresses` | After delete: promosikan alamat tertua bila tidak ada primary |
 | `set_updated_at` | tabel ber-`updated_at` | Perbarui timestamp |
 
 Transisi sah: `confirmed → cooking → delivering → completed`,
@@ -363,6 +378,33 @@ set local role anon;
 -- 5. Anon tidak bisa membaca data transaksi.
 select count(*) from orders;                       -- harus permission denied
 
+rollback;
+```
+
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<uuid-user-b>","role":"authenticated"}';
+
+-- 6. User B tidak bisa membaca cart/alamat user A.
+select count(*) from carts;                        -- 0
+select count(*) from addresses;                    -- 0
+select count(*) from cart_lines;                   -- 0
+
+rollback;
+```
+
+Harga cart dan alamat dapat diuji di transaksi yang di-rollback:
+
+```sql
+begin;
+-- menu 15.000 + opsi delta 3.000, qty menu 2.
+select public.menu_unit_price(
+  (select id from menus where slug = 'minas'),
+  '[{"option_id":"<id-opsi-sosis-bakar>","quantity":1}]'::jsonb
+);                                                 -- 18000
+select unit_price, line_total from cart_lines
+where cart_item_id = '<cart-item-id>';              -- 18000, 36000
 rollback;
 ```
 

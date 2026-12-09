@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'dart:async';
+
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
-import '../../../address/presentation/models/saved_address.dart';
+import '../../../address/domain/entities/saved_address.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../auth/presentation/auth_gate.dart';
-import '../mock/cart_mock.dart';
+import '../models/cart_address.dart';
 import '../models/cart_line_item.dart';
+import '../models/cart_payment_option.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/cart_address_card.dart';
 import '../widgets/cart_checkout_bar.dart';
@@ -31,11 +34,43 @@ class CartPage extends ConsumerStatefulWidget {
 
 class _CartPageState extends ConsumerState<CartPage> {
   final TextEditingController _driverNoteController = TextEditingController();
+  Timer? _driverNoteTimer;
+  bool _hydratingNote = false;
+  bool _noteHydrated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _driverNoteController.addListener(_scheduleNoteSave);
+  }
 
   @override
   void dispose() {
+    _driverNoteTimer?.cancel();
     _driverNoteController.dispose();
     super.dispose();
+  }
+
+  void _hydrateNote(String note) {
+    if (_noteHydrated) return;
+    _noteHydrated = true;
+    _hydratingNote = true;
+    _driverNoteController.text = note;
+    _hydratingNote = false;
+  }
+
+  void _scheduleNoteSave() {
+    if (_hydratingNote) return;
+    _driverNoteTimer?.cancel();
+    _driverNoteTimer = Timer(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      unawaited(
+        ref
+            .read(cartProvider.notifier)
+            .setNote(_driverNoteController.text)
+            .catchError((_) {}),
+      );
+    });
   }
 
   void _showMessage(String message) {
@@ -75,8 +110,14 @@ class _CartPageState extends ConsumerState<CartPage> {
       },
     );
     if (confirmed != true || !mounted) return;
-    ref.read(cartProvider.notifier).removeItem(item.id);
-    _showMessage('Item dihapus dari keranjang.');
+    try {
+      await ref.read(cartProvider.notifier).removeItem(item.id);
+      if (!mounted) return;
+      _showMessage('Item dihapus dari keranjang.');
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal menghapus item. Coba lagi.');
+    }
   }
 
   Future<void> _openItemNoteDrawer(CartLineItem item) async {
@@ -93,7 +134,12 @@ class _CartPageState extends ConsumerState<CartPage> {
       builder: (context) => CartItemNoteSheet(initialNote: item.note ?? ''),
     );
     if (note == null || !mounted) return;
-    ref.read(cartProvider.notifier).setItemNote(item.id, note);
+    try {
+      await ref.read(cartProvider.notifier).setItemNote(item.id, note);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal menyimpan catatan item. Coba lagi.');
+    }
   }
 
   Future<void> _openItemEditor(CartLineItem item) async {
@@ -109,8 +155,31 @@ class _CartPageState extends ConsumerState<CartPage> {
     _showMessage('Perubahan ${item.name} disimpan.');
   }
 
-  void _setQuantity(String id, int quantity) {
-    ref.read(cartProvider.notifier).setQuantity(id, quantity);
+  Future<void> _setQuantity(String id, int quantity) async {
+    try {
+      await ref.read(cartProvider.notifier).setQuantity(id, quantity);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal memperbarui jumlah. Coba lagi.');
+    }
+  }
+
+  Future<void> _selectPayment(String id) async {
+    try {
+      await ref.read(cartProvider.notifier).selectPaymentMethod(id);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal memperbarui pembayaran. Coba lagi.');
+    }
+  }
+
+  Future<void> _selectFulfillment(FulfillmentMode mode) async {
+    try {
+      await ref.read(cartProvider.notifier).selectFulfillment(mode);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal memperbarui opsi pengambilan. Coba lagi.');
+    }
   }
 
   void _addMoreMenu() {
@@ -129,7 +198,9 @@ class _CartPageState extends ConsumerState<CartPage> {
     );
     if (!signedIn || !mounted) return;
 
-    if (ref.read(cartProvider).paymentMethodId == 'qris') {
+    if ((ref.read(cartProvider).value?.paymentMethodId ??
+            cartDefaultPaymentMethodId) ==
+        'qris') {
       context.push(AppRoutes.qrisPayment);
       return;
     }
@@ -138,7 +209,9 @@ class _CartPageState extends ConsumerState<CartPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cart = ref.watch(cartProvider);
+    final cartAsync = ref.watch(cartProvider);
+    final cart = cartAsync.value;
+    if (cart != null) _hydrateNote(cart.note);
     final address = _cartAddressFrom(ref.watch(primaryAddressProvider));
     final scheme = Theme.of(context).colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
@@ -174,32 +247,53 @@ class _CartPageState extends ConsumerState<CartPage> {
           ),
         ],
       ),
-      body: cart.isEmpty
-          ? AppEmptyState(
-              icon: Icons.shopping_bag_outlined,
-              title: 'Keranjang masih kosong',
-              message: 'Yuk pilih menu favoritmu dulu.',
-              actionLabel: 'Kembali ke Beranda',
-              onAction: () => context.go(AppRoutes.home),
-            )
-          : _CartContent(
-              cart: cart,
-              address: address,
-              driverNoteController: _driverNoteController,
-              onQuantityChanged: _setQuantity,
-              onRemoveRequested: _confirmRemoveItem,
-              onEditItemOptions: _openItemEditor,
-              onEditItemNote: _openItemNoteDrawer,
-              onAddMore: _addMoreMenu,
-              onEditAddress: () => context.push(AppRoutes.profileAddresses),
-              onSelectPayment: (id) =>
-                  ref.read(cartProvider.notifier).selectPaymentMethod(id),
-              onSelectFulfillment: (mode) =>
-                  ref.read(cartProvider.notifier).selectFulfillment(mode),
-            ),
-      bottomNavigationBar: cart.isEmpty
+      body: _buildBody(cartAsync, cart, address),
+      bottomNavigationBar: cart == null || cart.isEmpty
           ? null
           : CartCheckoutBar(total: cart.total, onCheckout: _checkout),
+    );
+  }
+
+  Widget _buildBody(
+    AsyncValue<CartState> cartAsync,
+    CartState? cart,
+    CartAddress? address,
+  ) {
+    if (cart == null) {
+      if (cartAsync.hasError) {
+        return AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Keranjang gagal dimuat',
+          message: 'Periksa koneksi internet lalu coba lagi.',
+          actionLabel: 'Coba Lagi',
+          onAction: () => ref.invalidate(cartProvider),
+        );
+      }
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (cart.isEmpty) {
+      return AppEmptyState(
+        icon: Icons.shopping_bag_outlined,
+        title: 'Keranjang masih kosong',
+        message: 'Yuk pilih menu favoritmu dulu.',
+        actionLabel: 'Kembali ke Beranda',
+        onAction: () => context.go(AppRoutes.home),
+      );
+    }
+
+    return _CartContent(
+      cart: cart,
+      address: address,
+      driverNoteController: _driverNoteController,
+      onQuantityChanged: _setQuantity,
+      onRemoveRequested: _confirmRemoveItem,
+      onEditItemOptions: _openItemEditor,
+      onEditItemNote: _openItemNoteDrawer,
+      onAddMore: _addMoreMenu,
+      onEditAddress: () => context.push(AppRoutes.profileAddresses),
+      onSelectPayment: _selectPayment,
+      onSelectFulfillment: _selectFulfillment,
     );
   }
 }
@@ -301,6 +395,7 @@ class _CartContent extends StatelessWidget {
           SizedBox(height: spacing.md),
           CartFulfillmentCard(
             mode: cart.fulfillment,
+            deliveryEnabled: cart.deliveryEnabled,
             onChanged: onSelectFulfillment,
           ),
           SizedBox(height: spacing.md),

@@ -1,28 +1,37 @@
-// MOCK ONLY — state keranjang sementara.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../mock/cart_mock.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../data/repositories/supabase_cart_repository.dart';
+import '../../domain/entities/cart_item.dart';
+import '../../domain/entities/cart_option.dart';
+import '../../domain/entities/cart_snapshot.dart';
+import '../../domain/repositories/cart_repository.dart';
 import '../models/cart_line_item.dart';
+import '../models/cart_payment_option.dart';
 
-/// Opsi pengambilan; default belum dipilih.
+/// Opsi pengambilan; `none` berarti belum dipilih.
 enum FulfillmentMode { none, delivery, pickup }
 
 class CartState {
   const CartState({
     required this.items,
-    this.deliveryFee = cartDeliveryFee,
-    this.serviceFee = cartServiceFee,
-    this.distanceLabel = cartDistanceLabel,
+    this.serviceFee = 0,
+    this.deliveryFee = 0,
     this.paymentMethodId = cartDefaultPaymentMethodId,
     this.fulfillment = FulfillmentMode.none,
+    this.note = '',
+    this.outletName = '',
+    this.deliveryEnabled = false,
   });
 
   final List<CartLineItem> items;
-  final int deliveryFee;
   final int serviceFee;
-  final String distanceLabel;
+  final int deliveryFee;
   final String paymentMethodId;
   final FulfillmentMode fulfillment;
+  final String note;
+  final String outletName;
+  final bool deliveryEnabled;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -37,110 +46,217 @@ class CartState {
   int get total => isEmpty ? 0 : subtotal + serviceFee + appliedDeliveryFee;
 
   bool get isEmpty => items.isEmpty;
-
-  CartState copyWith({
-    List<CartLineItem>? items,
-    String? paymentMethodId,
-    FulfillmentMode? fulfillment,
-  }) {
-    return CartState(
-      items: items ?? this.items,
-      deliveryFee: deliveryFee,
-      serviceFee: serviceFee,
-      distanceLabel: distanceLabel,
-      paymentMethodId: paymentMethodId ?? this.paymentMethodId,
-      fulfillment: fulfillment ?? this.fulfillment,
-    );
-  }
 }
 
-class CartNotifier extends Notifier<CartState> {
+final cartRepositoryProvider = Provider<CartRepository>(
+  (ref) => SupabaseCartRepository(),
+);
+
+class CartController extends AsyncNotifier<CartState> {
+  CartRepository get _repository => ref.read(cartRepositoryProvider);
+
   @override
-  CartState build() => const CartState(items: <CartLineItem>[]);
+  Future<CartState> build() async {
+    final session = ref.watch(sessionProvider);
+    if (session == null) return const CartState(items: <CartLineItem>[]);
+    return _toState(await ref.watch(cartRepositoryProvider).fetchCart());
+  }
 
-  void addItem(CartLineItem item) {
-    final index = state.items.indexWhere(
-      (existing) => existing.signature == item.signature,
+  /// Muat ulang isi cart dari server.
+  Future<void> refresh() async {
+    state = AsyncData(await _repository.fetchCart().then(_toState));
+  }
+
+  Future<void> addItem({
+    required String menuId,
+    required int quantity,
+    String? note,
+    List<CartOptionSelection> options = const [],
+  }) {
+    return _apply(
+      (repository) => repository.addItem(
+        menuId: menuId,
+        quantity: quantity,
+        note: note,
+        options: options,
+      ),
     );
-    if (index < 0) {
-      final quantity = item.quantity.clamp(1, 20);
-      final normalized = quantity == item.quantity
-          ? item
-          : item.copyWith(quantity: quantity);
-      state = state.copyWith(
-        items: List.unmodifiable([...state.items, normalized]),
-      );
-      return;
+  }
+
+  Future<void> updateItem({
+    required String cartItemId,
+    required String? note,
+    int? quantity,
+    List<CartOptionSelection> options = const [],
+  }) {
+    return _apply(
+      (repository) => repository.updateItem(
+        cartItemId: cartItemId,
+        note: note,
+        quantity: quantity,
+        options: options,
+      ),
+    );
+  }
+
+  Future<void> setQuantity(String cartItemId, int quantity) {
+    return _apply(
+      (repository) => repository.setItemQuantity(cartItemId, quantity),
+    );
+  }
+
+  Future<void> setItemNote(String cartItemId, String? note) {
+    return _apply((repository) => repository.setItemNote(cartItemId, note));
+  }
+
+  Future<void> removeItem(String cartItemId) {
+    return _apply((repository) => repository.removeItem(cartItemId));
+  }
+
+  Future<void> selectPaymentMethod(String id) {
+    if (!cartPaymentOptions.any((option) => option.id == id)) {
+      return Future.value();
     }
-    final next = [...state.items];
-    next[index] = next[index].copyWith(
-      quantity: (next[index].quantity + item.quantity).clamp(1, 20),
+    return _apply((repository) => repository.setPaymentMethod(id));
+  }
+
+  Future<void> selectFulfillment(FulfillmentMode mode) {
+    if (mode == FulfillmentMode.delivery &&
+        !(state.value?.deliveryEnabled ?? false)) {
+      return Future.value();
+    }
+    return _apply(
+      (repository) => repository.setFulfillment(switch (mode) {
+        FulfillmentMode.none => null,
+        FulfillmentMode.delivery => 'delivery',
+        FulfillmentMode.pickup => 'pickup',
+      }),
     );
-    state = state.copyWith(items: List.unmodifiable(next));
   }
 
-  void setQuantity(String id, int quantity) {
-    final index = state.items.indexWhere((item) => item.id == id);
-    if (index < 0) return;
-    final next = [...state.items];
-    next[index] = next[index].copyWith(quantity: quantity.clamp(1, 20));
-    state = state.copyWith(items: List.unmodifiable(next));
+  Future<void> setAddress(String? addressId) {
+    return _apply((repository) => repository.setAddress(addressId));
   }
 
-  void incrementItem(String id) {
-    final item = _itemById(id);
-    if (item == null) return;
-    setQuantity(id, item.quantity + 1);
+  Future<void> setNote(String? note) {
+    return _apply((repository) => repository.setNote(note));
   }
 
-  void decrementItem(String id) {
-    final item = _itemById(id);
-    if (item == null) return;
-    setQuantity(id, item.quantity - 1);
+  Future<void> clear() async {
+    await _repository.clear();
+    if (!ref.mounted) return;
+    state = AsyncData(_toState(await _repository.fetchCart()));
   }
 
-  /// Mengganti item dengan `id` yang sama, mis. setelah mengedit pilihan.
-  void updateItem(CartLineItem item) {
-    final index = state.items.indexWhere((existing) => existing.id == item.id);
-    if (index < 0) return;
-    final next = [...state.items];
-    next[index] = item;
-    state = state.copyWith(items: List.unmodifiable(next));
-  }
-
-  void removeItem(String id) {
-    final next = state.items.where((item) => item.id != id).toList();
-    state = state.copyWith(items: List.unmodifiable(next));
-  }
-
-  void selectPaymentMethod(String id) {
-    if (!cartPaymentOptions.any((option) => option.id == id)) return;
-    state = state.copyWith(paymentMethodId: id);
-  }
-
-  void selectFulfillment(FulfillmentMode mode) {
-    state = state.copyWith(fulfillment: mode);
-  }
-
-  void setItemNote(String id, String value) {
-    final index = state.items.indexWhere((item) => item.id == id);
-    if (index < 0) return;
-    final trimmed = value.trim();
-    final next = [...state.items];
-    next[index] = next[index].withNote(trimmed.isEmpty ? null : trimmed);
-    state = state.copyWith(items: List.unmodifiable(next));
-  }
-
-  CartLineItem? itemById(String id) => _itemById(id);
-
-  CartLineItem? _itemById(String id) {
-    for (final item in state.items) {
+  /// Item aktif, dipakai halaman edit untuk mengisi pilihan awal.
+  CartLineItem? itemById(String id) {
+    for (final item in state.value?.items ?? const <CartLineItem>[]) {
       if (item.id == id) return item;
     }
     return null;
   }
+
+  Future<void> _apply(
+    Future<CartSnapshot> Function(CartRepository repository) action,
+  ) async {
+    final snapshot = await action(_repository);
+    if (!ref.mounted) return;
+    state = AsyncData(_toState(snapshot));
+  }
+
+  CartState _toState(CartSnapshot snapshot) {
+    final deliveryEnabled = snapshot.outlet.deliveryEnabled;
+    return CartState(
+      items: [for (final item in snapshot.items) _toLineItem(item)],
+      serviceFee: snapshot.outlet.serviceFee,
+      deliveryFee: snapshot.outlet.deliveryFeeFlat,
+      paymentMethodId: snapshot.paymentMethod ?? cartDefaultPaymentMethodId,
+      fulfillment: switch (snapshot.fulfillment) {
+        'pickup' => FulfillmentMode.pickup,
+        'delivery' when deliveryEnabled => FulfillmentMode.delivery,
+        _ => FulfillmentMode.none,
+      },
+      note: snapshot.note ?? '',
+      outletName: snapshot.outlet.name,
+      deliveryEnabled: deliveryEnabled,
+    );
+  }
+
+  CartLineItem _toLineItem(CartItem item) {
+    final options = item.options;
+    return CartLineItem(
+      id: item.id,
+      menuId: item.menuId,
+      name: item.name,
+      imageSeed: item.slug,
+      unitPrice: item.unitPrice,
+      quantity: item.quantity,
+      note: item.note,
+      spiceLevel: _spiceLevel(options),
+      temperature: _firstLabel(options, 'suhu'),
+      toppingIds: [
+        for (final option in options)
+          if (option.groupSlug.startsWith('topping-')) option.optionSlug,
+      ],
+      kuahId: _firstSlug(options, 'kuah'),
+      toppingQuantities: {
+        for (final option in options)
+          if (option.groupSlug.startsWith('topping-'))
+            option.optionSlug: option.quantity,
+      },
+      optionLines: _optionLines(options),
+      canEdit: options.isNotEmpty,
+      isCustomize: options.any((option) => option.groupSlug == 'kuah'),
+    );
+  }
+
+  int? _spiceLevel(List<CartOption> options) {
+    for (final option in options) {
+      if (!option.optionSlug.startsWith('level-')) continue;
+      final level = int.tryParse(option.optionSlug.substring('level-'.length));
+      if (level != null) return level;
+    }
+    return null;
+  }
+
+  String? _firstSlug(List<CartOption> options, String groupSlug) {
+    for (final option in options) {
+      if (option.groupSlug == groupSlug) return option.optionSlug;
+    }
+    return null;
+  }
+
+  String? _firstLabel(List<CartOption> options, String groupSlug) {
+    for (final option in options) {
+      if (option.groupSlug == groupSlug) return option.optionLabel;
+    }
+    return null;
+  }
+
+  List<CartItemOptionLine> _optionLines(List<CartOption> options) {
+    final lines = <CartItemOptionLine>[];
+    for (final option in options) {
+      final value = option.quantity > 1
+          ? '${option.optionLabel} (${option.quantity})'
+          : option.optionLabel;
+      if (lines.isNotEmpty && lines.last.label == option.groupLabel) {
+        final previous = lines.removeLast();
+        lines.add(
+          CartItemOptionLine(
+            label: previous.label,
+            values: [...previous.values, value],
+          ),
+        );
+      } else {
+        lines.add(
+          CartItemOptionLine(label: option.groupLabel, values: [value]),
+        );
+      }
+    }
+    return lines;
+  }
 }
 
-final cartProvider = NotifierProvider<CartNotifier, CartState>(
-  CartNotifier.new,
+final cartProvider = AsyncNotifierProvider<CartController, CartState>(
+  CartController.new,
 );

@@ -108,5 +108,18 @@ select count(*) from orders;                               -- permission denied
 rollback;
 ```
 
+```sql
+-- 6. User B tidak bisa membaca cart/alamat user A.
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<uuid-user-b>","role":"authenticated"}';
+
+select count(*) from carts;                                -- 0
+select count(*) from addresses;                            -- 0
+select count(*) from cart_lines;                           -- 0
+
+rollback;
+```
+
 Catat hasilnya di laporan. Jangan mengklaim RLS teruji tanpa menjalankan query
 ini.

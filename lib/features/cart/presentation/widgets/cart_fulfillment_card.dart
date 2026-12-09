@@ -10,10 +10,14 @@ class CartFulfillmentCard extends StatelessWidget {
     super.key,
     required this.mode,
     required this.onChanged,
+    this.deliveryEnabled = false,
   });
 
   final FulfillmentMode mode;
   final ValueChanged<FulfillmentMode> onChanged;
+
+  /// Pilot pickup-only: delivery tampil nonaktif dengan keterangan.
+  final bool deliveryEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +29,12 @@ class CartFulfillmentCard extends StatelessWidget {
     final delivery = _FulfillmentTile(
       icon: Icons.delivery_dining_rounded,
       title: 'Delivery',
-      subtitle: 'Diantar ke Alamat',
-      selected: mode == FulfillmentMode.delivery,
-      onTap: () => onChanged(FulfillmentMode.delivery),
+      subtitle: deliveryEnabled
+          ? 'Diantar ke Alamat'
+          : 'Delivery belum tersedia',
+      selected: deliveryEnabled && mode == FulfillmentMode.delivery,
+      enabled: deliveryEnabled,
+      onTap: deliveryEnabled ? () => onChanged(FulfillmentMode.delivery) : null,
     );
     final pickup = _FulfillmentTile(
       icon: Icons.storefront_rounded,
@@ -121,33 +128,37 @@ class _FulfillmentTile extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
+    this.enabled = true,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
+    final isOn = enabled && selected;
 
     return Semantics(
       button: true,
-      checked: selected,
+      enabled: enabled,
+      checked: isOn,
       inMutuallyExclusiveGroup: true,
       label: '$title. $subtitle',
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
-        color: selected ? scheme.primaryFixed : scheme.surface,
+        color: isOn ? scheme.primaryFixed : scheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: context.radius.mdRadius,
           side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant,
+            color: isOn ? scheme.primary : scheme.outlineVariant,
             width: 2,
           ),
         ),
@@ -164,16 +175,14 @@ class _FulfillmentTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: selected ? scheme.primary : scheme.surfaceContainer,
+                    color: isOn ? scheme.primary : scheme.surfaceContainer,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     icon,
                     size: 22,
-                    color: selected
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
+                    color: isOn ? scheme.onPrimary : scheme.onSurfaceVariant,
                   ),
                 ),
                 SizedBox(height: spacing.xs + 2),
@@ -184,7 +193,7 @@ class _FulfillmentTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    color: isOn ? scheme.primary : scheme.onSurfaceVariant,
                   ),
                 ),
                 SizedBox(height: spacing.xs),

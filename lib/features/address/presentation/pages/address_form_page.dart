@@ -9,7 +9,7 @@ import '../../../../core/ui/app_category_chip.dart';
 import '../../../../core/ui/app_section_header.dart';
 import '../../../../core/ui/app_text_field.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
-import '../models/saved_address.dart';
+import '../../domain/entities/saved_address.dart';
 import '../providers/address_provider.dart';
 import '../widgets/address_form_section.dart';
 import '../widgets/address_location_card.dart';
@@ -44,31 +44,36 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
   bool _isPrimary = false;
   bool _primaryLocked = false;
   bool _isSaving = false;
+  bool _hydrated = false;
 
   bool get _isNew => widget.addressId == null;
 
-  bool get _notFound => !_isNew && _existing == null;
+  bool get _notFound => !_isNew && _hydrated && _existing == null;
 
   @override
   void initState() {
     super.initState();
-    _existing = _isNew
-        ? null
-        : ref.read(addressProvider.notifier).addressById(widget.addressId!);
+    _labelController = TextEditingController();
+    _nameController = TextEditingController();
+    _phoneController = TextEditingController();
+    _addressController = TextEditingController();
+    _detailController = TextEditingController();
+    _noteController = TextEditingController();
+  }
 
-    final existing = _existing;
-    _labelController = TextEditingController(text: existing?.label ?? '');
-    _nameController = TextEditingController(
-      text: existing?.recipientName ?? '',
-    );
-    _phoneController = TextEditingController(text: existing?.phone ?? '');
-    _addressController = TextEditingController(
-      text: existing?.addressLine ?? '',
-    );
-    _detailController = TextEditingController(text: existing?.detail ?? '');
-    _noteController = TextEditingController(text: existing?.note ?? '');
+  /// Mengisi form sekali setelah daftar alamat dari database tersedia.
+  void _hydrate(SavedAddress? existing, int total) {
+    if (_hydrated) return;
+    _hydrated = true;
+    _existing = existing;
 
     if (existing != null) {
+      _labelController.text = existing.label;
+      _nameController.text = existing.recipientName;
+      _phoneController.text = existing.phone;
+      _addressController.text = existing.addressLine;
+      _detailController.text = existing.detail;
+      _noteController.text = existing.note;
       _location = AddressPicked(
         latitude: existing.latitude,
         longitude: existing.longitude,
@@ -76,7 +81,6 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
       );
     }
 
-    final total = ref.read(addressProvider).addresses.length;
     _primaryLocked = existing != null && total == 1;
     _isPrimary = _primaryLocked || (existing?.isPrimary ?? total == 0);
   }
@@ -149,7 +153,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
     final valid = _formKey.currentState?.validate() ?? false;
     if (_location == null) {
       setState(() => _locationError = 'Pilih lokasi di peta.');
@@ -160,7 +164,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
 
     final picked = _location!;
     final address = SavedAddress(
-      id: _existing?.id ?? 'addr-${DateTime.now().microsecondsSinceEpoch}',
+      id: _existing?.id ?? '',
       label: _labelController.text.trim(),
       recipientName: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
@@ -174,14 +178,24 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
 
     setState(() => _isSaving = true);
 
-    if (_existing == null) {
-      ref.read(addressProvider.notifier).add(address);
-      _showMessage('Alamat berhasil disimpan.');
-    } else {
-      ref.read(addressProvider.notifier).update(address);
-      _showMessage('Alamat berhasil diperbarui.');
+    try {
+      if (_existing == null) {
+        await ref.read(addressProvider.notifier).add(address);
+        if (!mounted) return;
+        _showMessage('Alamat berhasil disimpan.');
+      } else {
+        await ref.read(addressProvider.notifier).edit(address);
+        if (!mounted) return;
+        _showMessage('Alamat berhasil diperbarui.');
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      _showMessage('Alamat gagal disimpan. Coba lagi.');
+      return;
     }
 
+    if (!mounted) return;
     context.pop();
   }
 
@@ -213,7 +227,14 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
 
     if (confirmed != true || !mounted) return;
 
-    ref.read(addressProvider.notifier).remove(existing.id);
+    try {
+      await ref.read(addressProvider.notifier).remove(existing.id);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal menghapus alamat. Coba lagi.');
+      return;
+    }
+    if (!mounted) return;
     _showMessage('Alamat dihapus.');
     context.pop();
   }
@@ -240,6 +261,37 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
   @override
   Widget build(BuildContext context) {
     final title = _isNew ? 'Tambah Alamat' : 'Ubah Alamat';
+    final addressesAsync = ref.watch(addressProvider);
+    final addresses = addressesAsync.value;
+
+    if (addresses != null) {
+      SavedAddress? existing;
+      if (!_isNew) {
+        for (final address in addresses) {
+          if (address.id == widget.addressId) existing = address;
+        }
+      }
+      _hydrate(existing, addresses.length);
+    }
+
+    if (!_hydrated) {
+      if (addressesAsync.hasError) {
+        return Scaffold(
+          appBar: _buildAppBar(context, title),
+          body: AppEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Alamat gagal dimuat',
+            message: 'Periksa koneksi internet lalu coba lagi.',
+            actionLabel: 'Coba Lagi',
+            onAction: () => ref.invalidate(addressProvider),
+          ),
+        );
+      }
+      return Scaffold(
+        appBar: _buildAppBar(context, title),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
 
     if (_notFound) {
       return Scaffold(

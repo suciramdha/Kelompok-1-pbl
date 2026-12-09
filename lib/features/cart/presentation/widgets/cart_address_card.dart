@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
-import '../mock/cart_mock.dart';
+import '../models/cart_address.dart';
 import 'cart_section_card.dart';
 
 /// Kartu alamat pengantaran: label, tag alamat utama, catatan, dan badge UMKM.

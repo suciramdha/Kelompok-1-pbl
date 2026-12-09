@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_badge.dart';
-import '../models/saved_address.dart';
+import '../../domain/entities/saved_address.dart';
 
 enum _AddressMenuAction { setPrimary, edit, delete }
 

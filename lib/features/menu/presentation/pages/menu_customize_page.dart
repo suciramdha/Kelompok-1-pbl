@@ -11,7 +11,7 @@ import '../../../../core/ui/app_note_field.dart';
 import '../../../../core/ui/app_option_card.dart';
 import '../../../../core/ui/app_section_header.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
-import '../../../cart/presentation/models/cart_line_item.dart';
+import '../../../cart/domain/entities/cart_option.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../auth/presentation/auth_gate.dart';
 import '../providers/customize_provider.dart';
@@ -118,24 +118,45 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
     final existing = editId == null
         ? null
         : ref.read(cartProvider.notifier).itemById(editId);
-    final item = CartLineItem(
-      id: editId ?? 'cart-${DateTime.now().microsecondsSinceEpoch}',
-      menuId: state.product.id,
-      name: state.product.name,
-      imageSeed: state.product.imageSeed,
-      unitPrice: state.total,
-      quantity: existing?.quantity ?? 1,
-      note: note.isEmpty ? null : note,
-      spiceLevel: state.spiceLevel,
-      kuahId: state.kuahId,
-      toppingQuantities: Map<String, int>.unmodifiable(state.quantities),
-      optionLines: _optionLines(state),
-      canEdit: true,
-      isCustomize: true,
-    );
+    final options = <CartOptionSelection>[
+      for (final option in state.product.kuahOptions)
+        if (option.id == state.kuahId)
+          CartOptionSelection(optionId: option.optionId),
+      for (final level in state.product.spiceLevels)
+        if (level.level == state.spiceLevel)
+          CartOptionSelection(optionId: level.optionId),
+      for (final group in state.product.toppingGroups)
+        for (final topping in group.toppings)
+          if (state.quantityOf(topping.id) > 0)
+            CartOptionSelection(
+              optionId: topping.optionId,
+              quantity: state.quantityOf(topping.id),
+            ),
+    ];
     final cart = ref.read(cartProvider.notifier);
+    try {
+      if (editId != null) {
+        await cart.updateItem(
+          cartItemId: editId,
+          note: note,
+          quantity: existing?.quantity,
+          options: options,
+        );
+      } else {
+        await cart.addItem(
+          menuId: state.product.menuUuid,
+          quantity: 1,
+          note: note,
+          options: options,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showValidation('Gagal menyimpan keranjang. Coba lagi.');
+      return;
+    }
+    if (!mounted) return;
     if (editId != null) {
-      cart.updateItem(item);
       if (context.canPop()) {
         context.pop(true);
       } else {
@@ -143,41 +164,7 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
       }
       return;
     }
-    cart.addItem(item);
     _showAddedToast();
-  }
-
-  List<CartItemOptionLine> _optionLines(CustomizeState state) {
-    final lines = <CartItemOptionLine>[];
-    for (final option in state.product.kuahOptions) {
-      if (option.id != state.kuahId) continue;
-      lines.add(CartItemOptionLine(label: 'Kuah', values: [option.name]));
-      break;
-    }
-    for (final level in state.product.spiceLevels) {
-      if (level.level != state.spiceLevel) continue;
-      lines.add(
-        CartItemOptionLine(
-          label: 'Tingkat Kepedasan',
-          values: ['Level ${level.level} ${level.name}'],
-        ),
-      );
-      break;
-    }
-    final toppings = <String>[];
-    for (final group in state.product.toppingGroups) {
-      for (final topping in group.toppings) {
-        final quantity = state.quantityOf(topping.id);
-        if (quantity <= 0) continue;
-        toppings.add(
-          quantity > 1 ? '${topping.name} ($quantity)' : topping.name,
-        );
-      }
-    }
-    if (toppings.isNotEmpty) {
-      lines.add(CartItemOptionLine(label: 'Topping', values: toppings));
-    }
-    return lines;
   }
 
   String? _validationMessage(CustomizeState state) {

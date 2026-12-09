@@ -7,30 +7,35 @@ import 'package:lokuak/features/menu/presentation/widgets/menu_hero.dart';
 const _toppings = <ToppingOption>[
   ToppingOption(
     id: 'telur-ekstra',
+    optionId: 'opt-telur-ekstra',
     name: 'Telur Mata Sapi / Dadar Ekstra',
     description: 'Setengah matang / matang',
     price: 4000,
   ),
   ToppingOption(
     id: 'sosis-bakar',
+    optionId: 'opt-sosis-bakar',
     name: 'Sosis Bakar Iris',
     description: 'Sosis sapi smoky gurih',
     price: 3000,
   ),
   ToppingOption(
     id: 'bakso-goreng',
+    optionId: 'opt-bakso-goreng',
     name: 'Bakso Sapi Goreng Crispy',
     description: 'Garing luar, empuk dagingnya',
     price: 4000,
   ),
   ToppingOption(
     id: 'kerupuk-bawang',
+    optionId: 'opt-kerupuk-bawang',
     name: 'Kerupuk Bawang Pedas Gurih',
     description: 'Kriuk renyah tabur bubuk cabai',
     price: 2000,
   ),
   ToppingOption(
     id: 'pangsit-goreng',
+    optionId: 'opt-pangsit-goreng',
     name: 'Pangsit Goreng Renyah',
     description: 'Isi olahan ayam cincang mini (3 pcs)',
     price: 3000,
@@ -62,6 +67,7 @@ const _spiceOptions = <AppSpiceOption>[
 
 const mieRawitDetail = MenuDetailModel(
   id: 'mie-rawit-hijau',
+  menuUuid: 'menu-mie-rawit-hijau',
   name: 'Mie Rawit Hijau',
   description:
       'Mie kenyal gurih dibalut bumbu uleg cabe rawit hijau segar khas racikan '
@@ -84,6 +90,7 @@ const mieRawitDetail = MenuDetailModel(
 
 const nasiGorengSpesialDetail = MenuDetailModel(
   id: 'nasi-goreng-spesial',
+  menuUuid: 'menu-nasi-goreng-spesial',
   name: 'Nasi Goreng',
   description: 'Nasi goreng wangi smoky dengan suwiran ayam & telur.',
   price: 12000,
@@ -93,6 +100,7 @@ const nasiGorengSpesialDetail = MenuDetailModel(
 
 const mieJontorDetail = MenuDetailModel(
   id: 'mie-jontor',
+  menuUuid: 'menu-mie-jontor',
   name: 'Mie Jontor',
   description: 'Olahan mie kuah nyemek super pedas cabe merah.',
   price: 12000,
@@ -103,6 +111,7 @@ const mieJontorDetail = MenuDetailModel(
 
 const nasiAyamPenyetKorekDetail = MenuDetailModel(
   id: 'nasi-ayam-penyet-korek',
+  menuUuid: 'menu-nasi-ayam-penyet-korek',
   name: 'Nasi Ayam Penyet',
   description: 'Ayam goreng gurih digeprek sambal korek minyak panas.',
   price: 18000,
@@ -112,6 +121,7 @@ const nasiAyamPenyetKorekDetail = MenuDetailModel(
 
 const mieNarakoDetail = MenuDetailModel(
   id: 'mie-narako',
+  menuUuid: 'menu-mie-narako',
   name: 'Mie Narako',
   description: 'Sensasi pedas manis rempah khas Seblak Lokuak.',
   price: 12000,
@@ -122,6 +132,7 @@ const mieNarakoDetail = MenuDetailModel(
 
 const nasgorAyamPenyetDetail = MenuDetailModel(
   id: 'nasgor-ayam-penyet',
+  menuUuid: 'menu-nasgor-ayam-penyet',
   name: 'Nasi Goreng Ayam Penyet',
   description: 'Kombinasi nasi goreng spesial + paha ayam penyet pedas.',
   price: 22000,
@@ -131,6 +142,7 @@ const nasgorAyamPenyetDetail = MenuDetailModel(
 
 const nasiKatsuSambalBawangDetail = MenuDetailModel(
   id: 'nasi-katsu-sambal-bawang',
+  menuUuid: 'menu-nasi-katsu-sambal-bawang',
   name: 'Nasi Chicken Katsu',
   description: 'Chicken katsu renyah berpadu sambal bawang melimpah.',
   price: 15000,
@@ -140,6 +152,7 @@ const nasiKatsuSambalBawangDetail = MenuDetailModel(
 
 const minasDetail = MenuDetailModel(
   id: 'minas',
+  menuUuid: 'menu-minas',
   name: 'MieNas',
   description: 'Paduan mie goreng dan nasi goreng khas porsi kenyang.',
   price: 15000,
@@ -149,6 +162,7 @@ const minasDetail = MenuDetailModel(
 
 const nugetCrispyDetail = MenuDetailModel(
   id: 'nuget-crispy',
+  menuUuid: 'menu-nuget-crispy',
   name: 'Nuget Goreng',
   description: '5 pcs renyah + saus.',
   price: 10000,
@@ -157,6 +171,7 @@ const nugetCrispyDetail = MenuDetailModel(
 
 const sosisMekarDetail = MenuDetailModel(
   id: 'sosis-mekar',
+  menuUuid: 'menu-sosis-mekar',
   name: 'Sosis Goreng',
   description: 'Bumbu tabur balado.',
   price: 10000,
@@ -165,6 +180,7 @@ const sosisMekarDetail = MenuDetailModel(
 
 const kentangGurihDetail = MenuDetailModel(
   id: 'kentang-gurih',
+  menuUuid: 'menu-kentang-gurih',
   name: 'Kentang Goreng',
   description: 'Renyah rasa keju/asin.',
   price: 10000,
@@ -173,6 +189,7 @@ const kentangGurihDetail = MenuDetailModel(
 
 const piscokLumerDetail = MenuDetailModel(
   id: 'piscok-lumer',
+  menuUuid: 'menu-piscok-lumer',
   name: 'Pisang Coklat',
   description: 'Kulit krispi isi cokelat.',
   price: 10000,
@@ -181,6 +198,7 @@ const piscokLumerDetail = MenuDetailModel(
 
 const chickenKatsuAlacarteDetail = MenuDetailModel(
   id: 'chicken-katsu-alacarte',
+  menuUuid: 'menu-chicken-katsu-alacarte',
   name: 'Chicken Katsu',
   description: 'Daging ayam tebal fillet murni.',
   price: 12000,
@@ -189,6 +207,7 @@ const chickenKatsuAlacarteDetail = MenuDetailModel(
 
 const tehTelurPadangDetail = MenuDetailModel(
   id: 'teh-telur-padang',
+  menuUuid: 'menu-teh-telur-padang',
   name: 'Teh Telur',
   description: 'Stamina & creamy nikmat berbusa.',
   price: 10000,
@@ -197,6 +216,7 @@ const tehTelurPadangDetail = MenuDetailModel(
 
 const tehEsJumboDetail = MenuDetailModel(
   id: 'teh-es-jumbo',
+  menuUuid: 'menu-teh-es-jumbo',
   name: 'Teh Es',
   description: 'Penyegar dahaga porsi gelas besar.',
   price: 5000,
@@ -205,6 +225,7 @@ const tehEsJumboDetail = MenuDetailModel(
 
 const esKosongDetail = MenuDetailModel(
   id: 'es-kosong',
+  menuUuid: 'menu-es-kosong',
   name: 'Es Kosong',
   description: 'Air mineral dingin & es batu kristal.',
   price: 2000,
@@ -213,6 +234,7 @@ const esKosongDetail = MenuDetailModel(
 
 const jusJerukDetail = MenuDetailModel(
   id: 'jus-jeruk',
+  menuUuid: 'menu-jus-jeruk',
   name: 'Jus Jeruk',
   description: 'Jeruk peras asli kaya vitamin C.',
   price: 10000,
@@ -222,6 +244,7 @@ const jusJerukDetail = MenuDetailModel(
 
 const jusPokatDetail = MenuDetailModel(
   id: 'jus-pokat',
+  menuUuid: 'menu-jus-pokat',
   name: 'Jus Pokat',
   description: 'Alpukat mentega legit dengan susu cokelat.',
   price: 10000,
@@ -230,6 +253,7 @@ const jusPokatDetail = MenuDetailModel(
 
 const seblakPrasmananDetail = MenuDetailModel(
   id: 'seblak-prasmanan-komplit',
+  menuUuid: 'menu-seblak-prasmanan-komplit',
   name: 'Seblak Prasmanan',
   description: 'Pilih kuah Original Kencur, Pedas Korea, atau Tomyum. Bebas pilih aneka topping!',
   price: 10000,

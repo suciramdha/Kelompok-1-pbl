@@ -4,7 +4,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
-import '../models/saved_address.dart';
+import '../../domain/entities/saved_address.dart';
 import 'address_map_pin.dart';
 
 /// Kartu lokasi pengantaran di form alamat.

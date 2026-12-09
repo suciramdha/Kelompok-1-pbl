@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
-import '../mock/cart_mock.dart';
+import '../models/cart_payment_option.dart';
 import 'cart_section_card.dart';
 
 /// Section metode pembayaran single-select.

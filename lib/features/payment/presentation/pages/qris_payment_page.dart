@@ -51,8 +51,11 @@ class _QrisPaymentPageState extends ConsumerState<QrisPaymentPage> {
     final scheme = Theme.of(context).colorScheme;
     final spacing = context.spacing;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
-    final amount = ref.watch(cartProvider).total;
-    final result = ref.watch(qrisResultProvider(amount));
+    final cartAsync = ref.watch(cartProvider);
+    final amount = cartAsync.value?.total ?? 0;
+    final result = cartAsync.hasValue
+        ? ref.watch(qrisResultProvider(amount))
+        : const AsyncValue<QrisResult>.loading();
 
     final (content, actionBar) = _buildState(context, result, amount);
 
