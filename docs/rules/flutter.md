@@ -1,7 +1,8 @@
 # Flutter Implementation Rules
 
 > Aturan teknis untuk semua task UI/Flutter. Baca `AGENTS.md` lebih dulu.
-> Proyek ini frontend-only; tidak ada database/backend/API.
+> Data dibaca dari Supabase lewat repository; aturan backend ada di
+> `docs/rules/backend.md`.
 
 **Dokumen terkait:**
 
@@ -9,6 +10,7 @@
 - `docs/design/components.md` — registry komponen
 - `docs/rules/reuse.md` — keputusan reusable/komponen
 - `docs/rules/design-to-code.md` — workflow desain/MCP
+- `docs/rules/backend.md` — migrasi, RLS, RPC, secrets
 
 ---
 
@@ -31,6 +33,9 @@ lib/
       app_elevation.dart
       app_motion.dart
   core/
+    supabase/
+      supabase_client.dart
+      database_types.dart
     ui/
     layout/
     constants/
@@ -38,6 +43,12 @@ lib/
     utils/
   features/
     <fitur>/
+      data/
+        models/
+        repositories/
+      domain/
+        entities/
+        repositories/
       presentation/
         pages/
         widgets/
@@ -48,8 +59,10 @@ lib/
     mock/
 ```
 
-Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
-`data/` atau `domain/` sampai backend/database ditentukan.
+`data/` berisi DTO dan implementasi Supabase; `domain/` berisi entity dan
+interface repository. Widget hanya berkomunikasi dengan provider, provider
+dengan repository. **DILARANG** memanggil Supabase langsung dari widget atau
+menaruh tipe Postgrest di layer presentasi.
 
 ---
 
@@ -128,18 +141,23 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
 
 ---
 
-## 3. Riverpod — UI-only
+## 3. Riverpod & repository
 
-- Gunakan `flutter_riverpod` untuk state UI; bukan untuk backend.
-- `Provider` hanya untuk dependency UI ringan atau state layar.
-- **DILARANG** membuat provider repository/API/database.
-- **DILARANG** memakai `FutureProvider`/`StreamProvider` untuk simulasi backend.
-- `NotifierProvider`/`AsyncNotifierProvider` hanya untuk state layar.
+- `flutter_riverpod` untuk state UI dan penyedia repository.
+- Provider repository boleh ada; implementasinya di `data/`, interface di
+  `domain/`.
+- Widget **DILARANG** memanggil Supabase/Postgrest langsung; akses lewat
+  repository.
+- `AsyncNotifierProvider` untuk data async yang bisa berubah (cart, pesanan,
+  profil); `FutureProvider` untuk query baca-saja.
+- `NotifierProvider` untuk state layar murni (filter, pilihan form).
+- Error backend dipetakan ke error domain di repository, bukan di widget.
 - `ref.watch` di build; `ref.read` di callback.
 - Provider screen-scoped memakai `autoDispose`; app-wide baru keep-alive.
 - Jangan menaruh `BuildContext` atau navigasi di provider.
 - Jangan membungkus semua state UI ke provider; state ephemeral boleh lokal.
-- Test provider memakai `ProviderScope` override.
+- Test provider memakai `ProviderScope` override dengan repository palsu.
+- Realtime memakai stream repository; jangan membuat subscription di widget.
 
 ---
 
@@ -150,7 +168,8 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
 - Gunakan `context.go`/`context.push`, bukan `Navigator.push` untuk route normal.
 - `ShellRoute` atau `StatefulShellRoute.indexedStack` untuk bottom navigation.
 - Parameter route harus terketik; jangan hardcode path string di widget.
-- Belum ada auth; **DILARANG** membuat guard/redirect palsu.
+- Redirect berdasarkan sesi dan role nyata (Supabase Auth). **DILARANG**
+  membuat guard/redirect palsu atau menebak role dari UI.
 - Dialog dan bottom sheet tetap boleh `showDialog`/`showModalBottomSheet`.
 - Jangan membuat route yang belum dipakai.
 - Jangan memakai web URL strategy atau fitur browser.
@@ -265,8 +284,9 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
   ketikan.
 - Jangan memakai Google Maps, Mapbox, atau API berbayar tanpa keputusan produk
   dan persetujuan dependency.
-- Alamat tersimpan tetap state UI in-memory; tidak ada database/backend/
-  repository/persistence sampai backend disetujui.
+- Alamat tersimpan ada di tabel `addresses`; satu alamat utama per user dijaga
+  index unik parsial. Jangan menyimpan alamat di state global.
+- Koordinat disimpan `numeric(9,6)`; jangan membulatkan di UI.
 - Widget test tidak boleh memuat tile jaringan; uji service/provider dan UI di
   luar peta, atau override provider geocoding/lokasi.
 
@@ -321,6 +341,8 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
   untuk iterasi rutin.
 - Iterasi UI memakai hot reload `r` / hot restart `R`.
 - Widget test untuk shared widget, state penting, dan layout 320–430.
+- Repository diuji lewat fake; jangan memanggil Supabase asli dari
+  `flutter test`.
 - Test `AppNetworkImage` tanpa network (loading/error/fallback).
 - Jangan menambah package mock network tanpa persetujuan.
 - Gunakan viewport handphone, misalnya 390×844, di widget test.
@@ -329,16 +351,22 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
 
 ---
 
-## 12. Mock data & batas backend
+## 12. Data, repository & mock
 
-- Mock data disimpan di `features/<fitur>/presentation/mock/` atau `shared/mock/`.
-- File mock wajib diawali `// MOCK ONLY — hapus saat backend tersedia.`
-- Mock hanya list/map in-memory; tidak ada persistence.
-- **DILARANG** membuat `fromJson`/`toJson`, schema, migration, SQL, atau API
-  contract.
-- Jika UI butuh data, pakai mock langsung; jangan membuat repository palsu.
+- Akses data lewat interface repository di `domain/repositories/`; implementasi
+  Supabase di `data/repositories/`.
+- DTO di `data/models/` punya `fromRow`/`toRow`; entity di `domain/entities/`
+  tidak tahu Supabase.
+- Repository memetakan error Postgres ke error domain (`AuthRequired`,
+  `PermissionDenied`, `NotFound`, `ValidationFailed`, `NetworkFailure`).
+- Query memilih kolom yang dipakai; jangan `select('*')` di layar besar.
+- Mutasi yang melibatkan uang/status lewat RPC, bukan update langsung.
+- Mock hanya untuk test/dev fixture, disimpan di `presentation/mock/` atau
+  `shared/mock/`, wajib diawali `// MOCK ONLY`.
+- Mock **bukan** sumber data aplikasi; jangan fallback diam-diam ke mock saat
+  query gagal.
 - Jangan memakai `Future.delayed` untuk simulasi loading.
-- Jangan menambahkan package database/backend tanpa persetujuan.
+- Jangan menaruh kunci Supabase atau `service_role` di kode.
 
 ---
 
@@ -349,5 +377,8 @@ Struktur ini hanya organisasi UI, bukan arsitektur final. **DILARANG** membuat
 - Jangan melakukan refactor atau rename file yang tidak terkait.
 - Jangan melakukan mass formatting.
 - Jangan menulis secret, API key, atau token ke kode/log.
+- Jangan menjalankan operasi tulis ke project Supabase produksi; siapkan
+  migrasi dan perintahnya untuk pengguna.
+- Jangan mengedit migrasi yang sudah diterapkan; buat migrasi baru.
 - Tanya sebelum menjalankan perintah destruktif atau upgrade dependency.
 - Jangan commit kecuali diminta.

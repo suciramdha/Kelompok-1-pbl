@@ -122,7 +122,8 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
   memperbarui nama, username, telepon, dan email di memori.
 - `ProfileData` adalah view model UI; tanpa `fromJson`/`toJson`.
 - `/profile` memakai `profileProvider`, sehingga hasil simpan langsung terlihat.
-- Batas backend: tidak ada database, API, repository, auth, atau persistence.
+- Data saat ini: mock in-memory; migrasi profil ke Supabase pada M2
+  (`docs/tasks/backend/README.md`).
 - Gambar: `RemoteImages.avatar(avatarSeed)` via `AppNetworkImage`; fallback
   inisial.
 
@@ -172,7 +173,7 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
 - [x] Simpan valid memperbarui provider dan kembali ke Profil.
 - [x] `Batal` dan back kembali ke Profil.
 - [x] Aksi foto dan alamat memberi SnackBar prototype; tidak ada tombol mati.
-- [x] Mock ditandai `// MOCK ONLY`; tidak ada backend/API/auth.
+- [x] Mock ditandai `// MOCK ONLY`; data masih in-memory sampai M2.
 - [x] Avatar memakai `AppNetworkImage` + fallback inisial.
 - [x] `flutter analyze` bersih.
 - [ ] E2E dan visual di HP fisik (diserahkan ke pengguna).
@@ -186,7 +187,7 @@ bersifat statis sesuai desain, bukan pengecekan ketersediaan nyata.
 | --- | --- |
 | `dart format` file terkait | Bersih, 0 file berubah |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Tidak dijalankan sesuai instruksi pengguna |
+| `flutter test` | Suite lulus (110 test); belum ada test khusus halaman (follow-up) |
 | E2E / `flutter run` | Belum dijalankan; pengguna akan melakukan e2e |
 | Visual Stitch | Belum dibandingkan di perangkat; referensi screen `9da500f...` |
 | Layout 320 / text scale 2.0 | Belum diuji |

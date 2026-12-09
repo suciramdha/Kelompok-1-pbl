@@ -31,6 +31,11 @@
 | Feature widget | `CartItemTile`, `CheckoutSummary` | `features/<fitur>/presentation/widgets/` | Khusus satu fitur |
 | Screen/page | `HomePage`, `CheckoutPage` | `features/<fitur>/presentation/pages/` | Satu route; hanya komposisi |
 | Template | `AppScaffold`, `ResponsivePage` | `lib/core/layout/` | ≥2 screen berbagi struktur |
+| Domain | entity, interface repository | `features/<fitur>/domain/` | Fitur mulai butuh data dari Supabase |
+| Data | DTO, implementasi repository | `features/<fitur>/data/` | Tabel/RPC mulai dipakai fitur |
+
+Layer `domain/` dan `data/` tidak berisi widget. Widget hanya menerima data dari
+provider; provider memanggil interface repository.
 
 `ResponsivePage` hanya untuk handphone: max width dan padding, bukan layout
 tablet/desktop.
@@ -100,7 +105,9 @@ Langkah:
 - Hardcode style di widget yang seharusnya menerima theme.
 - Duplikasi komponen yang sudah ada di registry.
 - Menaruh business logic atau navigasi di widget shared.
-- Membuat layer `data/`/`domain/` atau repository untuk widget.
+- Memanggil Supabase/Postgrest langsung dari widget atau provider UI.
+- Menaruh DTO Supabase di layer presentasi.
+- Membuat repository untuk widget murni tanpa data.
 
 ---
 

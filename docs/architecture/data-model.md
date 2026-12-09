@@ -1,0 +1,350 @@
+# Data Model — Seblak Lokuak
+
+> Bentuk tabel, kolom, policy RLS, dan RPC. Aturan operasional ada di
+> [`../rules/backend.md`](../rules/backend.md); alur sistem di
+> [`README.md`](README.md).
+
+**Prinsip:** master ternormalisasi, transaksi menyimpan snapshot, uang dalam
+integer rupiah, semua tabel ber-RLS.
+
+---
+
+## 1. Konvensi
+
+- PK `uuid` default `gen_random_uuid()`.
+- Uang `integer` rupiah; waktu `timestamptz`.
+- Enum Postgres untuk nilai tertutup.
+- Snapshot memakai akhiran `_snapshot`.
+- `citext` untuk `slug` dan `username`.
+- Semua tabel: `created_at timestamptz not null default now()`; tabel yang bisa
+  berubah: `updated_at` lewat trigger `set_updated_at()`.
+
+---
+
+## 2. ERD
+
+```mermaid
+erDiagram
+  profiles ||--o{ addresses : memiliki
+  profiles ||--o| carts : memiliki
+  profiles ||--o{ orders : membuat
+  profiles ||--o{ favorites : menyimpan
+
+  categories ||--o{ menus : mengelompokkan
+  menus ||--o{ menu_option_groups : punya
+  option_groups ||--o{ menu_option_groups : dipakai
+  option_groups ||--o{ options : berisi
+  menus ||--o{ menu_options : menawarkan
+  options ||--o{ menu_options : tersedia_di
+
+  carts ||--o{ cart_items : berisi
+  menus ||--o{ cart_items : dipilih
+  cart_items ||--o{ cart_item_options : memilih
+  options ||--o{ cart_item_options : opsi
+
+  outlets ||--o{ orders : melayani
+  orders ||--o| order_addresses : dikirim_ke
+  orders ||--o{ order_items : berisi
+  order_items ||--o{ order_item_options : memilih
+  orders ||--o{ payments : dibayar
+  orders ||--o{ order_status_history : mencatat
+```
+
+---
+
+## 3. Enum
+
+| Enum | Nilai |
+| --- | --- |
+| `user_role` | `user`, `kasir`, `owner` |
+| `option_group_type` | `single`, `multi` |
+| `fulfillment` | `delivery`, `pickup` |
+| `order_status` | `confirmed`, `cooking`, `delivering`, `completed`, `cancelled` |
+| `payment_status` | `unpaid`, `waiting_confirmation`, `paid`, `refunded` |
+| `payment_method` | `qris`, `cash` |
+
+---
+
+## 4. Identitas
+
+### `profiles`
+
+| Kolom | Tipe | Catatan |
+| --- | --- | --- |
+| `id` | uuid PK | = `auth.users.id`, `on delete cascade` |
+| `role` | `user_role` | default `user`; diubah owner |
+| `full_name` | text | |
+| `username` | citext | unik |
+| `phone` | text | |
+| `avatar_url` | text | remote URL |
+| `created_at`, `updated_at` | timestamptz | |
+
+Email **tidak** disimpan di sini; dibaca dari sesi `auth.users`.
+
+### `favorites`
+
+| Kolom | Tipe | Catatan |
+| --- | --- | --- |
+| `user_id` | uuid FK | |
+| `menu_id` | uuid FK | |
+| `created_at` | timestamptz | |
+
+PK gabungan `(user_id, menu_id)`. Tabel disiapkan; UI favorit belum ada dan
+angka tampil 0.
+
+---
+
+## 5. Katalog
+
+### `categories`
+
+`id`, `slug` (citext unik), `name`, `sort_order`, `is_active`.
+
+### `menus`
+
+| Kolom | Tipe | Catatan |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `slug` | citext | unik |
+| `name`, `description` | text | |
+| `category_id` | uuid FK | |
+| `base_price` | integer | ≥ 0 |
+| `compare_at_price` | integer null | harga coret |
+| `image_url` | text | remote URL |
+| `badge` | text null | mis. `Best Seller #1` |
+| `cook_time_minutes` | integer null | |
+| `is_available` | boolean | default true |
+| `is_featured` | boolean | default false |
+| `sort_order` | integer | |
+
+`spice_label` tidak disimpan; diturunkan dari opsi pedas yang ditawarkan menu.
+
+### `option_groups`
+
+`id`, `slug` (unik), `name`, `type` (`single`/`multi`), `is_required`,
+`min_select`, `max_select`, `sort_order`.
+
+### `options`
+
+`id`, `group_id` FK, `slug`, `name`, `description`, `price_delta` (integer),
+`icon_key` (text null), `is_recommended`, `max_qty`, `sort_order`,
+`is_active`. Unik `(group_id, slug)`.
+
+`icon_key` dipetakan ke `IconData` di Flutter; **jangan** menyimpan ikon di DB.
+
+### `menu_option_groups`
+
+PK `(menu_id, group_id)`; `sort_order`, `is_required_override`,
+`min_select_override`, `max_select_override`.
+
+### `menu_options`
+
+PK `(menu_id, option_id)`; `sort_order`, `price_delta_override`.
+Subset per menu agar level pedas satu menu tidak muncul di menu lain. Trigger
+memvalidasi bahwa `option_id` berasal dari grup yang ditautkan ke menu itu.
+
+### `outlets`
+
+Satu baris.
+
+`id`, `name`, `address_line`, `phone`, `latitude`, `longitude`,
+`delivery_enabled` (boolean, pilot = false), `delivery_fee_flat`, `service_fee`,
+`free_delivery_min`, `max_delivery_km`, `qris_static_payload`, `is_active`.
+
+---
+
+## 6. Alamat & keranjang
+
+### `addresses`
+
+`id`, `user_id` FK, `label`, `recipient_name`, `phone`, `address_line`, `detail`,
+`note`, `latitude` (numeric 9,6), `longitude`, `is_primary`, timestamps.
+
+Index unik parsial: satu alamat utama per user —
+`unique (user_id) where is_primary`.
+
+### `carts`
+
+`id`, `user_id` FK **unik**, `fulfillment` null, `payment_method` null,
+`address_id` FK null, `note`, `updated_at`. Satu cart aktif per user.
+
+### `cart_items`
+
+`id`, `cart_id` FK, `menu_id` FK, `quantity` (> 0), `note`. Tanpa harga; harga
+dihitung dari master saat dibaca dan divalidasi ulang saat checkout.
+
+### `cart_item_options`
+
+PK `(cart_item_id, option_id)`; `quantity` default 1.
+
+---
+
+## 7. Transaksi
+
+### `orders`
+
+| Kolom | Tipe | Catatan |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `order_number` | text unik | `SLK-YYYYMMDD-NNN` |
+| `user_id` | uuid FK | |
+| `outlet_id` | uuid FK | |
+| `status` | `order_status` | default `confirmed` |
+| `payment_status` | `payment_status` | default `unpaid` |
+| `payment_method` | `payment_method` | |
+| `fulfillment` | `fulfillment` | pilot hanya `pickup` |
+| `note` | text null | catatan driver/pesanan |
+| `subtotal`, `delivery_fee`, `service_fee`, `total` | integer | dihitung server |
+| `created_at`, `updated_at` | timestamptz | |
+
+### `order_addresses`
+
+1:1 dengan `orders` (`order_id` PK): `recipient_name`, `phone`, `address_line`,
+`detail`, `note`, `latitude`, `longitude`. Snapshot saat checkout.
+
+### `order_items`
+
+`id`, `order_id` FK, `menu_id` FK null (`on delete set null`),
+`name_snapshot`, `unit_price_snapshot`, `quantity`, `note`, `is_customize`,
+`line_total`.
+
+### `order_item_options`
+
+`id`, `order_item_id` FK, `group_label_snapshot`, `option_label_snapshot`,
+`price_delta_snapshot`, `quantity`. Satu baris per opsi terpilih.
+
+### `payments`
+
+`id`, `order_id` FK, `method`, `status`, `amount`, `confirmed_by` FK null,
+`confirmed_at` null, `created_at`. Satu baris per percobaan/konfirmasi.
+
+### `order_status_history`
+
+`id`, `order_id` FK, `from_status` null, `to_status`, `changed_by` uuid null,
+`created_at`. `changed_by` null berarti perubahan dari dashboard/service role.
+
+---
+
+## 8. RLS matrix
+
+S = select, I = insert, U = update, D = delete. `—` = tidak diizinkan.
+
+| Tabel | anon | user | kasir | owner |
+| --- | --- | --- | --- | --- |
+| `profiles` | — | S/U milik sendiri (role tidak bisa diubah) | S semua | S/I/U/D |
+| `favorites` | — | S/I/D milik sendiri | S milik sendiri | S/I/D milik sendiri |
+| `categories` | S | S | S | S/I/U/D |
+| `menus` | S | S | S | S/I/U/D |
+| `option_groups`, `options` | S | S | S | S/I/U/D |
+| `menu_option_groups`, `menu_options` | S | S | S | S/I/U/D |
+| `outlets` | S | S | S | S/U |
+| `addresses` | — | S/I/U/D milik sendiri | — | — |
+| `carts`, `cart_items`, `cart_item_options` | — | S/I/U/D milik sendiri | — | — |
+| `orders` | — | S milik sendiri | S semua + U status | S semua + U |
+| `order_addresses`, `order_items`, `order_item_options` | — | S lewat order miliknya | S semua | S semua |
+| `payments` | — | S miliknya | S semua + I/U | S semua + I/U |
+| `order_status_history` | — | S lewat order miliknya | S semua | S semua |
+
+Insert `orders` **tidak punya policy**; hanya lewat RPC `create_order`.
+Penulisan `order_items`, `order_item_options`, `order_addresses`, dan history
+hanya dari RPC/trigger.
+
+---
+
+## 9. RPC
+
+| Fungsi | Argumen | Perilaku |
+| --- | --- | --- |
+| `create_order` | `p_items jsonb`, `p_fulfillment`, `p_payment_method`, `p_address_id`, `p_note` | Validasi sesi, hitung harga + ongkir, tolak delivery saat nonaktif, tulis order + item + opsi + payment + history, kosongkan cart, kembalikan `order_number` |
+| `cancel_order` | `p_order_id uuid` | Hanya pemilik dan hanya saat `confirmed` |
+| `update_order_status` | `p_order_id uuid`, `p_status order_status` | Hanya staf; trigger tetap memvalidasi transisi |
+| `next_order_number` | — | Internal; counter harian |
+
+Aturan: `security definer`, `set search_path = public`, periksa `auth.uid()`
+sendiri.
+
+---
+
+## 10. Trigger
+
+| Trigger | Tabel | Fungsi |
+| --- | --- | --- |
+| `handle_new_user` | `auth.users` | Buat `profiles` dengan role `user` |
+| `guard_role_change` | `profiles` | Tolak perubahan `role` selain oleh owner |
+| `validate_order_transition` | `orders` | Tolak transisi ilegal untuk semua aktor |
+| `log_order_status` | `orders` | Tulis `order_status_history` |
+| `validate_menu_option` | `menu_options` | Pastikan opsi berasal dari grup yang ditautkan ke menu |
+| `set_updated_at` | tabel ber-`updated_at` | Perbarui timestamp |
+
+Transisi sah: `confirmed → cooking → delivering → completed`,
+`confirmed → cancelled`.
+
+---
+
+## 11. Index
+
+- `orders (user_id, created_at desc)`.
+- `orders (status) where status in ('confirmed','cooking','delivering')`.
+- `order_items (order_id)`, `order_item_options (order_item_id)`.
+- `cart_items (cart_id)`, `cart_item_options (cart_item_id)`.
+- `addresses (user_id)` + unik parsial alamat utama.
+- `menus (category_id, sort_order)`, `menu_options (menu_id)`.
+
+---
+
+## 12. Seed
+
+- `supabase/seed.sql` memuat kategori, menu, grup opsi, opsi, tautan menu-opsi,
+  dan satu baris `outlets` dari data mock yang ada.
+- Harga dan teks mengikuti mock; gambar memakai remote URL stabil.
+- Seed hanya untuk `dev`. Seed produksi dijalankan pengguna sekali.
+- Placeholder ongkir: `delivery_fee_flat = 8000`, `service_fee = 2000`,
+  `max_delivery_km = 8`, `free_delivery_min = 50000`, `delivery_enabled = false`.
+
+---
+
+## 13. Verifikasi
+
+Jalankan di project `dev`, di dalam transaksi, lalu `rollback`. Ganti `<uuid>`
+dengan user uji.
+
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<uuid-user-a>","role":"authenticated"}';
+
+-- 1. User hanya melihat pesanannya sendiri.
+select count(*) from orders;                      -- harus = jumlah milik A
+
+-- 2. User tidak bisa mengubah total/status.
+update orders set total = 1 where user_id = auth.uid();  -- harus 0 baris / ditolak
+
+-- 3. User tidak bisa menaikkan role sendiri.
+update profiles set role = 'owner' where id = auth.uid(); -- harus ditolak
+
+rollback;
+```
+
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<uuid-kasir>","role":"authenticated"}';
+
+-- 4. Kasir tidak bisa menghapus pesanan.
+delete from orders where id = '<order-id>';        -- harus 0 baris / ditolak
+
+rollback;
+```
+
+```sql
+begin;
+set local role anon;
+
+-- 5. Anon tidak bisa membaca data transaksi.
+select count(*) from orders;                       -- harus permission denied
+
+rollback;
+```
+
+Tanpa Docker, verifikasi ini manual. Catat hasilnya di laporan; jangan mengklaim
+RLS teruji tanpa menjalankannya.

@@ -163,8 +163,8 @@ spacing:
 **Frame desain:** 390 dp; range 320–430 dp  
 **Platform di luar scope:** web, desktop, tablet/iPad-specific, TV, watch  
 **Tema:** light-only  
-**Tahap proyek:** frontend-only prototype  
-**Backend/database:** belum ada  
+**Tahap proyek:** aplikasi nyata (pilot pickup-only)  
+**Backend/database:** Supabase (Postgres, Auth, Realtime, RLS)  
 **Gambar:** remote placeholder; bukan asset lokal
 
 ---

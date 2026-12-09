@@ -216,7 +216,8 @@ remote.
   disembunyikan saat keranjang kosong.
 - Gambar: `RemoteImages.dish(imageSeed, width: 200, height: 200)`;
   `seblak-prasmanan` dipetakan ke foto makanan.
-- Batas backend: tidak ada database/API/repository/auth/persistence.
+- Data saat ini: mock in-memory; migrasi cart dan checkout ke Supabase pada
+  M4–M5 (`docs/tasks/backend/README.md`).
 
 ---
 

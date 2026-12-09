@@ -137,7 +137,8 @@ Loading/error hanya berlaku untuk gambar remote.
   `addItem()` tersedia tetapi belum dipanggil dari Beranda.
 - Gambar: `RemoteImages.dish(imageSeed)` dan
   `RemoteImages.hero('seblak-prasmanan')`.
-- Batas backend: tidak ada database, API, repository, atau auth.
+- Data saat ini: mock in-memory; migrasi katalog ke Supabase pada M3
+  (`docs/tasks/backend/README.md`).
 
 ---
 

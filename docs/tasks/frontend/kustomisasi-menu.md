@@ -144,7 +144,8 @@ Tidak ada loading/error screen-level; data mock. Error gambar ditangani
 - Total: `Σ(harga × qty)` — **tanpa harga dasar** (lihat §12).
 - Gambar: 15 URL Stitch diganti `RemoteImages` deterministik per `imageSeed`;
   tidak ada asset lokal.
-- Batas backend: tidak ada database/API/repository.
+- Data saat ini: mock in-memory; migrasi katalog ke Supabase pada M3
+  (`docs/tasks/backend/README.md`).
 
 ---
 

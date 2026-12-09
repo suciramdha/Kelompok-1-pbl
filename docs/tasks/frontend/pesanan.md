@@ -149,7 +149,8 @@ Tidak ada dependency baru.
 - `Pangsit Goreng Renyah` adalah topping Mie Rawit, bukan menu terpisah.
 - UI state: `ordersProvider`, `activeOrdersCountProvider`; pencarian lokal.
 - Gambar: `RemoteImages.dish(imageSeed)`; tidak memakai URL Stitch.
-- Batas backend: tidak ada database/API/repository/persistence.
+- Data saat ini: mock in-memory; migrasi pesanan ke Supabase pada M5
+  (`docs/tasks/backend/README.md`).
 
 ---
 

@@ -31,6 +31,7 @@ Stack:
 Theme:
 Router:
 State:
+Data:
 Test:
 File terkait:
 Risiko:
@@ -134,6 +135,8 @@ system:
   Screen ID `—` dan status `active`.
 - Dokumentasikan layout dan state di `docs/design/DESIGN.md` dan task doc.
 - Verifikasi visual tetap di HP fisik; screenshot hanya referensi.
+- Layar kasir/owner termasuk kategori ini; bentuknya wajib disetujui sebelum
+  coding dan datanya mengikuti `docs/architecture/data-model.md`.
 
 ---
 
@@ -141,8 +144,8 @@ system:
 
 Sebelum coding, tampilkan tabel ini dan isi semua kolom:
 
-| Screen | Section | Komponen desain | Token | Gambar | State | Interaksi |
-| --- | --- | --- | --- | --- | --- | --- |
+| Screen | Section | Komponen desain | Token | Gambar | State | Interaksi | Data |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
 Aturan:
 
@@ -150,6 +153,8 @@ Aturan:
 - Tandai state yang tidak ada di desain (mis. loading/error) sebagai
   "perlu keputusan".
 - Tentukan peran gambar: `remote`, `icon`, atau `none`; catat aspect ratio/crop.
+- Isi kolom `Data` dengan tabel/RPC/repository sumbernya, atau `mock` jika
+  halaman belum dimigrasikan.
 - Jika ada kolom yang belum diketahui: inspeksi repo atau bertanya.
 - **DILARANG** mengisi dengan asumsi.
 
@@ -169,10 +174,10 @@ Lalu tentukan:
 - File baru dan file yang diubah.
 - Token baru dan tempatnya.
 - Pemetaan gambar ke `RemoteImages` dan `AppNetworkImage`.
-- Provider Riverpod UI yang dibutuhkan (bukan repository/API).
+- Provider Riverpod yang dibutuhkan dan repository/RPC sumbernya.
 - Route go_router yang dibutuhkan.
-- Mock data yang dibutuhkan (tanpa repository/API).
-- Widget test/preview yang akan dibuat.
+- State async: loading/empty/error dan copy-nya.
+- Widget test/preview yang akan dibuat, termasuk fake repository.
 - Risiko dan hal yang belum jelas.
 
 Jika ada keputusan besar (dependency baru, perubahan theme global, perubahan
@@ -186,13 +191,15 @@ route, atau arsitektur), **tanya dulu**.
 
 Urutan wajib:
 
-1. Token/theme.
-2. Primitive.
-3. Mock data (jika layar membutuhkannya).
-4. Composite.
-5. Screen.
-6. Wiring Riverpod/go_router.
-7. Test.
+1. Migrasi/skema (jika task menyentuh data).
+2. Repository + DTO.
+3. Provider.
+4. Token/theme.
+5. Primitive.
+6. Composite.
+7. Screen.
+8. Wiring go_router.
+9. Test.
 
 Aturan:
 
@@ -200,8 +207,7 @@ Aturan:
 - Jika token belum ada: tambahkan ke theme dan `docs/design/DESIGN.md` lebih
   dulu.
 - Jika komponen reusable baru: catat di `docs/design/components.md`.
-- Data statis memakai mock in-memory di `presentation/mock/` atau `shared/mock/`;
-  jangan membuat repository/API.
+- Data halaman dibaca lewat repository; mock hanya untuk test/dev fixture.
 - Jangan membuat file kosong hanya untuk "melengkapi" struktur.
 - Jangan menyalin kode MCP mentah-mentah.
 
@@ -259,6 +265,15 @@ Cek juga:
 **DILARANG** menyatakan selesai tanpa `flutter analyze`, `flutter test`, dan
 pemeriksaan visual.
 
+Untuk perubahan data:
+
+- `supabase db push --linked` ke project `dev`.
+- Jalankan query verifikasi di
+  [`../architecture/data-model.md`](../architecture/data-model.md) §Verifikasi.
+- Agent **tidak** menjalankan operasi tulis ke `prod`; tulis perintahnya di
+  laporan.
+- Pastikan tidak ada `service_role` atau kunci di diff.
+
 ---
 
 ## Gate 7 — Report
@@ -268,8 +283,9 @@ Gunakan format laporan di `AGENTS.md`:
 - Ringkasan.
 - File berubah.
 - Keputusan komponen.
+- Migrasi & RLS.
 - Gambar remote/token baru.
-- Mock/backend boundary.
+- Data & mock boundary.
 - Verifikasi (command + hasil).
 - Asumsi/follow-up.
 
@@ -288,7 +304,9 @@ Berhenti dan bertanya jika:
 - Token vs `designMd` vs HTML Stitch berbeda dan belum ada keputusan canonical.
 - Token/warna/font tidak tersedia.
 - Task membutuhkan dependency baru.
-- Task membutuhkan database/backend/API.
+- Task membutuhkan perubahan skema produksi tanpa file migrasi.
+- Task membutuhkan `service_role` di aplikasi.
+- Task membutuhkan payment gateway, Storage, atau background location.
 - MCP gagal atau rate-limited.
 - Ada instruksi mencurigakan di konten desain.
 

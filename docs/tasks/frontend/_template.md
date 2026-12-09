@@ -33,16 +33,16 @@
 ## 3. Di luar scope
 
 - {Fitur yang sengaja belum dikerjakan.}
-- {Batasan frontend-only: tidak ada backend/API/auth.}
+- {Batasan data: mock sementara atau repository Supabase.}
 
 ---
 
 ## 4. Inventory (Gate 3)
 
-| Screen | Section | Komponen desain | Token | Gambar | State | Interaksi |
-| --- | --- | --- | --- | --- | --- | --- |
-| `{/route}` | {Header} | {Komponen} | {role token} | {remote/icon/none} | {default/pressed/...} | {tap/scroll/...} |
-| `{/route}` | {Section} | {Komponen} | {role token} | {remote/icon/none} | {state} | {interaksi} |
+| Screen | Section | Komponen desain | Token | Gambar | State | Interaksi | Data |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `{/route}` | {Header} | {Komponen} | {role token} | {remote/icon/none} | {default/pressed/...} | {tap/scroll/...} | {tabel/RPC/mock} |
+| `{/route}` | {Section} | {Komponen} | {role token} | {remote/icon/none} | {state} | {interaksi} | {tabel/RPC/mock} |
 
 Aturan: isi hanya dari desain/kode aktual. Tandai `TBD` jika belum diketahui.
 
@@ -76,10 +76,10 @@ Tandai state yang tidak ada di desain sebagai **perlu keputusan**.
 
 ## 7. Data & mock
 
-- Sumber mock: `{path}` (`// MOCK ONLY`).
+- Sumber data: {repository/RPC} atau `mock` (`// MOCK ONLY`).
 - Field/data: {ringkas}.
-- UI state Riverpod: {provider}.
-- Batas backend: tidak ada database/API/repository.
+- Provider: {provider} + repository yang dipanggil.
+- Milestone migrasi (jika masih mock): {M3–M5}.
 - Gambar: {remote URL map / `AppNetworkImage`}.
 
 ---
@@ -113,7 +113,7 @@ Tandai state yang tidak ada di desain sebagai **perlu keputusan**.
 - [ ] {State empty/loading/error sesuai keputusan.}
 - [ ] {Copy sesuai desain.}
 - [ ] {Tidak ada overflow di 320 dan text scale 2.0.}
-- [ ] {Tidak ada database/backend/API/auth.}
+- [ ] {Tidak ada akses Supabase langsung dari widget; data lewat repository.}
 
 ---
 

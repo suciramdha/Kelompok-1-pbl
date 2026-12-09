@@ -142,7 +142,8 @@ Tidak ada dependency baru.
   `ordersProvider`; `null` memicu state not found.
 - `Pesan Lagi` memakai `CartLineItem` + `CartNotifier.addItem`; tidak membuat
   pesanan baru.
-- Batas backend: tidak ada database/API/repository/persistence.
+- Data saat ini: mock in-memory; migrasi pesanan ke Supabase pada M5
+  (`docs/tasks/backend/README.md`).
 - Gambar: `RemoteImages.dish(imageSeed, width: 200, height: 200)` via
   `AppNetworkImage`; tidak memakai URL Stitch/Figma.
 
@@ -194,7 +195,7 @@ Tidak ada dependency baru.
 - [x] Subtotal + biaya = total; biaya 0 tidak menampilkan baris kosong.
 - [x] `Perbarui Status` memberi feedback; `Pesan Lagi` membuka keranjang.
 - [x] ID tidak ditemukan menampilkan empty state + kembali.
-- [x] Tidak ada database/backend/repository/auth.
+- [x] Data masih mock; migrasi ke Supabase pada M5.
 - [ ] Layout 320–430, text scale 2.0, dan landscape aman.
 - [ ] Visual akhir dan e2e di HP fisik (pengguna).
 
@@ -206,7 +207,7 @@ Tidak ada dependency baru.
 | --- | --- |
 | `dart format` file berubah | Lulus (0 changed pada semua file yang disentuh) |
 | `flutter analyze` | `No issues found!` |
-| `flutter test` | Tidak dijalankan atas permintaan pengguna |
+| `flutter test` | Suite lulus (110 test); belum ada test khusus halaman (follow-up) |
 | `flutter run -d <device-id>` | Diserahkan ke pengguna (e2e) |
 | Layout 320/390/430 | Mengikuti pola existing; belum dijalankan |
 | Text scale 2.0 / landscape | Mengikuti pola existing; belum dijalankan |

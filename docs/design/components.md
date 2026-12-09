@@ -29,10 +29,15 @@ sengaja tidak digunakan.
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | `/profile` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | `/profile/edit` | active |
 | Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | `/profile/addresses` | active |
+| Login & Daftar | — (layar turunan) | sheet dari CTA | rencana |
+| Papan Pesanan Kasir | — (layar turunan) | `/kasir` | rencana |
+| Kelola Menu Owner | — (layar turunan) | `/owner` | rencana |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
 
 Kelola Alamat adalah layar turunan non-Stitch; referensi layout berasal dari
-screenshot pengguna dan diadaptasi ke token Seblak Lokuak. **Jangan
+screenshot pengguna dan diadaptasi ke token Seblak Lokuak. Login, kasir, dan
+owner juga layar turunan: bentuknya wajib disetujui sebelum coding, memakai
+token yang ada, dan tidak menambah kosakata visual baru. **Jangan
 implementasikan** screen hidden legacy.
 
 ---
@@ -149,6 +154,10 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | address | `AddressPickerSheet` | `lib/features/address/presentation/widgets/address_picker_sheet.dart` | ada; handle, judul, `Cari`, blok alamat loading/error, `Konfirmasi` |
 | address | `AddressSearchSheet` | `lib/features/address/presentation/widgets/address_search_sheet.dart` | ada; pencarian native, min. 3 karakter, hasil, empty state |
 | address | `MapConfig` | `lib/core/constants/map_config.dart` | ada; tile OSM, UA `id.lokuak.app`, atribusi, zoom, debounce |
+| auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | rencana; login + daftar, deferred intent setelah berhasil |
+| auth | `SessionGate` | `lib/features/auth/presentation/widgets/session_gate.dart` | rencana; redirect sesi dan role |
+| kasir | `KasirOrderBoard` | `lib/features/kasir/presentation/pages/kasir_order_board_page.dart` | rencana; menunggu M6 |
+| owner | `OwnerMenuPage` | `lib/features/owner/presentation/pages/owner_menu_page.dart` | rencana; menunggu M6 |
 
 Catatan: `AddressMapPickerPage` memakai tile raster OSM dengan filter
 desaturasi; tidak ada Google Maps atau API key. Atribusi OSM wajib terlihat.

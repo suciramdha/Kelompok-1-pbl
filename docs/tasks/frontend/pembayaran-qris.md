@@ -48,9 +48,10 @@ pengguna tidak perlu mengetik ulang.
 - Layar pembayaran Tunai/COD; COD tetap memakai snackbar prototype.
 - Frame Stitch/Figma baru; halaman ini tidak menyentuh Stitch.
 
-Batasan arsitektur: proyek frontend-only. Satu-satunya panggilan jaringan adalah
-generator QRIS eksternal (`https://qrisku.my.id/api`) sesuai keputusan pemilik
-proyek. Tidak ada backend, database, auth, atau repository.
+Batasan saat ini: halaman masih memakai generator QRIS eksternal dari client.
+Pada M5, QRIS statis outlet dibaca dari `outlets` dan status bayar menunggu
+konfirmasi kasir; client tidak menyatakan lunas sendiri. Lihat
+`docs/architecture/data-model.md` dan `docs/tasks/backend/README.md`.
 
 ---
 

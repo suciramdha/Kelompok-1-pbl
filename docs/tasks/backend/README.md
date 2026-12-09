@@ -1,0 +1,158 @@
+# Tasks Backend — Supabase
+
+> Milestone data dan integrasi. Aturan operasional ada di
+> [`../../rules/backend.md`](../../rules/backend.md); bentuk tabel dan RLS di
+> [`../../architecture/data-model.md`](../../architecture/data-model.md).
+
+**Status:** M0 dokumen selesai; scaffold dan milestone berikutnya belum dimulai.
+**Lingkungan:** `dev` untuk kerja, `prod` hanya dibaca agent.
+
+---
+
+## Ringkasan milestone
+
+| # | Milestone | Status | Ketergantungan |
+| --- | --- | --- | --- |
+| M0 | Fondasi repo & kontrak | `in-progress` | — |
+| M1 | Skema, seed, RLS, RPC | `todo` | M0 |
+| M2 | Auth & profil | `todo` | M1 |
+| M3 | Katalog dari DB | `todo` | M2 |
+| M4 | Cart & alamat | `todo` | M3 |
+| M5 | Checkout, pesanan, realtime | `todo` | M4 |
+| M6 | Layar kasir & owner | `blocked` | M5 + desain |
+
+File milestone baru dibuat saat milestone itu mulai dikerjakan, bukan sebagai
+file kosong.
+
+---
+
+## M0 — Fondasi repo & kontrak
+
+**Sudah selesai (dokumen):** `AGENTS.md`, `docs/rules/backend.md`,
+`docs/architecture/*`, `docs/tasks/*`, `README.md`.
+
+**Sisa pekerjaan kode:**
+
+- `supabase/config.toml` + folder `migrations/`, `seed.sql`.
+- Dependency `supabase_flutter` di `pubspec.yaml` (persetujuan sudah ada).
+- `lib/core/supabase/supabase_client.dart` membaca `SUPABASE_URL` dan
+  `SUPABASE_ANON_KEY` dari `--dart-define`.
+- `.env.example` (nama variabel saja), `.gitignore` untuk `.env*` dan
+  `supabase/.temp/`.
+- Pesan jelas saat kunci belum diisi; jangan crash tanpa penjelasan.
+
+**Acceptance:** `flutter analyze` bersih; app menampilkan pesan konfigurasi bila
+kunci kosong; tidak ada kunci di repo.
+
+---
+
+## M1 — Skema, seed, RLS, RPC
+
+**Isi:**
+
+- Migrasi extension (`citext`, `pgcrypto`), enum, tabel, index.
+- Migrasi RLS + helper `is_staff()`, `is_owner()`.
+- Migrasi trigger: `handle_new_user`, `guard_role_change`,
+  `validate_order_transition`, `log_order_status`, `validate_menu_option`,
+  `set_updated_at`.
+- Migrasi RPC: `create_order`, `cancel_order`, `update_order_status`,
+  `next_order_number`.
+- `seed.sql`: katalog dari mock + satu baris `outlets` (pickup-only).
+- `supabase/README.md`: alur migrasi + 5 query verifikasi.
+
+**Acceptance:** `db push` ke `dev` bersih; seed berhasil; query verifikasi di
+`data-model.md` §Verifikasi memberi hasil yang diharapkan; perintah `prod`
+ditulis di laporan tanpa dijalankan.
+
+---
+
+## M2 — Auth & profil
+
+**Isi:**
+
+- Login sheet + daftar akun (email + password); konfirmasi email **mati**
+  selama pilot.
+- Sesi disimpan, redirect per role: `user` → shell pelanggan, `kasir`/`owner` →
+  layar staf (sementara placeholder sampai M6).
+- Deferred intent: aksi tambah/pesan dilanjutkan setelah login.
+- `ProfileRepository`: baca/ubah `profiles`, email dari sesi.
+- Tidak ada alur lupa password (ditunda); tidak ada self-register staf.
+
+**Acceptance:** login/daftar/logout berfungsi; role salah tidak bisa membuka
+shell pelanggan; profil tersimpan ke DB dan bertahan setelah restart.
+
+---
+
+## M3 — Katalog dari DB
+
+**Isi:**
+
+- Repository katalog: kategori, menu, grup opsi, opsi.
+- Beranda, Detail Menu, Kustomisasi membaca DB; `anon` boleh baca.
+- Loading/empty/error memakai komponen yang ada; tanpa delay palsu.
+- `image_url` remote; `spice_label` diturunkan dari opsi.
+- Menu tidak tersedia menampilkan state disabled.
+
+**Acceptance:** katalog tampil tanpa login; perubahan `is_available` di dev
+tercermin di app; tidak ada akses Supabase langsung dari widget.
+
+---
+
+## M4 — Cart & alamat
+
+**Isi:**
+
+- `CartRepository`: satu cart per user, item + opsi, hitung harga dari master.
+- Tambah ke cart mewajibkan login (deferred intent dari M2).
+- `AddressRepository`: daftar, tambah, ubah, hapus, alamat utama.
+- Alamat utama unik per user dijaga DB; UI mengikuti.
+- Harga cart tidak disimpan; dihitung ulang saat dibaca.
+
+**Acceptance:** cart bertahan setelah restart dan lintas device; alamat
+tersimpan di DB; menghapus alamat utama mempromosikan alamat lain; user lain
+tidak bisa membaca cart/alamat.
+
+---
+
+## M5 — Checkout, pesanan, realtime
+
+**Isi:**
+
+- `OrderRepository` memanggil `create_order`; client tidak mengirim nominal.
+- Pesanan + Detail Pesanan membaca DB; snapshot ditampilkan apa adanya.
+- Realtime pada `orders` untuk status; fallback tarik manual.
+- Pickup-only: opsi Delivery disabled + pesan; server menolak delivery.
+- Pembayaran: QRIS statis dari outlet; status `unpaid` →
+  `waiting_confirmation` setelah pelanggan menekan "Saya Sudah Bayar"; **bukan**
+  sukses palsu.
+- Pembatalan lewat `cancel_order`, hanya saat `confirmed`.
+
+**Acceptance:** satu pesanan nyata masuk DB dan terlihat di dashboard; total
+cocok dengan perhitungan server; status berubah realtime di app; delivery
+ditolak; pesanan batal tidak bisa diubah lagi.
+
+---
+
+## M6 — Layar kasir & owner
+
+**Status:** `blocked` sampai M5 selesai dan bentuk layar disetujui.
+
+**Isi rencana:**
+
+- Kasir: papan pesanan realtime, ubah status, konfirmasi pembayaran.
+- Owner: CRUD menu/opsi/kategori, tandai habis, ringkasan harian tanpa grafik.
+- Layar turunan non-Stitch: token dan komponen yang ada, tanpa kosakata visual
+  baru; verifikasi visual di HP fisik.
+
+**Acceptance:** kasir tidak perlu dashboard untuk satu shift; transisi status
+ilegal tetap ditolak; owner bisa menambah menu tanpa deploy.
+
+---
+
+## Aturan milestone
+
+- Satu milestone per iterasi; jangan mencampur migrasi dan UI besar.
+- Setiap perubahan skema = satu file migrasi baru.
+- Migrasi dijalankan ke `dev` sebelum UI memakainya.
+- Perintah `prod` ditulis di laporan, tidak dijalankan agent.
+- Status di tabel diperbarui pada perubahan yang sama.

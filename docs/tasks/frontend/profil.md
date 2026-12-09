@@ -141,7 +141,8 @@ tetap state lokal.
 - State toggle notifikasi: `_orderNotifications`, default `true`.
 - Gambar: `RemoteImages.avatar('siti-rahmawati')` di header dan kartu profil;
   fallback inisial `SR` lewat `errorWidget`.
-- Batas backend: tidak ada database, API, repository, auth, atau persistence.
+- Data saat ini: mock in-memory; migrasi profil ke Supabase pada M2
+  (`docs/tasks/backend/README.md`).
 - Tidak ada `Image.asset` atau URL Stitch di kode.
 
 ---
@@ -194,7 +195,7 @@ tetap state lokal.
 - [x] Semua aksi prototype memberi SnackBar; tidak ada tombol mati.
 - [x] Tombol edit membuka `/profile/edit`; hasil simpan terlihat di kartu.
 - [x] Data identitas dibaca dari `profileProvider` UI-only.
-- [x] Mock ditandai `// MOCK ONLY`; tidak ada backend/API/auth.
+- [x] Mock ditandai `// MOCK ONLY`; data masih in-memory sampai M2.
 - [x] Avatar memakai `AppNetworkImage` + fallback inisial.
 - [x] E2E dan visual di HP fisik (diverifikasi pengguna).
 - [ ] Alur buka Edit Profil → simpan → kembali (e2e pengguna).
