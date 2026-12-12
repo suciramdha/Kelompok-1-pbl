@@ -23,7 +23,7 @@ repository Supabase; halaman yang belum dimigrasikan masih memakai mock.
 | [`docs/rules/reuse.md`](../../rules/reuse.md) | Reuse/compose/extend/create |
 | [`docs/design/DESIGN.md`](../../design/DESIGN.md) | Token dan spesifikasi visual |
 | [`docs/design/components.md`](../../design/components.md) | Registry komponen + screen inventory |
-| [`docs/tasks/backend/README.md`](../backend/README.md) | Milestone M0–M6 |
+| [`docs/tasks/backend/README.md`](../backend/README.md) | Milestone M0–M7 |
 
 Screen ID dan status desain Stitch ada di `docs/design/components.md` §1.
 Jangan menduplikasi daftar itu di sini.

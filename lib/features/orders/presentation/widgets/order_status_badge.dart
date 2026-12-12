@@ -14,6 +14,7 @@ class OrderStatusBadge extends StatelessWidget {
     final (tone, icon) = switch (status) {
       OrderStatus.confirmed ||
       OrderStatus.cooking ||
+      OrderStatus.ready ||
       OrderStatus.delivering => (AppBadgeTone.secondary, null),
       OrderStatus.completed => (
         AppBadgeTone.neutral,
@@ -25,6 +26,7 @@ class OrderStatusBadge extends StatelessWidget {
     final compactLabel = switch (status) {
       OrderStatus.confirmed => 'Konfirmasi',
       OrderStatus.cooking => 'Dimasak',
+      OrderStatus.ready => 'Siap Ambil',
       OrderStatus.delivering => 'Dikirim',
       OrderStatus.completed => 'Selesai',
       OrderStatus.cancelled => 'Batal',

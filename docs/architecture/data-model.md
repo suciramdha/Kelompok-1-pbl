@@ -59,7 +59,7 @@ erDiagram
 | `user_role` | `user`, `kasir`, `owner` |
 | `option_group_type` | `single`, `multi` |
 | `fulfillment` | `delivery`, `pickup` |
-| `order_status` | `confirmed`, `cooking`, `delivering`, `completed`, `cancelled` |
+| `order_status` | `confirmed`, `cooking`, `ready`, `delivering`, `completed`, `cancelled` |
 | `payment_status` | `unpaid`, `waiting_confirmation`, `paid`, `refunded` |
 | `payment_method` | `qris`, `cash` |
 
@@ -312,16 +312,18 @@ sendiri.
 | `addresses_promote_primary` | `addresses` | After delete: promosikan alamat tertua bila tidak ada primary |
 | `set_updated_at` | tabel ber-`updated_at` | Perbarui timestamp |
 
-Transisi sah: `confirmed → cooking → delivering → completed`,
-`confirmed → cancelled`, dan `cooking → completed` (pickup, tanpa tahap
-delivering).
+Transisi sah: pickup `confirmed → cooking → ready → completed`
+(`ready` hanya untuk `fulfillment = pickup`), delivery
+`confirmed → cooking → delivering → completed`, `confirmed → cancelled`,
+dan `cooking → completed` tetap sah untuk order pickup lama yang sudah
+`cooking` sebelum `ready` dipakai.
 
 ---
 
 ## 11. Index
 
 - `orders (user_id, created_at desc)`.
-- `orders (status) where status in ('confirmed','cooking','delivering')`.
+- `orders (status) where status in ('confirmed','cooking','delivering','ready')`.
 - `order_items (order_id)`, `order_item_options (order_item_id)`.
 - `cart_items (cart_id)`, `cart_item_options (cart_item_id)`.
 - `addresses (user_id)` + unik parsial alamat utama.

@@ -22,6 +22,9 @@ class PlacedOrderDto {
       for (final row in _rows(_row['order_status_history']))
         OrderStatusChangeDto(row).toEntity(),
     ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final customerProfile = _row['profiles'] is Map
+        ? (_row['profiles'] as Map).cast<String, dynamic>()
+        : null;
 
     return PlacedOrder(
       id: _row['id'] as String,
@@ -31,6 +34,7 @@ class PlacedOrderDto {
       paymentMethod: _row['payment_method'] as String,
       fulfillment: _row['fulfillment'] as String,
       note: _row['note'] as String?,
+      customerName: customerProfile?['full_name'] as String?,
       subtotal: _row['subtotal'] as int,
       deliveryFee: _row['delivery_fee'] as int,
       serviceFee: _row['service_fee'] as int,

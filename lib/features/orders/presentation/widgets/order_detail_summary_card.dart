@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
+import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_badge.dart';
 import '../../../../core/utils/rupiah.dart';
+import '../../../../shared/widgets/order_item_row.dart';
 import '../models/order_record.dart';
-import 'order_item_row.dart';
 
 /// Rincian item dan ringkasan biaya pesanan pada halaman Detail Pesanan.
 class OrderDetailSummaryCard extends StatelessWidget {
@@ -101,7 +102,23 @@ class OrderDetailSummaryCard extends StatelessWidget {
           SizedBox(height: spacing.md),
           for (var index = 0; index < order.items.length; index++) ...[
             if (index > 0) SizedBox(height: spacing.sm),
-            OrderItemRow(item: order.items[index], dimmedPrice: cancelled),
+            OrderItemRow(
+              name: order.items[index].name,
+              quantity: order.items[index].quantity,
+              imageUrl: RemoteImages.dish(
+                order.items[index].imageSeed,
+                width: 200,
+                height: 200,
+              ),
+              optionLines: [
+                for (final line in order.items[index].optionLines)
+                  (label: line.label, value: line.valueText),
+              ],
+              note: order.items[index].note,
+              lineTotal: order.items[index].lineTotal,
+              spiceLevel: order.items[index].spiceLevel,
+              dimmedPrice: cancelled,
+            ),
           ],
           SizedBox(height: spacing.lg),
           _BillBlock(order: order),

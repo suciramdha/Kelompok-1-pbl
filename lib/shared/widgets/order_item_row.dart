@@ -1,20 +1,34 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_typography.dart';
-import '../../../../app/theme/theme_context.dart';
-import '../../../../core/constants/remote_images.dart';
-import '../../../../core/ui/app_network_image.dart';
-import '../../../../core/utils/rupiah.dart';
-import '../../../../shared/widgets/app_spice_tag.dart';
-import '../models/order_record.dart';
+import '../../app/theme/app_typography.dart';
+import '../../app/theme/theme_context.dart';
+import '../../core/ui/app_network_image.dart';
+import '../../core/utils/rupiah.dart';
+import 'app_spice_tag.dart';
 
-/// Baris item read-only untuk kartu riwayat Pesanan dan Detail Pesanan.
+/// Baris item read-only untuk kartu pesanan.
 ///
 /// Harga rata bawah kolom teks agar sejajar dengan dasar thumbnail.
 class OrderItemRow extends StatelessWidget {
-  const OrderItemRow({super.key, required this.item, this.dimmedPrice = false});
+  const OrderItemRow({
+    super.key,
+    required this.name,
+    required this.quantity,
+    required this.imageUrl,
+    this.optionLines = const [],
+    this.note,
+    this.lineTotal,
+    this.spiceLevel,
+    this.dimmedPrice = false,
+  });
 
-  final OrderItem item;
+  final String name;
+  final int quantity;
+  final String imageUrl;
+  final List<({String label, String value})> optionLines;
+  final String? note;
+  final int? lineTotal;
+  final int? spiceLevel;
 
   /// True untuk pesanan dibatalkan agar nominal tidak menonjol.
   final bool dimmedPrice;
@@ -44,7 +58,7 @@ class OrderItemRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          item.name,
+                          name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.titleMedium?.copyWith(
@@ -54,7 +68,7 @@ class OrderItemRow extends StatelessWidget {
                       ),
                       SizedBox(width: spacing.sm),
                       Text(
-                        '${item.quantity}x',
+                        '${quantity}x',
                         maxLines: 1,
                         style: textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
@@ -62,7 +76,7 @@ class OrderItemRow extends StatelessWidget {
                       ),
                     ],
                   ),
-                  for (final line in item.optionLines)
+                  for (final line in optionLines)
                     Padding(
                       padding: EdgeInsets.only(top: 2),
                       child: Text.rich(
@@ -76,7 +90,7 @@ class OrderItemRow extends StatelessWidget {
                               ),
                             ),
                             TextSpan(
-                              text: line.valueText,
+                              text: line.value,
                               style: textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurface,
                               ),
@@ -87,11 +101,11 @@ class OrderItemRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  if (item.note != null)
+                  if (note != null)
                     Padding(
                       padding: EdgeInsets.only(top: spacing.xs),
                       child: Text(
-                        '"${item.note}"',
+                        '"$note"',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall?.copyWith(
@@ -102,23 +116,28 @@ class OrderItemRow extends StatelessWidget {
                     ),
                   SizedBox(height: spacing.sm),
                   const Spacer(),
-                  Text(
-                    formatRupiah(item.lineTotal),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.price.copyWith(
-                      color: dimmedPrice
-                          ? scheme.onSurfaceVariant
-                          : scheme.primary,
+                  if (lineTotal != null)
+                    Text(
+                      formatRupiah(lineTotal!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.price.copyWith(
+                        color: dimmedPrice
+                            ? scheme.onSurfaceVariant
+                            : scheme.primary,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
             SizedBox(width: spacing.sm),
             Align(
               alignment: Alignment.topCenter,
-              child: _Thumbnail(item: item),
+              child: _Thumbnail(
+                name: name,
+                imageUrl: imageUrl,
+                spiceLevel: spiceLevel,
+              ),
             ),
           ],
         ),
@@ -128,31 +147,36 @@ class OrderItemRow extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.item});
+  const _Thumbnail({
+    required this.name,
+    required this.imageUrl,
+    required this.spiceLevel,
+  });
 
-  final OrderItem item;
+  final String name;
+  final String imageUrl;
+  final int? spiceLevel;
 
   @override
   Widget build(BuildContext context) {
     final spacing = context.spacing;
-    final spiceLevel = item.spiceLevel;
     final showSpiceTag =
         spiceLevel != null && MediaQuery.textScalerOf(context).scale(1) <= 1.25;
 
     return Stack(
       children: [
         AppNetworkImage(
-          url: RemoteImages.dish(item.imageSeed, width: 200, height: 200),
+          url: imageUrl,
           width: 56,
           height: 56,
           borderRadius: context.radius.mdRadius,
-          semanticLabel: 'Foto ${item.name}',
+          semanticLabel: 'Foto $name',
         ),
         if (showSpiceTag)
           Positioned(
             top: spacing.xs,
             left: spacing.xs,
-            child: AppSpiceTag(level: spiceLevel),
+            child: AppSpiceTag(level: spiceLevel!),
           ),
       ],
     );

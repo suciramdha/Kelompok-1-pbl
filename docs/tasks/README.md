@@ -29,7 +29,7 @@
 | Folder | Isi |
 | --- | --- |
 | [`frontend/`](frontend/README.md) | Satu file per halaman + template |
-| [`backend/`](backend/README.md) | Milestone M0–M6 |
+| [`backend/`](backend/README.md) | Milestone M0–M7 |
 
 ---
 
@@ -119,3 +119,5 @@ tempat.
 | 2026-12-09 | M2 diimplementasikan: Supabase Auth, sheet Masuk/Daftar, deferred intent, redirect per role, profil dari `profiles` |
 | 2026-12-09 | M3 diimplementasikan: katalog dari Supabase lewat `CatalogRepository`, Beranda/Detail Menu/Kustomisasi tanpa mock, state habis, seed tag + override opsi |
 | 2026-12-09 | M4 selesai: cart & alamat dari Supabase (`cart_lines`, `menu_unit_price`, trigger alamat utama), repository + provider async, mock pindah ke fixture test |
+| 2026-12-10 | Dashboard Kasir POS diimplementasikan: route `/kasir`, papan pesanan realtime dari Supabase lewat `KasirRepository` (konfirmasi pembayaran + ubah status via RPC), kartu pesanan kasir; M6 kasir dikerjakan untuk dashboard ini saja, layar kasir lain dan owner/menu belum dikerjakan |
+| 2026-12-10 | M7 Layar Owner ditetapkan sebagai milestone tersendiri: CRUD menu/opsi/kategori, tandai habis, ringkasan harian; status `blocked` menunggu design Stitch owner disetujui pengguna |

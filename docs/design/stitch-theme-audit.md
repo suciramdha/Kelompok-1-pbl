@@ -43,6 +43,14 @@ Canonical ada di `docs/design/DESIGN.md`.
 | Riwayat Pesanan | `c60bf40707b647c783bdaf626116aa1f` | active |
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | active |
+| Dashboard Kasir POS Seblak Lokuak | `0fa193bf69ca4a7190514f0bcadcd088` | active; diimplementasikan sebagai `/kasir` |
+| Daftar Pesanan Masuk (kasir) | `484fe3f…` | terdeteksi di Stitch; belum dikerjakan |
+| Detail Pesanan Masuk (kasir) | `9c935e9…` | terdeteksi di Stitch; belum dikerjakan |
+| Pembayaran (kasir) | `edb4549…` | terdeteksi di Stitch; belum dikerjakan |
+| Verifikasi Pembayaran (kasir) | `0f2382a…` | terdeteksi di Stitch; belum dikerjakan |
+| Manajemen Status Pesanan (kasir) | `aea7da1…` | terdeteksi di Stitch; belum dikerjakan |
+| Riwayat Pesanan (kasir) | `404d8d2…` | terdeteksi di Stitch; belum dikerjakan |
+| Login & Register | — (ID belum dicatat) | terdeteksi di Stitch; belum dikerjakan |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | hidden legacy |
 
 **Jangan implementasikan** screen hidden legacy.

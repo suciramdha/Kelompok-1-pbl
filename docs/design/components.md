@@ -31,14 +31,15 @@ sengaja tidak digunakan.
 | Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | `/profile/addresses` | active |
 | Login & Daftar | — (layar turunan) | sheet dari CTA | active |
 | Setup konfigurasi Supabase | — (layar turunan) | app start | active |
-| Placeholder Staf | — (layar turunan) | `/staff` | active sementara sampai M6 |
-| Papan Pesanan Kasir | — (layar turunan) | `/kasir` | rencana |
+| Placeholder Staf | — (layar turunan) | `/staff` | active; placeholder owner |
+| Dashboard Kasir POS (Papan Pesanan Kasir) | `0fa193bf69ca4a7190514f0bcadcd088` | `/kasir` | active |
 | Kelola Menu Owner | — (layar turunan) | `/owner` | rencana |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
 
 Kelola Alamat adalah layar turunan non-Stitch; referensi layout berasal dari
-screenshot pengguna dan diadaptasi ke token Seblak Lokuak. Login, kasir, dan
-owner juga layar turunan: bentuknya wajib disetujui sebelum coding, memakai
+screenshot pengguna dan diadaptasi ke token Seblak Lokuak. Dashboard Kasir POS
+memiliki screen Stitch tersendiri dan memakai token Seblak Lokuak. Login dan
+owner adalah layar turunan: bentuknya wajib disetujui sebelum coding, memakai
 token yang ada, dan tidak menambah kosakata visual baru. **Jangan
 implementasikan** screen hidden legacy.
 
@@ -122,7 +123,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
 | orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search + filter status, sections aktif/riwayat, empty/no results |
 | orders | `OrderCard` | `lib/features/orders/presentation/widgets/order_card.dart` | ada; satu card = satu checkout; meta + status; metode aktif di bawah status; item 3+N; total; aksi per status; reason batal |
-| orders | `OrderItemRow` | `lib/features/orders/presentation/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; qty; harga rata bawah; dipakai di Pesanan + Detail Pesanan; `dimmedPrice` untuk pesanan batal |
+| shared | `OrderItemRow` | `lib/shared/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; qty; harga rata bawah; dipakai di Pesanan + Detail Pesanan + kartu kasir; `dimmedPrice` untuk pesanan batal |
 | orders | `OrderStatusBadge` | `lib/features/orders/presentation/widgets/order_status_badge.dart` | ada; `AppBadge`; label ringkas saat text scale >1.5 |
 | orders | `OrderDetailPage` | `lib/features/orders/presentation/pages/order_detail_page.dart` | ada; `/orders/:id/tracking`, status + timeline + rincian + aksi + not found |
 | orders | `OrderDetailStatusCard` | `lib/features/orders/presentation/widgets/order_detail_status_card.dart` | ada; ikon/label status, fulfillment, waktu, deskripsi, timeline, alasan batal |
@@ -143,7 +144,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | ada; bottom sheet mode Masuk/Daftar, validasi, error server |
 | auth | `ensureAuthenticated` | `lib/features/auth/presentation/auth_gate.dart` | ada; deferred intent untuk aksi yang butuh login |
 | setup | `SupabaseSetupPage` | `lib/features/setup/presentation/supabase_setup_page.dart` | ada; tampil saat `--dart-define` kosong |
-| staff | `StaffPlaceholderPage` | `lib/features/staff/presentation/staff_placeholder_page.dart` | ada; tujuan sementara `kasir`/`owner` |
+| staff | `StaffPlaceholderPage` | `lib/features/staff/presentation/staff_placeholder_page.dart` | ada; placeholder `/staff` untuk `owner` |
 | payment | `QrisPaymentPage` | `lib/features/payment/presentation/pages/qris_payment_page.dart` | ada; `/cart/payment`, QR dinamis dari total keranjang + state loading/siap/error/sukses |
 | payment | `QrisSummaryCard` | `lib/features/payment/presentation/widgets/qris_summary_card.dart` | ada; `Total Pembayaran` + nominal primary + penanda nominal otomatis |
 | payment | `QrisCard` | `lib/features/payment/presentation/widgets/qris_card.dart` | ada; QR hitam-putih di bidang putih, quiet zone, 248 dp turun saat text scale besar |
@@ -163,8 +164,9 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | address | `MapConfig` | `lib/core/constants/map_config.dart` | ada; tile OSM, UA `id.lokuak.app`, atribusi, zoom, debounce |
 | auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | rencana; login + daftar, deferred intent setelah berhasil |
 | auth | `SessionGate` | `lib/features/auth/presentation/widgets/session_gate.dart` | rencana; redirect sesi dan role |
-| kasir | `KasirOrderBoard` | `lib/features/kasir/presentation/pages/kasir_order_board_page.dart` | rencana; menunggu M6 |
-| owner | `OwnerMenuPage` | `lib/features/owner/presentation/pages/owner_menu_page.dart` | rencana; menunggu M6 |
+| kasir | `KasirOrderBoardPage` | `lib/features/kasir/presentation/pages/kasir_order_board_page.dart` | ada; `/kasir`, papan pesanan realtime dari Supabase via `KasirRepository` + `kasir_providers` |
+| kasir | `KasirOrderCard` | `lib/features/kasir/presentation/widgets/kasir_order_card.dart` | ada; kartu pesanan pada papan kasir, badge status via `AppBadge` |
+| owner | `OwnerMenuPage` | `lib/features/owner/presentation/pages/owner_menu_page.dart` | rencana; M7, menunggu design Stitch owner disetujui pengguna |
 
 Catatan: `AddressMapPickerPage` memakai tile raster OSM dengan filter
 desaturasi; tidak ada Google Maps atau API key. Atribusi OSM wajib terlihat.

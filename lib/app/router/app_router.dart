@@ -8,6 +8,7 @@ import '../../features/address/presentation/pages/address_form_page.dart';
 import '../../features/address/presentation/pages/address_list_page.dart';
 import '../../features/address/presentation/pages/address_map_picker_page.dart';
 import '../../features/auth/domain/entities/auth_session.dart';
+import '../../features/auth/domain/entities/user_role.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -18,6 +19,7 @@ import '../../features/orders/presentation/pages/orders_page.dart';
 import '../../features/orders/presentation/providers/orders_provider.dart';
 import '../../features/payment/presentation/pages/qris_payment_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
+import '../../features/kasir/presentation/pages/kasir_order_board_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/staff/presentation/staff_placeholder_page.dart';
 import 'app_routes.dart';
@@ -34,8 +36,9 @@ final _routerRefreshProvider = Provider<ChangeNotifier>((ref) {
   return notifier;
 });
 
-/// Role nyata menentukan tujuan: staf ke placeholder staf, sisanya ke shell
-/// pelanggan. Belum login tetap boleh membaca katalog.
+/// Role nyata menentukan tujuan: kasir ke dashboard POS, owner ke
+/// placeholder staf, sisanya ke shell pelanggan. Belum login tetap boleh
+/// membaca katalog.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ref.watch(_routerRefreshProvider);
 
@@ -43,18 +46,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.home,
     refreshListenable: refresh,
     redirect: (context, state) {
-      final isStaff = ref.read(sessionProvider)?.isStaff ?? false;
-      final onStaffRoute = state.matchedLocation == AppRoutes.staff;
+      final role = ref.read(sessionProvider)?.role;
+      final location = state.matchedLocation;
+      final onKasirRoute = location == AppRoutes.kasir;
+      final onStaffRoute = location == AppRoutes.staff;
 
-      if (isStaff) {
+      if (role == UserRole.kasir) {
+        return onKasirRoute ? null : AppRoutes.kasir;
+      }
+      if (role == UserRole.owner) {
         return onStaffRoute ? null : AppRoutes.staff;
       }
-      return onStaffRoute ? AppRoutes.home : null;
+      return (onKasirRoute || onStaffRoute) ? AppRoutes.home : null;
     },
     routes: [
       GoRoute(
         path: AppRoutes.staff,
         builder: (context, state) => const StaffPlaceholderPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.kasir,
+        builder: (context, state) => const KasirOrderBoardPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

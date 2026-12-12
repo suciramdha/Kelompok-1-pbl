@@ -207,6 +207,11 @@ const _deliverySteps = <_StepDefinition>[
       background: scheme.secondaryFixed,
       foreground: scheme.onSecondaryFixedVariant,
     ),
+    OrderStatus.ready => (
+      icon: Icons.storefront_outlined,
+      background: scheme.secondaryFixed,
+      foreground: scheme.onSecondaryFixedVariant,
+    ),
     OrderStatus.delivering => (
       icon: Icons.delivery_dining_outlined,
       background: scheme.secondaryFixed,
@@ -229,6 +234,7 @@ Color _statusLabelColor(OrderStatus status, ColorScheme scheme) {
   return switch (status) {
     OrderStatus.confirmed ||
     OrderStatus.cooking ||
+    OrderStatus.ready ||
     OrderStatus.delivering => scheme.secondary,
     OrderStatus.completed => scheme.tertiary,
     OrderStatus.cancelled => scheme.error,
@@ -241,6 +247,7 @@ String _description(OrderRecord order) {
       'Pesanan dikonfirmasi warung & masuk antrean dapur.',
     OrderStatus.cooking =>
       'Warung sedang memasak pesananmu. Mohon tunggu sebentar.',
+    OrderStatus.ready => 'Pesananmu sudah siap, silakan ambil di outlet.',
     OrderStatus.delivering => 'Pesanan sedang diantar kurir ke alamatmu.',
     OrderStatus.completed =>
       order.fulfillment == OrderFulfillment.pickup
@@ -250,11 +257,13 @@ String _description(OrderRecord order) {
   };
 }
 
-int _activeIndex(OrderStatus status) {
-  return switch (status) {
+int _activeIndex(OrderRecord order) {
+  return switch (order.status) {
     OrderStatus.confirmed => 0,
     OrderStatus.cooking => 1,
-    OrderStatus.delivering => 2,
+    // Pickup: ready (2); delivery: delivering (2). Keduanya menempati
+    // langkah ketiga pada definisi langkah sesuai fulfillment di bawah.
+    OrderStatus.ready || OrderStatus.delivering => 2,
     OrderStatus.completed => 3,
     OrderStatus.cancelled => 0,
   };
@@ -264,7 +273,7 @@ List<AppOrderTimelineStep> _buildSteps(OrderRecord order) {
   final definitions = order.fulfillment == OrderFulfillment.pickup
       ? _pickupSteps
       : _deliverySteps;
-  final activeIndex = _activeIndex(order.status);
+  final activeIndex = _activeIndex(order);
   final showTime = order.status.isActive && order.statusUpdatedLabel != null;
 
   return [

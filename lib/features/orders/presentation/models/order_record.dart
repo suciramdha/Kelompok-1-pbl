@@ -1,10 +1,11 @@
 /// Status pesanan yang ditampilkan ke pengguna.
-enum OrderStatus { confirmed, cooking, delivering, completed, cancelled }
+enum OrderStatus { confirmed, cooking, ready, delivering, completed, cancelled }
 
 extension OrderStatusX on OrderStatus {
   bool get isActive => switch (this) {
     OrderStatus.confirmed ||
     OrderStatus.cooking ||
+    OrderStatus.ready ||
     OrderStatus.delivering => true,
     OrderStatus.completed || OrderStatus.cancelled => false,
   };
@@ -15,6 +16,7 @@ extension OrderStatusX on OrderStatus {
   String get label => switch (this) {
     OrderStatus.confirmed => 'Dikonfirmasi',
     OrderStatus.cooking => 'Sedang Dimasak',
+    OrderStatus.ready => 'Siap Diambil',
     OrderStatus.delivering => 'Dalam Pengiriman',
     OrderStatus.completed => 'Pesanan Selesai',
     OrderStatus.cancelled => 'Dibatalkan',

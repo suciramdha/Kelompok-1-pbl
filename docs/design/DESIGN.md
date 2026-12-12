@@ -29,6 +29,11 @@ colors:
   on-error: '#ffffff'
   error-container: '#ffdad6'
   on-error-container: '#93000a'
+  success: '#047857'
+  on-success: '#ffffff'
+  success-container: '#d1fae5'
+  on-success-container: '#064e3b'
+  success-bright: '#34d399'
   background: '#fff8f5'
   on-background: '#231a11'
   surface: '#fff8f5'
@@ -258,6 +263,17 @@ dipakai sebagai brand baru.
 | `on-error` | `#FFFFFF` | Teks di atas error |
 | `error-container` | `#FFDAD6` | Background error |
 | `on-error-container` | `#93000A` | Teks di atas error container |
+| `success` | `#047857` | Aksen hijau sukses; teks hijau di surface terang |
+| `on-success` | `#FFFFFF` | Teks di atas success |
+| `success-container` | `#D1FAE5` | Background pill/tile sukses |
+| `on-success-container` | `#064E3B` | Teks/icon di atas success container |
+| `success-bright` | `#34D399` | Teks/icon hijau terang di atas `inverse-surface` |
+
+Token sukses canonical proyek diakses sebagai `ThemeExtension`
+`AppStatusColors` (`context.statusColors`); pasangan teks kecil wajib
+memenuhi kontras ≥ 4.5:1 (mis. `on-success-container` di atas
+`success-container` 8.57:1, `success-bright` di atas `inverse-surface`
+6.86:1). Jangan memakai teks putih di atas emerald terang/sedang.
 
 **Dark mode:** tidak tersedia di Stitch. Jangan mengarang dark palette; jika
 diminta, definisikan terpisah dan catat sebagai keputusan baru.
@@ -554,6 +570,19 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
 - **Not found:** `AppEmptyState` + `Kembali ke Pesanan`.
 - **Lebar >600:** konten maksimal 600 dan center.
 
+### Dashboard Kasir POS
+
+- **Route:** `/kasir`; papan pesanan kasir untuk pilot pickup-only.
+- **Hero:** gradient `primary` → `primary-container`; stop tengah arbitrer pada
+  HTML Stitch tidak dipakai.
+- **Status pesanan:** badge status memakai `AppBadge` dengan tone yang ada dan
+  surface containers dari token Seblak Lokuak. Warna status di luar token
+  Stitch (emerald/amber/orange) dipetakan ke token existing tersebut; tidak ada
+  token warna baru.
+- **Copy status:** `Siap Ambil` (bukan `Siap Ambil/Kirim`) selama pilot
+  pickup-only.
+- **Radius:** radius arbitrer pada HTML dipetakan ke token radius di §4.
+
 ### Navigation & sticky bar
 
 - **Bottom nav:** 3 item (Beranda, Pesanan, Profil), tinggi 72, hit target 48,
@@ -729,6 +758,7 @@ spesifikasi baru.
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | active |
 | Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | active, non-Stitch |
+| Dashboard Kasir POS Seblak Lokuak | `0fa193bf69ca4a7190514f0bcadcd088` | active |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | hidden legacy |
 
 **Source of truth:** `namedColors`, `typography`, `rounded`, dan `spacing` dari

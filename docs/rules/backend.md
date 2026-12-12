@@ -9,7 +9,7 @@
 - `docs/architecture/README.md` — role, alur, environment, batasan pilot
 - `docs/architecture/data-model.md` — tabel, kolom, RLS matrix, RPC
 - `docs/rules/flutter.md` — repository, provider, testing
-- `docs/tasks/backend/README.md` — milestone M0–M6
+- `docs/tasks/backend/README.md` — milestone M0–M7
 
 ---
 

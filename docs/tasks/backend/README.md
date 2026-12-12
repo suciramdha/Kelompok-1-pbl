@@ -4,7 +4,7 @@
 > [`../../rules/backend.md`](../../rules/backend.md); bentuk tabel dan RLS di
 > [`../../architecture/data-model.md`](../../architecture/data-model.md).
 
-**Status:** M0–M5 selesai; M6 `blocked`.
+**Status:** M0–M5 selesai; M6 `in-progress` (kasir); M7 `blocked` (owner, menunggu design Stitch disetujui pengguna).
 **Lingkungan:** `dev` untuk kerja, `prod` hanya dibaca agent.
 
 ---
@@ -19,7 +19,8 @@
 | M3 | Katalog dari DB | `done` | M2 |
 | M4 | Cart & alamat | `done` | M3 |
 | M5 | Checkout, pesanan, realtime | `done` | M4 |
-| M6 | Layar kasir & owner | `blocked` | M5 + desain |
+| M6 | Layar kasir | `in-progress` | M5 + desain |
+| M7 | Layar owner | `blocked` | Design Stitch owner disetujui pengguna |
 
 File milestone baru dibuat saat milestone itu mulai dikerjakan, bukan sebagai
 file kosong.
@@ -74,8 +75,8 @@ ditulis di laporan tanpa dijalankan.
 
 - Login sheet + daftar akun (email + password); konfirmasi email **mati**
   selama pilot.
-- Sesi disimpan, redirect per role: `user` → shell pelanggan, `kasir`/`owner` →
-  layar staf (sementara placeholder sampai M6).
+- Sesi disimpan, redirect per role: `user` → shell pelanggan, `kasir` →
+  `/kasir` (M6), `owner` → layar staf placeholder sampai M7.
 - Deferred intent: aksi tambah/pesan dilanjutkan setelah login.
 - `ProfileRepository`: baca/ubah `profiles`, email dari sesi.
 - Tidak ada alur lupa password (ditunda); tidak ada self-register staf.
@@ -138,19 +139,33 @@ ditolak; pesanan batal tidak bisa diubah lagi.
 
 ---
 
-## M6 — Layar kasir & owner
+## M6 — Layar kasir
 
-**Status:** `blocked` sampai M5 selesai dan bentuk layar disetujui.
+**Status:** `in-progress`. Dashboard Kasir POS (`/kasir`) dari screen Stitch
+(`0fa193bf69ca4a7190514f0bcadcd088`): papan pesanan realtime lewat
+`KasirRepository`; konfirmasi pembayaran dan ubah status memakai RPC existing
+(`confirm_payment`, `update_order_status`).
 
-**Isi rencana:**
+**Pekerjaan M6 berikutnya (belum dikerjakan):** layar kasir Stitch berikut —
+Daftar Pesanan Masuk, Detail Pesanan Kasir, Halaman Pembayaran Kasir,
+Verifikasi Pembayaran Kasir, Manajemen Status Pesanan, dan Riwayat Transaksi.
 
-- Kasir: papan pesanan realtime, ubah status, konfirmasi pembayaran.
-- Owner: CRUD menu/opsi/kategori, tandai habis, ringkasan harian tanpa grafik.
-- Layar turunan non-Stitch: token dan komponen yang ada, tanpa kosakata visual
-  baru; verifikasi visual di HP fisik.
+**Acceptance:** kasir tidak perlu dashboard eksternal untuk satu shift;
+transisi status ilegal tetap ditolak server.
 
-**Acceptance:** kasir tidak perlu dashboard untuk satu shift; transisi status
-ilegal tetap ditolak; owner bisa menambah menu tanpa deploy.
+---
+
+## M7 — Layar owner
+
+**Status:** `blocked` — belum ada design Stitch untuk owner dan gambarannya
+belum jelas, sehingga pengerjaan menunggu design Stitch owner disetujui
+pengguna.
+
+**Isi:**
+
+- CRUD menu/opsi/kategori, tandai habis, ringkasan harian tanpa grafik.
+
+**Acceptance:** owner bisa menambah menu tanpa deploy.
 
 ---
 

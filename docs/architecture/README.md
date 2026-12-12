@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | `anon` | Baca katalog: kategori, menu, grup opsi, opsi, outlet | Beranda, Detail Menu, Kustomisasi |
 | `user` | Baris miliknya: profil, alamat, cart, order, payment, favorit | Shell pelanggan |
-| `kasir` | Semua order + payment; ubah status | Belum ada (pilot: dashboard) |
+| `kasir` | Semua order + payment; ubah status | Dashboard Kasir POS (`/kasir`): papan pesanan realtime |
 | `owner` | Semua, termasuk katalog dan ringkasan | Belum ada (pilot: dashboard) |
 
 `kasir` dan `owner` **tidak** mendaftar sendiri. Akun dibuat manual oleh owner
@@ -42,11 +42,14 @@ menunggu refresh token, dan tidak ada dua sumber identitas.
 ### Kasir (pilot)
 
 1. Pesanan masuk dengan status `confirmed` dan `payment_status = unpaid`.
-2. Kasir membuka dashboard Supabase, memeriksa pesanan, lalu menandai
-   `waiting_confirmation` → `paid`.
+2. Kasir membuka Dashboard Kasir POS (`/kasir`); pesanan baru tampil lewat
+   Realtime tanpa refresh manual. Kasir menandai
+   `waiting_confirmation` → `paid` lewat RPC `confirm_payment`.
 3. Kasir mengubah status `confirmed → cooking → delivering/completed` sesuai
-   metode. Trigger menolak transisi ilegal dan mencatat pelakunya.
-4. Belum ada notifikasi: dashboard harus di-refresh manual.
+   metode lewat RPC `update_order_status`. Trigger menolak transisi ilegal dan
+   mencatat pelakunya.
+4. Dashboard Supabase tetap dipakai untuk pekerjaan kasir di luar papan
+   dashboard ini.
 
 ### Owner (pilot)
 
@@ -72,8 +75,11 @@ flowchart LR
 - **Katalog** dibaca langsung lewat PostgREST dengan RLS `anon`.
 - **Cart dan alamat** dibaca/ditulis lewat repository dengan RLS per baris.
 - **Checkout** hanya lewat RPC; tidak ada policy insert langsung ke `orders`.
-- **Dashboard** memakai service role sehingga melewati RLS, tetapi **tidak**
-  melewati trigger validasi transisi dan pencatatan history.
+- **Dashboard Kasir POS** membaca dan mengubah pesanan lewat `KasirRepository`
+  dengan RLS; konfirmasi pembayaran dan ubah status hanya lewat RPC existing.
+- **Dashboard Supabase** (manual) memakai service role sehingga melewati RLS,
+  tetapi **tidak** melewati trigger validasi transisi dan pencatatan history.
+  Dipakai untuk pekerjaan kasir/owner di luar papan kasir dan layar owner.
 
 ---
 
@@ -132,7 +138,7 @@ lingkungan sekali pakai untuk uji RLS, sehingga verifikasi bersifat manual
 | Tanpa Docker | Tidak ada DB lokal; verifikasi RLS manual di `dev` |
 | Tanpa test RLS otomatis | Kebocoran hanya terdeteksi lewat query verifikasi manual |
 | Tanpa lupa password | Akun yang lupa sandi direset manual oleh owner |
-| Dashboard sebagai kasir | Tidak ada notifikasi pesanan baru; refresh manual |
+| Dashboard Supabase manual | Pekerjaan kasir/owner di luar Dashboard Kasir POS dan layar owner tetap manual lewat dashboard Supabase |
 | Tanpa Storage | Foto menu memakai remote URL; upload ditunda |
 | Favorit ditunda | Tabel ada, angka tampil 0 |
 

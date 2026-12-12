@@ -5,6 +5,7 @@ import 'app_elevation.dart';
 import 'app_motion.dart';
 import 'app_radius.dart';
 import 'app_spacing.dart';
+import 'app_status_colors.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
@@ -76,6 +77,7 @@ abstract final class AppTheme {
         AppRadius.standard,
         AppElevation.standard,
         AppMotion.defaultMotion,
+        AppStatusColors.standard,
       ],
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,

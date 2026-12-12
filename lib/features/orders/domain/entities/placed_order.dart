@@ -19,6 +19,7 @@ class PlacedOrder {
     required this.createdAt,
     required this.updatedAt,
     this.note,
+    this.customerName,
     this.items = const <PlacedOrderItem>[],
     this.address,
     this.payments = const <PaymentAttempt>[],
@@ -42,6 +43,9 @@ class PlacedOrder {
   final String fulfillment;
 
   final String? note;
+
+  /// Nama profil pelanggan untuk tampilan staf; null pada query pelanggan.
+  final String? customerName;
   final int subtotal;
   final int deliveryFee;
   final int serviceFee;

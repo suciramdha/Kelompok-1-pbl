@@ -90,6 +90,35 @@ void main() {
     expect(container.read(activeOrdersCountProvider), 2);
   });
 
+  test(
+    "status 'ready' dipetakan ke OrderStatus.ready dan tetap aktif",
+    () async {
+      final record = OrderRecord(
+        id: 'SLK-20241028-093',
+        createdAt: DateTime(2026, 12, 10, 12),
+        dateLabel: '10 Des 2026 • 12:00 WIB',
+        status: OrderStatus.ready,
+        fulfillment: OrderFulfillment.pickup,
+        items: const <OrderItem>[],
+        total: 20000,
+        paymentLabel: 'Tunai / COD',
+      );
+      final container = _container(
+        FakeOrderRepository(seed: [_domainOf(record)]),
+      );
+      addTearDown(container.dispose);
+
+      final orders = await container.read(ordersProvider.future);
+
+      expect(orders, hasLength(1));
+      expect(orders.single.status, OrderStatus.ready);
+      expect(orders.single.status.label, 'Siap Diambil');
+      expect(orders.single.isActive, isTrue);
+      expect(orders.single.canCancel, isFalse);
+      expect(container.read(activeOrdersCountProvider), 1);
+    },
+  );
+
   test('pesanan 5 menu menampilkan 3 item dan 2 tersembunyi', () async {
     final container = _container(
       FakeOrderRepository(seed: [for (final r in ordersMock) _domainOf(r)]),

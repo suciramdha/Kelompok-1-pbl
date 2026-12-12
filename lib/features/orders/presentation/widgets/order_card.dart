@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/theme_context.dart';
+import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../core/utils/rupiah.dart';
+import '../../../../shared/widgets/order_item_row.dart';
 import '../models/order_record.dart';
-import 'order_item_row.dart';
 import 'order_status_badge.dart';
 
 /// Satu kartu = satu pesanan/checkout, berisi 1..n item.
@@ -59,7 +60,9 @@ class OrderCard extends StatelessWidget {
         expand: true,
         labelMaxLines: 2,
       ),
-      OrderStatus.cooking || OrderStatus.delivering => AppButton(
+      OrderStatus.cooking ||
+      OrderStatus.ready ||
+      OrderStatus.delivering => AppButton(
         label: 'Hubungi Warung',
         icon: Icons.chat_bubble_outline_rounded,
         variant: AppButtonVariant.neutral,
@@ -161,7 +164,22 @@ class OrderCard extends StatelessWidget {
           meta,
           SizedBox(height: spacing.md),
           for (var index = 0; index < visibleItems.length; index++) ...[
-            OrderItemRow(item: visibleItems[index]),
+            OrderItemRow(
+              name: visibleItems[index].name,
+              quantity: visibleItems[index].quantity,
+              imageUrl: RemoteImages.dish(
+                visibleItems[index].imageSeed,
+                width: 200,
+                height: 200,
+              ),
+              optionLines: [
+                for (final line in visibleItems[index].optionLines)
+                  (label: line.label, value: line.valueText),
+              ],
+              note: visibleItems[index].note,
+              lineTotal: visibleItems[index].lineTotal,
+              spiceLevel: visibleItems[index].spiceLevel,
+            ),
             if (index != visibleItems.length - 1) SizedBox(height: spacing.sm),
           ],
           if (!expandItems && order.hiddenItemCount > 0)

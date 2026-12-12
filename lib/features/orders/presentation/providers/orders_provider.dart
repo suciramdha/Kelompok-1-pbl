@@ -157,6 +157,7 @@ int? _spiceLevel(PlacedOrderItem item) {
 OrderStatus _statusOf(String status) {
   return switch (status) {
     'cooking' => OrderStatus.cooking,
+    'ready' => OrderStatus.ready,
     'delivering' => OrderStatus.delivering,
     'completed' => OrderStatus.completed,
     'cancelled' => OrderStatus.cancelled,
