@@ -46,6 +46,22 @@ class SupabaseProfileRepository implements ProfileRepository {
     });
   }
 
+  @override
+  Future<UserProfile> updatePhone({
+    required String userId,
+    required String phone,
+  }) async {
+    return _guard(() async {
+      final row = await supabaseClient
+          .from('profiles')
+          .update({'phone': phone.trim()})
+          .eq('id', userId)
+          .select(_columns)
+          .single();
+      return _fromRow(row);
+    });
+  }
+
   UserProfile _fromRow(Map<String, dynamic> row) {
     return UserProfile(
       id: row['id'] as String,

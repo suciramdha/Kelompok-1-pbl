@@ -22,7 +22,9 @@ class SupabaseKasirRepository implements KasirRepository {
 
   static const _listColumns =
       '$_orderColumns, order_items($_itemColumns), '
-      'profiles!user_id(full_name)';
+      'order_addresses(recipient_name, phone, address_line, detail, note, '
+      'latitude, longitude), '
+      'profiles!user_id(full_name, phone)';
 
   @override
   Stream<List<PlacedOrder>> watchOrders() async* {

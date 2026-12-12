@@ -495,11 +495,8 @@ class KasirOrderCard extends StatelessWidget {
                           '${option.optionLabelSnapshot}'
                           '${option.quantity > 1 ? ' x${option.quantity}' : ''}',
                     ),
-                  if (visibleItems[index].note != null &&
-                      visibleItems[index].note!.trim().isNotEmpty)
-                    (label: 'Catatan', value: visibleItems[index].note!.trim()),
                 ],
-                note: null,
+                note: visibleItems[index].note,
                 lineTotal: visibleItems[index].lineTotal,
                 spiceLevel: _kasirSpiceLevel(visibleItems[index]),
                 dimmedPrice: order.status == 'cancelled',

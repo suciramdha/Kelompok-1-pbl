@@ -50,6 +50,16 @@ class ProfileController extends AsyncNotifier<ProfileData?> {
         );
     state = AsyncData(ProfileData.fromProfile(updated, email: session.email));
   }
+
+  Future<void> savePhone(String phone) async {
+    final session = ref.read(sessionProvider);
+    if (session == null) throw const AuthRequired();
+
+    final updated = await ref
+        .read(profileRepositoryProvider)
+        .updatePhone(userId: session.id, phone: phone);
+    state = AsyncData(ProfileData.fromProfile(updated, email: session.email));
+  }
 }
 
 final profileProvider = AsyncNotifierProvider<ProfileController, ProfileData?>(

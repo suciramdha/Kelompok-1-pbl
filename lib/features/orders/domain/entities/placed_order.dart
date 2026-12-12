@@ -20,6 +20,7 @@ class PlacedOrder {
     required this.updatedAt,
     this.note,
     this.customerName,
+    this.customerPhone,
     this.items = const <PlacedOrderItem>[],
     this.address,
     this.payments = const <PaymentAttempt>[],
@@ -46,6 +47,9 @@ class PlacedOrder {
 
   /// Nama profil pelanggan untuk tampilan staf; null pada query pelanggan.
   final String? customerName;
+
+  /// Nomor HP profil pelanggan untuk tampilan staf; null pada query pelanggan.
+  final String? customerPhone;
   final int subtotal;
   final int deliveryFee;
   final int serviceFee;

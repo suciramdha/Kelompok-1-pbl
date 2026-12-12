@@ -12,6 +12,7 @@ import '../../../address/domain/entities/saved_address.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../auth/presentation/auth_gate.dart';
 import '../../../orders/presentation/providers/orders_provider.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../models/cart_address.dart';
 import '../models/cart_line_item.dart';
 import '../models/cart_payment_option.dart';
@@ -20,6 +21,7 @@ import '../widgets/cart_address_card.dart';
 import '../widgets/cart_checkout_bar.dart';
 import '../widgets/cart_fulfillment_card.dart';
 import '../widgets/cart_item_tile.dart';
+import '../widgets/cart_phone_card.dart';
 import '../widgets/cart_section_card.dart';
 import '../widgets/driver_note_card.dart';
 import '../widgets/cart_item_note_sheet.dart';
@@ -35,9 +37,13 @@ class CartPage extends ConsumerStatefulWidget {
 
 class _CartPageState extends ConsumerState<CartPage> {
   final TextEditingController _driverNoteController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final FocusNode _phoneFocusNode = FocusNode();
+  final GlobalKey<FormState> _phoneFormKey = GlobalKey<FormState>();
   Timer? _driverNoteTimer;
   bool _hydratingNote = false;
   bool _noteHydrated = false;
+  bool _phoneHydrated = false;
 
   @override
   void initState() {
@@ -49,6 +55,8 @@ class _CartPageState extends ConsumerState<CartPage> {
   void dispose() {
     _driverNoteTimer?.cancel();
     _driverNoteController.dispose();
+    _phoneController.dispose();
+    _phoneFocusNode.dispose();
     super.dispose();
   }
 
@@ -58,6 +66,13 @@ class _CartPageState extends ConsumerState<CartPage> {
     _hydratingNote = true;
     _driverNoteController.text = note;
     _hydratingNote = false;
+  }
+
+  void _hydratePhone(String phone) {
+    if (_phoneHydrated) return;
+    _phoneHydrated = true;
+    if (_phoneController.text.isNotEmpty) return;
+    _phoneController.text = phone;
   }
 
   void _scheduleNoteSave() {
@@ -202,6 +217,21 @@ class _CartPageState extends ConsumerState<CartPage> {
     );
     if (!signedIn || !mounted) return;
 
+    if (!(_phoneFormKey.currentState?.validate() ?? false)) return;
+
+    final phone = _phoneController.text.trim();
+    final currentPhone = ref.read(profileProvider).value?.phone ?? '';
+    if (phone != currentPhone) {
+      try {
+        await ref.read(profileProvider.notifier).savePhone(phone);
+      } catch (_) {
+        if (!mounted) return;
+        _showMessage('Gagal menyimpan nomor handphone. Coba lagi.');
+        return;
+      }
+    }
+    if (!mounted) return;
+
     final paymentMethodId =
         ref.read(cartProvider).value?.paymentMethodId ??
         cartDefaultPaymentMethodId;
@@ -228,6 +258,10 @@ class _CartPageState extends ConsumerState<CartPage> {
     final cartAsync = ref.watch(cartProvider);
     final cart = cartAsync.value;
     if (cart != null) _hydrateNote(cart.note);
+    final profileAsync = ref.watch(profileProvider);
+    if (profileAsync.value != null) {
+      _hydratePhone(profileAsync.value?.phone ?? '');
+    }
     final address = _cartAddressFrom(ref.watch(primaryAddressProvider));
     final scheme = Theme.of(context).colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
@@ -301,7 +335,10 @@ class _CartPageState extends ConsumerState<CartPage> {
     return _CartContent(
       cart: cart,
       address: address,
+      formKey: _phoneFormKey,
       driverNoteController: _driverNoteController,
+      phoneController: _phoneController,
+      phoneFocusNode: _phoneFocusNode,
       onQuantityChanged: _setQuantity,
       onRemoveRequested: _confirmRemoveItem,
       onEditItemOptions: _openItemEditor,
@@ -337,7 +374,10 @@ class _CartContent extends StatelessWidget {
   const _CartContent({
     required this.cart,
     required this.address,
+    required this.formKey,
     required this.driverNoteController,
+    required this.phoneController,
+    required this.phoneFocusNode,
     required this.onQuantityChanged,
     required this.onRemoveRequested,
     required this.onEditItemOptions,
@@ -350,7 +390,10 @@ class _CartContent extends StatelessWidget {
 
   final CartState cart;
   final CartAddress? address;
+  final GlobalKey<FormState> formKey;
   final TextEditingController driverNoteController;
+  final TextEditingController phoneController;
+  final FocusNode phoneFocusNode;
   final void Function(String id, int quantity) onQuantityChanged;
   final ValueChanged<CartLineItem> onRemoveRequested;
   final ValueChanged<CartLineItem> onEditItemOptions;
@@ -367,56 +410,64 @@ class _CartContent extends StatelessWidget {
     return SafeArea(
       top: false,
       bottom: false,
-      child: ListView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.symmetric(
-          horizontal: spacing.margin,
-          vertical: spacing.lg,
-        ),
-        children: [
-          CartAddressCard(address: address, onEdit: onEditAddress),
-          SizedBox(height: spacing.md),
-          CartSectionCard(
-            icon: Icons.restaurant_menu_rounded,
-            title: 'Pesanan Kamu (${cart.lineCount} Menu)',
-            children: [
-              for (final item in cart.items)
-                CartItemTile(
-                  item: item,
-                  onQuantityChanged: (quantity) =>
-                      onQuantityChanged(item.id, quantity),
-                  onRemoveRequested: () => onRemoveRequested(item),
-                  onEditTap: item.canEdit
-                      ? () => onEditItemOptions(item)
-                      : null,
-                  onNoteTap: () => onEditItemNote(item),
+      child: Form(
+        key: formKey,
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.symmetric(
+            horizontal: spacing.margin,
+            vertical: spacing.lg,
+          ),
+          children: [
+            CartAddressCard(address: address, onEdit: onEditAddress),
+            SizedBox(height: spacing.md),
+            CartSectionCard(
+              icon: Icons.restaurant_menu_rounded,
+              title: 'Pesanan Kamu (${cart.lineCount} Menu)',
+              children: [
+                for (final item in cart.items)
+                  CartItemTile(
+                    item: item,
+                    onQuantityChanged: (quantity) =>
+                        onQuantityChanged(item.id, quantity),
+                    onRemoveRequested: () => onRemoveRequested(item),
+                    onEditTap: item.canEdit
+                        ? () => onEditItemOptions(item)
+                        : null,
+                    onNoteTap: () => onEditItemNote(item),
+                  ),
+                AppButton(
+                  label: 'Tambah Menu Lainnya',
+                  variant: AppButtonVariant.secondary,
+                  icon: Icons.add_circle_outline_rounded,
+                  expand: true,
+                  onPressed: onAddMore,
                 ),
-              AppButton(
-                label: 'Tambah Menu Lainnya',
-                variant: AppButtonVariant.secondary,
-                icon: Icons.add_circle_outline_rounded,
-                expand: true,
-                onPressed: onAddMore,
-              ),
-            ],
-          ),
-          SizedBox(height: spacing.md),
-          DriverNoteCard(controller: driverNoteController, maxLength: 120),
-          SizedBox(height: spacing.md),
-          PaymentMethodCard(
-            options: cartPaymentOptions,
-            selectedId: cart.paymentMethodId,
-            onSelect: onSelectPayment,
-          ),
-          SizedBox(height: spacing.md),
-          CartFulfillmentCard(
-            mode: cart.fulfillment,
-            deliveryEnabled: cart.deliveryEnabled,
-            onChanged: onSelectFulfillment,
-          ),
-          SizedBox(height: spacing.md),
-          OrderSummary(cart: cart),
-        ],
+              ],
+            ),
+            SizedBox(height: spacing.md),
+            DriverNoteCard(controller: driverNoteController, maxLength: 120),
+            SizedBox(height: spacing.md),
+            CartPhoneCard(
+              controller: phoneController,
+              focusNode: phoneFocusNode,
+            ),
+            SizedBox(height: spacing.md),
+            PaymentMethodCard(
+              options: cartPaymentOptions,
+              selectedId: cart.paymentMethodId,
+              onSelect: onSelectPayment,
+            ),
+            SizedBox(height: spacing.md),
+            CartFulfillmentCard(
+              mode: cart.fulfillment,
+              deliveryEnabled: cart.deliveryEnabled,
+              onChanged: onSelectFulfillment,
+            ),
+            SizedBox(height: spacing.md),
+            OrderSummary(cart: cart),
+          ],
+        ),
       ),
     );
   }

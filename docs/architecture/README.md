@@ -36,7 +36,9 @@ menunggu refresh token, dan tidak ada dua sumber identitas.
    dilanjutkan (deferred intent).
 3. Item masuk `carts` (satu cart aktif per user, harga tidak disimpan).
 4. Checkout memanggil RPC `create_order`: server menghitung ulang harga, ongkir,
-   dan total, lalu menulis order + item + opsi + payment + history.
+   dan total, lalu menulis order + item + opsi + payment + history. Nomor
+   handphone/WhatsApp wajib diisi di checkout dan disimpan ke `profiles.phone`
+   sebelum RPC dipanggil bila berubah.
 5. Cart dikosongkan; pelanggan melihat status lewat Realtime.
 
 ### Kasir (pilot)

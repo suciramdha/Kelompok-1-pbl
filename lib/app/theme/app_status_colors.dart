@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Token hijau sukses; Material ColorScheme tidak punya slot sukses.
+/// Token hijau sukses dan WhatsApp; Material ColorScheme tidak punya slot keduanya.
 @immutable
 class AppStatusColors extends ThemeExtension<AppStatusColors> {
   const AppStatusColors({
@@ -11,6 +11,8 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     required this.successContainer,
     required this.onSuccessContainer,
     required this.successBright,
+    required this.whatsApp,
+    required this.onWhatsApp,
   });
 
   final Color success;
@@ -21,12 +23,18 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
   // Untuk teks/ikon di atas inverseSurface; success gelap tidak lolos kontras di sana.
   final Color successBright;
 
+  // Teks putih di atas whatsApp hanya ±2:1; onWhatsApp wajib dipakai di atasnya.
+  final Color whatsApp;
+  final Color onWhatsApp;
+
   static const standard = AppStatusColors(
     success: AppColors.success,
     onSuccess: AppColors.onSuccess,
     successContainer: AppColors.successContainer,
     onSuccessContainer: AppColors.onSuccessContainer,
     successBright: AppColors.successBright,
+    whatsApp: AppColors.whatsApp,
+    onWhatsApp: AppColors.onWhatsApp,
   );
 
   static AppStatusColors of(BuildContext context) =>
@@ -39,6 +47,8 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     Color? successContainer,
     Color? onSuccessContainer,
     Color? successBright,
+    Color? whatsApp,
+    Color? onWhatsApp,
   }) {
     return AppStatusColors(
       success: success ?? this.success,
@@ -46,6 +56,8 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
       successContainer: successContainer ?? this.successContainer,
       onSuccessContainer: onSuccessContainer ?? this.onSuccessContainer,
       successBright: successBright ?? this.successBright,
+      whatsApp: whatsApp ?? this.whatsApp,
+      onWhatsApp: onWhatsApp ?? this.onWhatsApp,
     );
   }
 
@@ -66,6 +78,8 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
         t,
       )!,
       successBright: Color.lerp(successBright, other.successBright, t)!,
+      whatsApp: Color.lerp(whatsApp, other.whatsApp, t)!,
+      onWhatsApp: Color.lerp(onWhatsApp, other.onWhatsApp, t)!,
     );
   }
 }

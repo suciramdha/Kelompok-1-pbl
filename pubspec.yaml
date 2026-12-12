@@ -17,6 +17,7 @@ dependencies:
   latlong2: 0.10.1
   qr_flutter: ^4.1.0
   supabase_flutter: ^2.18.4
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

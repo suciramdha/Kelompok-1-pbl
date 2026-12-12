@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_section_header.dart';
 import '../../../../core/utils/rupiah.dart';
@@ -12,7 +14,6 @@ import '../models/kasir_dashboard_data.dart';
 import '../providers/kasir_providers.dart';
 import '../widgets/kasir_failure_message.dart';
 import '../widgets/kasir_order_card.dart';
-import '../widgets/kasir_order_detail_sheet.dart';
 
 const double _maxContentWidth = 600;
 
@@ -130,22 +131,8 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
     }
   }
 
-  Future<void> _openDetail(PlacedOrder order) async {
-    final updated = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => KasirOrderDetailSheet(
-        order: order,
-        onUpdateStatus: (status) => ref
-            .read(kasirOrderActionsProvider)
-            .updateOrderStatus(order.id, status),
-      ),
-    );
-    if (updated == true && mounted) {
-      _showMessage('Status pesanan diperbarui.');
-    }
+  void _openDetail(PlacedOrder order) {
+    context.push(AppRoutes.kasirOrderDetailPath(order.id));
   }
 
   Future<void> _signOut() async {

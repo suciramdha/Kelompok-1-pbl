@@ -20,6 +20,7 @@ import '../../features/orders/presentation/providers/orders_provider.dart';
 import '../../features/payment/presentation/pages/qris_payment_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/kasir/presentation/pages/kasir_order_board_page.dart';
+import '../../features/kasir/presentation/pages/kasir_order_detail_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/staff/presentation/staff_placeholder_page.dart';
 import 'app_routes.dart';
@@ -48,7 +49,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final role = ref.read(sessionProvider)?.role;
       final location = state.matchedLocation;
-      final onKasirRoute = location == AppRoutes.kasir;
+      final onKasirRoute =
+          location == AppRoutes.kasir ||
+          location.startsWith('${AppRoutes.kasir}/');
       final onStaffRoute = location == AppRoutes.staff;
 
       if (role == UserRole.kasir) {
@@ -98,6 +101,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.kasirOrderDetail,
+        builder: (context, state) =>
+            KasirOrderDetailPage(orderId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.menuDetail,

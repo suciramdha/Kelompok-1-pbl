@@ -12,4 +12,9 @@ abstract interface class ProfileRepository {
     required String phone,
     String? avatarUrl,
   });
+
+  Future<UserProfile> updatePhone({
+    required String userId,
+    required String phone,
+  });
 }

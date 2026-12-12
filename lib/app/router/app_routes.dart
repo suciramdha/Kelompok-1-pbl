@@ -13,6 +13,7 @@ abstract final class AppRoutes {
 
   /// Dashboard kasir POS (M6).
   static const kasir = '/kasir';
+  static const kasirOrderDetail = '/kasir/:id';
 
   static const menuDetail = '/menu/:id';
   static const menuCustomize = '/menu/:id/customize';
@@ -26,6 +27,9 @@ abstract final class AppRoutes {
 
   static String trackingPath(String id) =>
       '/orders/${Uri.encodeComponent(id)}/tracking';
+
+  static String kasirOrderDetailPath(String id) =>
+      '/kasir/${Uri.encodeComponent(id)}';
 
   static String qrisPaymentPath(String orderNumber) =>
       '/cart/payment?order=${Uri.encodeComponent(orderNumber)}';

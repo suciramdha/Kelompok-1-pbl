@@ -95,6 +95,37 @@ void main() {
     expect(find.text('Beranda'), findsNothing);
   });
 
+  testWidgets('kasir bisa membuka detail pesanan kasir', (tester) async {
+    final container = await pumpApp(
+      tester,
+      userId: 'uuid-kasir',
+      role: UserRole.kasir,
+    );
+
+    container.read(appRouterProvider).go('/kasir/order-123');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail Pesanan'), findsOneWidget);
+    expect(find.text('Pesanan tidak ditemukan'), findsOneWidget);
+    expect(find.text('Beranda'), findsNothing);
+    expect(find.text('Seblak Lokuak'), findsNothing);
+  });
+
+  testWidgets('pelanggan diarahkan keluar dari detail kasir', (tester) async {
+    final container = await pumpApp(
+      tester,
+      userId: 'uuid-user',
+      role: UserRole.user,
+    );
+
+    container.read(appRouterProvider).go('/kasir/order-123');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Detail Pesanan'), findsNothing);
+    expect(find.text('Pesanan tidak ditemukan'), findsNothing);
+  });
+
   testWidgets('pelanggan tetap di shell pelanggan', (tester) async {
     await pumpApp(tester, userId: 'uuid-user', role: UserRole.user);
 

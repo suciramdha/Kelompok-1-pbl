@@ -38,6 +38,8 @@ class OrderItemRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
+    final noteText = note?.trim();
+    final hasNote = noteText != null && noteText.isNotEmpty;
 
     return Container(
       padding: EdgeInsets.all(spacing.md),
@@ -101,16 +103,26 @@ class OrderItemRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  if (note != null)
+                  if (hasNote)
                     Padding(
                       padding: EdgeInsets.only(top: spacing.xs),
-                      child: Text(
-                        '"$note"',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontStyle: FontStyle.italic,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Catatan: ',
+                              style: textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            TextSpan(
+                              text: noteText,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

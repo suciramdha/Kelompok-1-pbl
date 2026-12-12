@@ -35,6 +35,7 @@ class PlacedOrderDto {
       fulfillment: _row['fulfillment'] as String,
       note: _row['note'] as String?,
       customerName: customerProfile?['full_name'] as String?,
+      customerPhone: customerProfile?['phone'] as String?,
       subtotal: _row['subtotal'] as int,
       deliveryFee: _row['delivery_fee'] as int,
       serviceFee: _row['service_fee'] as int,

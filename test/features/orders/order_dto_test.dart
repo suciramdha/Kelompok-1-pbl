@@ -173,4 +173,34 @@ void main() {
     expect(order.statusHistory, isEmpty);
     expect(order.items, hasLength(2));
   });
+
+  test('profil staf dan snapshot alamat dipetakan untuk kasir', () {
+    final row = _detailRow();
+    row['profiles'] = <String, dynamic>{
+      'full_name': 'Sari',
+      'phone': '0813-9999',
+    };
+    final order = PlacedOrderDto(row).toEntity();
+
+    expect(order.customerName, 'Sari');
+    expect(order.customerPhone, '0813-9999');
+    expect(order.address?.recipientName, 'Budi');
+    expect(order.address?.phone, '0812');
+    expect(order.address?.addressLine, 'Jl. Merdeka 1');
+    expect(order.address?.detail, 'Dekat masjid');
+    expect(order.address?.note, isNull);
+    expect(order.address?.latitude, -6.2);
+    expect(order.address?.longitude, 106.8);
+  });
+
+  test('profil absen atau phone null tetap aman', () {
+    expect(PlacedOrderDto(_detailRow()).toEntity().customerPhone, isNull);
+
+    final row = _detailRow();
+    row['profiles'] = <String, dynamic>{'full_name': 'Sari', 'phone': null};
+    final order = PlacedOrderDto(row).toEntity();
+
+    expect(order.customerName, 'Sari');
+    expect(order.customerPhone, isNull);
+  });
 }

@@ -34,6 +34,8 @@ colors:
   success-container: '#d1fae5'
   on-success-container: '#064e3b'
   success-bright: '#34d399'
+  whatsapp: '#25d366'
+  on-whatsapp: '#052e22'
   background: '#fff8f5'
   on-background: '#231a11'
   surface: '#fff8f5'
@@ -268,12 +270,16 @@ dipakai sebagai brand baru.
 | `success-container` | `#D1FAE5` | Background pill/tile sukses |
 | `on-success-container` | `#064E3B` | Teks/icon di atas success container |
 | `success-bright` | `#34D399` | Teks/icon hijau terang di atas `inverse-surface` |
+| `whatsapp` | `#25D366` | Background tombol Chat WhatsApp |
+| `on-whatsapp` | `#052E22` | Teks/icon di atas `whatsapp` |
 
 Token sukses canonical proyek diakses sebagai `ThemeExtension`
 `AppStatusColors` (`context.statusColors`); pasangan teks kecil wajib
 memenuhi kontras ≥ 4.5:1 (mis. `on-success-container` di atas
 `success-container` 8.57:1, `success-bright` di atas `inverse-surface`
-6.86:1). Jangan memakai teks putih di atas emerald terang/sedang.
+6.86:1). Jangan memakai teks putih di atas emerald terang/sedang. Untuk
+`whatsapp`, `on-whatsapp` di atasnya ±7.5:1; teks putih di atas `#25D366`
+hanya ±2:1 sehingga tidak pernah dipakai.
 
 **Dark mode:** tidak tersedia di Stitch. Jangan mengarang dark palette; jika
 diminta, definisikan terpisah dan catat sebagai keputusan baru.
@@ -554,7 +560,7 @@ Catatan: HTML Stitch kadang memakai shadow `0 1 8 rgba(0,0,0,0.04)` atau
   sama dengan kartu riwayat: tile `surface-container-low` radius `md` padding
   12; thumbnail **56×56 di kanan** + tag pedas overlay kiri-atas (hanya text
   scale <=1.25); kolom kiri berisi nama `title-md` + qty `{n}x` sejajar di
-  kanan, opsi `Label: nilai` `body-sm`, catatan italic, dan harga baris
+  kanan, opsi dan catatan `Label: nilai` `body-sm`, dan harga baris
   `price-display` primary yang rata bawah kolom teks (didorong ke dasar; konten
   tetap di atas). Tidak ada Edit/stepper/garis footer. Harga memakai
   `on-surface-variant` untuk pesanan dibatalkan. Jarak antar item `space-sm`.

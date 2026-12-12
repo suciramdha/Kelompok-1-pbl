@@ -33,6 +33,7 @@ sengaja tidak digunakan.
 | Setup konfigurasi Supabase | — (layar turunan) | app start | active |
 | Placeholder Staf | — (layar turunan) | `/staff` | active; placeholder owner |
 | Dashboard Kasir POS (Papan Pesanan Kasir) | `0fa193bf69ca4a7190514f0bcadcd088` | `/kasir` | active |
+| Detail Pesanan Kasir | — (layar turunan) | `/kasir/:id` | active |
 | Kelola Menu Owner | — (layar turunan) | `/owner` | rencana |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
 
@@ -110,20 +111,21 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | menu | `CustomizeToppingRow` | `lib/features/menu/presentation/widgets/customize_topping_row.dart` | ada; thumbnail 80×80, harga + stepper dalam satu parent; stacked <300 dp / text scale >1.5 |
 | menu | `CustomizeBottomBar` | `lib/features/menu/presentation/widgets/customize_bottom_bar.dart` | ada; ringkasan racikan + total + CTA; CTA nonaktif saat menu habis |
 | menu | `CustomizeToast` | `lib/features/menu/presentation/widgets/customize_toast.dart` | ada; feedback tambah racikan |
-| cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 6 section + sticky checkout + empty state |
+| cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 7 section + sticky checkout + empty state |
 | cart | `CartCardSurface` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; permukaan kartu putih + border + radius |
 | cart | `CartSectionCard` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; header ikon + judul + isi berjarak |
 | cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat utama dari provider, catatan kondisional, badge, `Ubah`; state kosong + CTA tambah |
 | cart | `CartItemTile` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | ada; thumbnail 80 di kanan; nama + baris pilihan (`Tingkat Kepedasan`/`Topping`/`Suhu`/`Kuah`, maks. 2 baris + ellipsis) + harga di kiri; badge `Edit` pill border `primary` tinggi 32/hit = visual (jika `canEdit`) + stepper; tanpa deskripsi menu; `Edit` membuka Detail/Kustomisasi terisi lalu `updateItem`; tanpa icon hapus; `−` qty 1 memicu dialog konfirmasi; baris catatan membuka drawer |
 | cart | `CartItemNoteSheet` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | ada; bottom sheet edit catatan item, textarea borderless + `Simpan` |
 | cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; input driver 120 tanpa quick tag |
+| cart | `CartPhoneCard` | `lib/features/cart/presentation/widgets/cart_phone_card.dart` | ada; field nomor handphone/WhatsApp wajib via `AppTextField` + `validateIndonesianPhone`, helper untuk penjual, terisi awal dari nomor profil |
 | cart | `PaymentMethodCard` | `lib/features/cart/presentation/widgets/payment_method_card.dart` | ada; QRIS/COD single-select |
 | cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill; Delivery nonaktif dengan subtitle `Delivery belum tersedia` selama pilot |
 | cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir kondisional (Delivery), layanan, total |
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
 | orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search + filter status, sections aktif/riwayat, empty/no results |
 | orders | `OrderCard` | `lib/features/orders/presentation/widgets/order_card.dart` | ada; satu card = satu checkout; meta + status; metode aktif di bawah status; item 3+N; total; aksi per status; reason batal |
-| shared | `OrderItemRow` | `lib/shared/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; qty; harga rata bawah; dipakai di Pesanan + Detail Pesanan + kartu kasir; `dimmedPrice` untuk pesanan batal |
+| shared | `OrderItemRow` | `lib/shared/widgets/order_item_row.dart` | ada; read-only `CartItemTile`; thumbnail 56 kanan; opsi label: nilai; catatan `Catatan: nilai` bila ada; qty; harga rata bawah; dipakai di Pesanan + Detail Pesanan + kartu kasir; `dimmedPrice` untuk pesanan batal |
 | orders | `OrderStatusBadge` | `lib/features/orders/presentation/widgets/order_status_badge.dart` | ada; `AppBadge`; label ringkas saat text scale >1.5 |
 | orders | `OrderDetailPage` | `lib/features/orders/presentation/pages/order_detail_page.dart` | ada; `/orders/:id/tracking`, status + timeline + rincian + aksi + not found |
 | orders | `OrderDetailStatusCard` | `lib/features/orders/presentation/widgets/order_detail_status_card.dart` | ada; ikon/label status, fulfillment, waktu, deskripsi, timeline, alasan batal |
@@ -166,6 +168,12 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | auth | `SessionGate` | `lib/features/auth/presentation/widgets/session_gate.dart` | rencana; redirect sesi dan role |
 | kasir | `KasirOrderBoardPage` | `lib/features/kasir/presentation/pages/kasir_order_board_page.dart` | ada; `/kasir`, papan pesanan realtime dari Supabase via `KasirRepository` + `kasir_providers` |
 | kasir | `KasirOrderCard` | `lib/features/kasir/presentation/widgets/kasir_order_card.dart` | ada; kartu pesanan pada papan kasir, badge status via `AppBadge` |
+| kasir | `KasirOrderDetailPage` | `lib/features/kasir/presentation/pages/kasir_order_detail_page.dart` | ada; `/kasir/:id`, detail pesanan kasir dari `kasirOrderDetailProvider` (turunan stream dashboard); kartu status + Informasi Pelanggan + catatan + kartu rincian, aksi di aliran gulir meniru Detail Pesanan pelanggan |
+| kasir | `KasirOrderStatusSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; kartu status permukaan polos meniru `OrderDetailStatusCard`: `KasirOrderStatusPill`, kalimat status, teks "Berikutnya: ...", waktu masuk sekunder, timeline; helper `kasirOrderHeadlineLabel`/`kasirOrderNextStepText`/`kasirOrderWaitingLabel` |
+| kasir | `KasirOrderCustomerSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; kartu `surfaceContainerLowest` + border `outlineVariant` + radius `lg`: baris atas judul `Informasi Pelanggan` + pill cara pengambilan kanan (`secondaryFixed`/`onSecondaryFixedVariant`, radius penuh, ikon toko/antar; pickup `Ambil di Outlet`, delivery `Diantar ke Alamat` — bentuk pendek pill lewat `kasirOrderFulfillmentPillLabel`, beda dari baris dashboard `Ambil Sendiri di Outlet`), baris identitas avatar lingkaran `errorContainer`/`onErrorContainer` inisial nama penerima (huruf pertama `kasirOrderRecipientName`, fallback `Pelanggan` → `P`, dekoratif/`ExcludeSemantics`) + nama `titleLarge` + nomor HP pemesan terformat berkelompok empat (`kasirFormattedPhoneNumber`, awalan +62/62 dinormalkan ke lokal 0, non-digit fallback teks apa adanya) dengan ikon telepon, baris tombol `Chat` selebar kartu di bawah baris identitas (radius penuh, token `whatsapp`/`onWhatsApp`, ikon `chat_bubble_outline_rounded` + `Chat` di tengah, tinggi sentuh 48) hanya bila nomor valid menurut `kasirWhatsAppUrl`, semantics persis `Chat WhatsApp ke <nomor>`, `url_launcher` (`externalApplication`, SnackBar bila gagal dibuka); nomor tidak valid hanya tampil sebagai nomor terformat tanpa baris tombol, blok alamat antar bila ada di bawah baris identitas/tombol (nama penerima bila beda dari judul, baris alamat utama, `Patokan:`, `HP Penerima:` teks biasa bila beda dari HP pemesan, `Catatan alamat:`); kepala kartu bertumpuk saat lebar <340 dp / text scale >1.3 |
+| kasir | `KasirOrderSummarySection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; kartu rincian meniru `OrderDetailSummaryCard`: kepala rincian + keadaan bayar kata polos (Sudah Bayar/Menunggu Konfirmasi Pembayaran/Belum Dibayar) + metode, item memakai `OrderItemRow` bersama, blok tagihan dengan panduan pembayaran, rincian biaya sekunder, total menonjol |
+| kasir | `KasirOrderNoteSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; catatan seluruh pesanan sebagai strip `surfaceContainerLow` polos di atas kartu rincian |
+| kasir | `KasirOrderDetailActions` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; aksi di aliran gulir meniru `OrderDetailActions`: langkah status primer, Konfirmasi Bayar sekunder; error aksi inline di atas tombol |
 | owner | `OwnerMenuPage` | `lib/features/owner/presentation/pages/owner_menu_page.dart` | rencana; M7, menunggu design Stitch owner disetujui pengguna |
 
 Catatan: `AddressMapPickerPage` memakai tile raster OSM dengan filter

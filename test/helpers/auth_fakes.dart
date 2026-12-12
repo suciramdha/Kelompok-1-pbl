@@ -47,6 +47,8 @@ class FakeProfileRepository implements ProfileRepository {
 
   final Map<String, UserProfile> profiles;
 
+  int updatePhoneCalls = 0;
+
   @override
   Future<UserProfile?> fetchProfile(String userId) async => profiles[userId];
 
@@ -66,6 +68,26 @@ class FakeProfileRepository implements ProfileRepository {
       username: username,
       phone: phone,
       avatarUrl: avatarUrl,
+    );
+    profiles[userId] = profile;
+    return profile;
+  }
+
+  @override
+  Future<UserProfile> updatePhone({
+    required String userId,
+    required String phone,
+  }) async {
+    updatePhoneCalls++;
+    final existing = profiles[userId];
+    final profile = UserProfile(
+      id: userId,
+      role: existing?.role ?? UserRole.user,
+      createdAt: existing?.createdAt ?? DateTime.utc(2026, 1, 1),
+      fullName: existing?.fullName,
+      username: existing?.username,
+      phone: phone.trim(),
+      avatarUrl: existing?.avatarUrl,
     );
     profiles[userId] = profile;
     return profile;
