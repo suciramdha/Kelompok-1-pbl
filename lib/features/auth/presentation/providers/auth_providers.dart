@@ -17,7 +17,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
 
 /// Dipisah agar test bisa memakai repository palsu tanpa client Supabase.
 final supabaseConfiguredProvider = Provider<bool>(
-  (ref) => SupabaseConfig.isConfigured,
+  (ref) => isSupabaseConfigured,
 );
 
 final profileRepositoryProvider = Provider<ProfileRepository>(

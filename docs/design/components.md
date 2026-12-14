@@ -145,7 +145,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | profile | `profileInitials` | `lib/features/profile/presentation/widgets/profile_initials.dart` | ada; helper inisial fallback avatar |
 | auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | ada; bottom sheet mode Masuk/Daftar, validasi, error server |
 | auth | `ensureAuthenticated` | `lib/features/auth/presentation/auth_gate.dart` | ada; deferred intent untuk aksi yang butuh login |
-| setup | `SupabaseSetupPage` | `lib/features/setup/presentation/supabase_setup_page.dart` | ada; tampil saat `--dart-define` kosong |
+| setup | `SupabaseSetupPage` | `lib/features/setup/presentation/supabase_setup_page.dart` | ada; tampil saat konfigurasi Supabase kosong |
 | staff | `StaffPlaceholderPage` | `lib/features/staff/presentation/staff_placeholder_page.dart` | ada; placeholder `/staff` untuk `owner` |
 | payment | `QrisPaymentPage` | `lib/features/payment/presentation/pages/qris_payment_page.dart` | ada; `/cart/payment`, QR dinamis dari total keranjang + state loading/siap/error/sukses |
 | payment | `QrisSummaryCard` | `lib/features/payment/presentation/widgets/qris_summary_card.dart` | ada; `Total Pembayaran` + nominal primary + penanda nominal otomatis |

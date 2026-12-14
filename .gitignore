@@ -55,3 +55,6 @@ opencode.json
 .env.*
 !.env.example
 supabase/.temp/
+
+# Local dev config for plain `flutter run -d <device-id>`
+/assets/config/supabase_dev.json

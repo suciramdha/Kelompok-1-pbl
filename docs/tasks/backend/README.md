@@ -37,12 +37,14 @@ file kosong.
 - `supabase/config.toml`, folder `migrations/`, dan `seed.sql` (placeholder
   dev-only).
 - Dependency `supabase_flutter` di `pubspec.yaml`.
-- `lib/core/supabase/supabase_client.dart` membaca `SUPABASE_URL` dan
-  `SUPABASE_ANON_KEY` dari `--dart-define`; bila kosong melempar
+- `lib/core/supabase/supabase_client.dart` meresolusi konfigurasi dari
+  `--dart-define` untuk release/CI dan dari `assets/config/supabase_dev.json`
+  (gitignored, debug only) untuk `flutter run` tanpa flag; bila kosong melempar
   `SupabaseConfigurationException` berisi pesan konfigurasi, bukan crash tanpa
   penjelasan.
-- `.env.example` (nama variabel saja), `.gitignore` untuk `.env*` dan
-  `supabase/.temp/`.
+- `.env.example` (nama variabel saja), `.gitignore` untuk `.env*`,
+  `assets/config/supabase_dev.json`, dan `supabase/.temp/`; yang di-commit hanya
+  `assets/config/supabase_dev.example.json` tanpa nilai.
 
 **Acceptance:** `flutter analyze` dan `flutter test` bersih; client memberi pesan
 konfigurasi jelas bila kunci kosong; tidak ada kunci di repo.

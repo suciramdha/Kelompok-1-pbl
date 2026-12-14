@@ -61,9 +61,11 @@ izin eksplisit pengguna. `flutter run` sudah melakukan build debug + install +
 launch. **JANGAN** menjalankan `flutter build apk` terpisah untuk verifikasi
 rutin; build APK hanya untuk artifact/release atau jika diminta.
 
-Kunci Supabase masuk lewat `--dart-define` (`SUPABASE_URL`,
-`SUPABASE_ANON_KEY`). `service_role` **tidak pernah** ada di aplikasi, repo,
-atau log.
+Konfigurasi Supabase dev dibaca otomatis dari `assets/config/supabase_dev.json`
+(gitignored, debug only) sehingga `flutter run -d <device-id>` cukup tanpa flag.
+Build release/CI memakai `--dart-define` (`SUPABASE_URL`,
+`SUPABASE_ANON_KEY`) atau `--dart-define-from-file`. `service_role` **tidak
+pernah** ada di aplikasi, repo, atau log.
 
 ---
 

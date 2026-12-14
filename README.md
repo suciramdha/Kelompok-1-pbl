@@ -56,13 +56,20 @@ supabase db push --remote
 Typegen Dart belum tersedia di Supabase CLI 3.5.0; DTO Supabase ditulis manual
 di `data/models/` dengan `fromRow`/`toMap` tanpa dependency codegen.
 
-Jalankan aplikasi dengan kunci dari environment, bukan dari kode:
+Untuk dev, salin `assets/config/supabase_dev.example.json` menjadi
+`assets/config/supabase_dev.json`, lalu isi `SUPABASE_URL` dan
+`SUPABASE_ANON_KEY` dari project dev. Kalau kamu menerima `.env` dari pemilik
+project, salin kedua nilai itu dari `.env` ke file JSON tersebut. Setelah itu
+cukup:
 
 ```bash
-flutter run \
-  --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<anon-key>
+flutter run -d <device-id>
 ```
+
+File `assets/config/supabase_dev.json` di-gitignore dan hanya dibaca di debug.
+Build release/CI tetap memakai `--dart-define` atau `--dart-define-from-file`.
+File itu tetap ikut ter-bundle di build yang dibuat dari mesin ini, jadi jangan
+pernah menaruh `service_role` di dalamnya.
 
 `service_role` tidak pernah dipakai di aplikasi. Keamanan data bergantung pada
 RLS, bukan pada kerahasiaan `anon key`.

@@ -5,21 +5,17 @@ import '../../../app/theme/theme_context.dart';
 /// Lebar maksimum konten agar tetap nyaman di handphone lebar/foldable.
 const double _maxContentWidth = 600;
 
-/// Halaman yang menggantikan aplikasi saat `SUPABASE_URL` atau
-/// `SUPABASE_ANON_KEY` belum diisi lewat `--dart-define`.
+/// Halaman yang menggantikan aplikasi saat konfigurasi Supabase belum tersedia.
 ///
 /// Ditampilkan sebagai ganti crash tanpa penjelasan, dengan petunjuk
 /// konfigurasi yang bisa dijalankan ulang oleh pengembang.
 class SupabaseSetupPage extends StatelessWidget {
   const SupabaseSetupPage({super.key, required this.missingVariables});
 
-  /// Variabel `--dart-define` yang belum diisi, mis. `SUPABASE_URL`.
+  /// Variabel konfigurasi yang belum diisi, mis. `SUPABASE_URL`.
   final List<String> missingVariables;
 
-  static const _runCommand =
-      'flutter run \\\n'
-      '  --dart-define=SUPABASE_URL=<url-project-dev> \\\n'
-      '  --dart-define=SUPABASE_ANON_KEY=<anon-key-project-dev>';
+  static const _runCommand = 'flutter run -d <device-id>';
 
   @override
   Widget build(BuildContext context) {
@@ -145,31 +141,24 @@ class SupabaseSetupPage extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                       children: [
-                        const TextSpan(text: 'Nilai bisa diambil dari file '),
+                        const TextSpan(text: 'Untuk dev, salin '),
                         TextSpan(
-                          text: '.env.example',
+                          text: 'assets/config/supabase_dev.example.json',
                           style: monoStyle?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        const TextSpan(text: ' yang disalin menjadi '),
+                        const TextSpan(text: ' menjadi '),
                         TextSpan(
-                          text: '.env',
-                          style: monoStyle?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const TextSpan(
-                          text: ' lalu diisi. Flutter tidak membaca ',
-                        ),
-                        TextSpan(
-                          text: '.env',
+                          text: 'assets/config/supabase_dev.json',
                           style: monoStyle?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
                         const TextSpan(
-                          text: ' otomatis, jadi nilainya tetap dioper lewat ',
+                          text:
+                              ' lalu isi nilainya. File itu tidak di-commit; '
+                              'build release/CI tetap memakai ',
                         ),
                         TextSpan(
                           text: '--dart-define',
@@ -177,7 +166,14 @@ class SupabaseSetupPage extends StatelessWidget {
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        const TextSpan(text: ' seperti di atas.'),
+                        const TextSpan(text: ' atau '),
+                        TextSpan(
+                          text: '--dart-define-from-file',
+                          style: monoStyle?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const TextSpan(text: '.'),
                       ],
                     ),
                   ),

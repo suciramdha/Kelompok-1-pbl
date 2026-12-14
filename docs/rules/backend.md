@@ -62,7 +62,7 @@ Kode Flutter:
 
 ```text
 lib/core/supabase/
-  supabase_client.dart     # inisialisasi dari --dart-define
+  supabase_client.dart     # client + loader config (define / asset dev)
 features/<fitur>/
   data/
     models/                # DTO manual + fromRow/toMap
@@ -151,11 +151,16 @@ codegen.
 
 ## 7. Secrets & konfigurasi
 
-- `SUPABASE_URL` dan `SUPABASE_ANON_KEY` masuk lewat `--dart-define`; jangan
-  hardcode dan jangan commit.
+- Dev: `assets/config/supabase_dev.json` (gitignored, hanya dibaca saat debug)
+  menjadi sumber konfigurasi `flutter run` tanpa flag. Build release/CI wajib
+  memakai `--dart-define` atau `--dart-define-from-file`.
+- Jangan hardcode `SUPABASE_URL`/`SUPABASE_ANON_KEY` di kode dan jangan commit
+  file config; yang di-commit hanya `assets/config/supabase_dev.example.json`
+  tanpa nilai.
 - `service_role` hanya untuk dashboard/CLI di mesin pengguna. **DILARANG** di
   aplikasi, repo, log, atau screenshot.
-- `.env`, `.env.*`, `supabase/.temp/`, dan file kunci masuk `.gitignore`.
+- `.env`, `.env.*`, `assets/config/supabase_dev.json`, `supabase/.temp/`, dan
+  file kunci masuk `.gitignore`.
 - Sediakan `.env.example` berisi nama variabel tanpa nilai.
 - `anon key` memang publik; keamanan bergantung pada RLS, bukan pada
   kerahasiaan kunci.

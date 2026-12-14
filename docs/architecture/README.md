@@ -96,6 +96,8 @@ flowchart LR
 - Migrasi hanya lewat file di `supabase/migrations/`.
 - Agent tidak menjalankan operasi tulis ke `prod`; perintah diserahkan ke
   pengguna.
+- Aplikasi dev membaca konfigurasi dari `assets/config/supabase_dev.json`
+  (gitignored, debug only); release/CI memakai `--dart-define`.
 
 **Rasional:** Docker tidak diizinkan pengguna. Konsekuensinya tidak ada
 lingkungan sekali pakai untuk uji RLS, sehingga verifikasi bersifat manual

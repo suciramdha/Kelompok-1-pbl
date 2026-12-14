@@ -9,7 +9,7 @@ import 'theme/app_theme.dart';
 class LokuakApp extends ConsumerWidget {
   const LokuakApp({super.key, this.setupFailure});
 
-  /// Diisi saat `initializeSupabase()` gagal karena `--dart-define` kosong.
+  /// Diisi saat `initializeSupabase()` gagal karena konfigurasi kosong.
   final SupabaseConfigurationException? setupFailure;
 
   @override

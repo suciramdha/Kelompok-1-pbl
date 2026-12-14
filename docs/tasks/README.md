@@ -121,3 +121,4 @@ tempat.
 | 2026-12-09 | M4 selesai: cart & alamat dari Supabase (`cart_lines`, `menu_unit_price`, trigger alamat utama), repository + provider async, mock pindah ke fixture test |
 | 2026-12-10 | Dashboard Kasir POS diimplementasikan: route `/kasir`, papan pesanan realtime dari Supabase lewat `KasirRepository` (konfirmasi pembayaran + ubah status via RPC), kartu pesanan kasir; M6 kasir dikerjakan untuk dashboard ini saja, layar kasir lain dan owner/menu belum dikerjakan |
 | 2026-12-10 | M7 Layar Owner ditetapkan sebagai milestone tersendiri: CRUD menu/opsi/kategori, tandai habis, ringkasan harian; status `blocked` menunggu design Stitch owner disetujui pengguna |
+| 2026-12-14 | Dev run tanpa flag: konfigurasi Supabase dev dari asset lokal gitignored; release/CI tetap memakai dart-define |

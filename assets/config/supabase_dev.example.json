@@ -1,0 +1,5 @@
+{
+  "_petunjuk": "Salin file ini menjadi supabase_dev.json, isi nilainya dari project dev, lalu jalankan `flutter run -d <device-id>`. File supabase_dev.json di-gitignore. Jangan pernah memakai service_role.",
+  "SUPABASE_URL": "",
+  "SUPABASE_ANON_KEY": ""
+}
