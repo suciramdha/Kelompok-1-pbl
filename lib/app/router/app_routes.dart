@@ -16,6 +16,7 @@ abstract final class AppRoutes {
 
   /// Dashboard kasir POS (M6).
   static const kasir = '/kasir';
+  static const kasirOrders = '/kasir/orders';
   static const kasirOrderDetail = '/kasir/:id';
 
   static const menuDetail = '/menu/:id';

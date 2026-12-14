@@ -190,7 +190,7 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
             icon: Icons.receipt_long_outlined,
             title: 'Pesanan tidak ditemukan',
             message:
-                'Pesanan ini tidak ada di daftar hari ini. '
+                'Pesanan ini tidak ada di daftar pesanan. '
                 'Kembali ke daftar pesanan lalu pilih pesanan lain.',
             actionLabel: 'Kembali ke Daftar Pesanan',
             onAction: _back,

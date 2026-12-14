@@ -12,6 +12,7 @@ import '../../../orders/domain/entities/placed_order.dart';
 import '../../../profile/presentation/widgets/profile_initials.dart';
 import '../models/kasir_dashboard_data.dart';
 import '../providers/kasir_providers.dart';
+import '../widgets/kasir_bottom_nav.dart';
 import '../widgets/kasir_failure_message.dart';
 import '../widgets/kasir_order_card.dart';
 
@@ -150,12 +151,17 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
     }
   }
 
-  void _onNavTap(String label) {
-    if (label == 'Dashboard') {
-      _scrollToTop();
-      return;
+  void _onNavTap(KasirBottomNavTab tab) {
+    switch (tab) {
+      case KasirBottomNavTab.dashboard:
+        _scrollToTop();
+      case KasirBottomNavTab.pesanan:
+        context.go(AppRoutes.kasirOrders);
+      case KasirBottomNavTab.bayar:
+      case KasirBottomNavTab.status:
+      case KasirBottomNavTab.riwayat:
+        _showMessage('Halaman ${tab.label} belum tersedia.');
     }
-    _showMessage('Halaman $label belum tersedia.');
   }
 
   Widget _sliverSection(Widget child, {double? topPadding}) {
@@ -197,7 +203,7 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
           key: _ordersSectionKey,
           child: _OrdersSectionHeader(
             todayOrderCount: stats.todayOrderCount,
-            onShowAll: _scrollToOrders,
+            onShowAll: () => context.go(AppRoutes.kasirOrders),
           ),
         ),
       ),
@@ -331,7 +337,10 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
           ),
         ),
       ),
-      bottomNavigationBar: _KasirBottomNav(onTap: _onNavTap),
+      bottomNavigationBar: KasirBottomNav(
+        selectedTab: KasirBottomNavTab.dashboard,
+        onTap: _onNavTap,
+      ),
     );
   }
 }
@@ -1325,160 +1334,6 @@ class _OrdersSectionHeader extends StatelessWidget {
         SizedBox(width: spacing.sm),
         showAll,
       ],
-    );
-  }
-}
-
-class _KasirBottomNav extends StatelessWidget {
-  const _KasirBottomNav({required this.onTap});
-
-  final ValueChanged<String> onTap;
-
-  static const _items = <({String label, IconData icon})>[
-    (label: 'Dashboard', icon: Icons.storefront_rounded),
-    (label: 'Pesanan', icon: Icons.receipt_long_outlined),
-    (label: 'Bayar', icon: Icons.point_of_sale_rounded),
-    (label: 'Status', icon: Icons.soup_kitchen_rounded),
-    (label: 'Riwayat', icon: Icons.history_rounded),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final spacing = context.spacing;
-
-    final circleSize = spacing.xl * 2;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-        boxShadow: context.elevation.header,
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: spacing.xs,
-                vertical: spacing.sm,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final item in _items)
-                    Expanded(
-                      child: _NavItem(
-                        label: item.label,
-                        icon: item.icon,
-                        selected: item.label == 'Dashboard',
-                        prominent: item.label == 'Bayar',
-                        onTap: () => onTap(item.label),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: -spacing.lg,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: ExcludeSemantics(
-                  child: Container(
-                    width: circleSize,
-                    height: circleSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      shape: BoxShape.circle,
-                      boxShadow: context.elevation.floating,
-                    ),
-                    child: Icon(
-                      Icons.point_of_sale_rounded,
-                      size: spacing.xl,
-                      color: scheme.onPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.prominent,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final bool prominent;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final spacing = context.spacing;
-    final color = selected || prominent
-        ? scheme.primary
-        : scheme.onSurfaceVariant;
-    final circleSize = spacing.xl * 2;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: selected ? '$label, halaman aktif' : '$label, belum tersedia',
-      excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: context.radius.mdRadius,
-          child: SizedBox(
-            height: spacing.xl * 3,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (prominent)
-                  ExcludeSemantics(
-                    child: SizedBox(width: circleSize, height: spacing.xl),
-                  )
-                else
-                  ExcludeSemantics(
-                    child: Icon(icon, size: spacing.xl, color: color),
-                  ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: color,
-                    fontWeight: selected || prominent
-                        ? FontWeight.w700
-                        : FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

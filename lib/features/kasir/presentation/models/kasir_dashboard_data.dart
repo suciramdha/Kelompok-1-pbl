@@ -82,18 +82,27 @@ class KasirDashboardStats {
 }
 
 class KasirDashboardData {
-  const KasirDashboardData({required this.todayOrders, required this.stats});
+  const KasirDashboardData({
+    required this.todayOrders,
+    required this.stats,
+    this.allOrders = const <PlacedOrder>[],
+  });
 
   final List<PlacedOrder> todayOrders;
   final KasirDashboardStats stats;
+
+  /// Seluruh pesanan terbaru dulu; papan hanya memakai [todayOrders].
+  final List<PlacedOrder> allOrders;
 
   factory KasirDashboardData.fromOrders(
     List<PlacedOrder> orders, {
     DateTime? now,
   }) {
     final reference = (now ?? DateTime.now()).toLocal();
+    final all = [...orders]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return KasirDashboardData(
       todayOrders: _todayOrders(orders, reference),
+      allOrders: all,
       stats: KasirDashboardStats.fromOrders(orders, now: reference),
     );
   }

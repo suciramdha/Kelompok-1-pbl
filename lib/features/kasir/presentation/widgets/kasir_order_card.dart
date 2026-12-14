@@ -23,13 +23,32 @@ String kasirOrderStatusLabel(PlacedOrder order) {
   };
 }
 
-/// Waktu relatif singkat dari waktu pesanan dibuat.
+const _monthShortNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+/// Waktu relatif singkat; pesanan kemarin atau lebih lama memakai tanggal
+/// absolut agar riwayat lintas hari mudah dibedakan.
 String kasirRelativeTimeLabel(DateTime createdAt) {
   final diff = DateTime.now().difference(createdAt);
   if (diff.inMinutes < 1) return 'Baru saja';
   if (diff.inMinutes < 60) return '${diff.inMinutes} mnt lalu';
   if (diff.inHours < 24) return '${diff.inHours} jam lalu';
-  return '${diff.inDays} hari lalu';
+  final local = createdAt.toLocal();
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '${local.day} ${_monthShortNames[local.month - 1]} ${local.year}, $hour.$minute';
 }
 
 bool kasirCanConfirmPayment(PlacedOrder order) {

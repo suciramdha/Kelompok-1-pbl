@@ -16,12 +16,13 @@ final kasirDashboardProvider = StreamProvider.autoDispose<KasirDashboardData>((
   return repository.watchOrders().map(KasirDashboardData.fromOrders);
 });
 
-// todayOrders adalah daftar terlengkap yang diekspos dashboard; pesanan di
-// luar hari ini atau yang batal tidak ada di daftar itu, jadi tampil sebagai
-// tidak ditemukan sampai ada query detail khusus.
 final kasirOrderDetailProvider = Provider.autoDispose
     .family<AsyncValue<PlacedOrder?>, String>((ref, orderId) {
       return ref.watch(kasirDashboardProvider).whenData((data) {
+        // Data yang dibuat manual tanpa allOrders tetap bisa dibuka dari todayOrders.
+        for (final order in data.allOrders) {
+          if (order.id == orderId) return order;
+        }
         for (final order in data.todayOrders) {
           if (order.id == orderId) return order;
         }
