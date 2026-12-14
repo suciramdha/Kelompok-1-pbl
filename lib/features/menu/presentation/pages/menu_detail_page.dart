@@ -14,7 +14,7 @@ import '../../../../core/ui/app_topping_tile.dart';
 import '../../../cart/domain/entities/cart_option.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../placeholder/presentation/placeholder_page.dart';
-import '../../../auth/presentation/auth_gate.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../models/menu_detail_model.dart';
 import '../providers/menu_detail_provider.dart';
@@ -110,12 +110,7 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
       _showValidation(validation);
       return;
     }
-    final signedIn = await ensureAuthenticated(
-      context,
-      ref,
-      reason: 'Masuk dulu untuk menambahkan ke keranjang.',
-    );
-    if (!signedIn || !mounted) return;
+    if (ref.read(sessionProvider) == null) return;
     final note = _noteController.text.trim();
     final options = <CartOptionSelection>[
       if (_selectedSpiceLevel != null &&

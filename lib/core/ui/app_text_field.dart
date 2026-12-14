@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
     required this.label,
     this.hintText,
     this.leadingIcon,
+    this.suffix,
     this.labelTrailing,
     this.keyboardType,
     this.textInputAction,
@@ -38,6 +39,9 @@ class AppTextField extends StatelessWidget {
 
   /// Ikon dekoratif di kiri input; tidak dibacakan ke screen reader.
   final IconData? leadingIcon;
+
+  /// Aksi di kanan input, mis. toggle visibilitas kata sandi.
+  final Widget? suffix;
 
   /// Slot di kanan baris label.
   final Widget? labelTrailing;
@@ -178,6 +182,10 @@ class AppTextField extends StatelessWidget {
                 minWidth: 40,
                 minHeight: 48,
               ),
+              suffixIcon: suffix,
+              suffixIconConstraints: suffix == null
+                  ? null
+                  : const BoxConstraints(minWidth: 48, minHeight: 48),
               border: border,
               enabledBorder: border,
               focusedBorder: OutlineInputBorder(

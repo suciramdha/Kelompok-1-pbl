@@ -169,6 +169,10 @@ menaruh tipe Postgrest di layer presentasi.
 - Parameter route harus terketik; jangan hardcode path string di widget.
 - Redirect berdasarkan sesi dan role nyata (Supabase Auth). **DILARANG**
   membuat guard/redirect palsu atau menebak role dari UI.
+- Login wajib: aplikasi mulai di `/login`; tanpa sesi, semua route selain
+  `/login`/`/register` redirect ke `/login`. Redirect membaca `AsyncValue`
+  auth dan menahan loading agar sesi tersimpan tidak terpental ke login.
+  Setelah login selalu ke home per role, tanpa return-to.
 - Dialog dan bottom sheet tetap boleh `showDialog`/`showModalBottomSheet`.
 - Jangan membuat route yang belum dipakai.
 - Jangan memakai web URL strategy atau fitur browser.

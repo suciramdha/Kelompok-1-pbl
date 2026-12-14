@@ -122,3 +122,4 @@ tempat.
 | 2026-12-10 | Dashboard Kasir POS diimplementasikan: route `/kasir`, papan pesanan realtime dari Supabase lewat `KasirRepository` (konfirmasi pembayaran + ubah status via RPC), kartu pesanan kasir; M6 kasir dikerjakan untuk dashboard ini saja, layar kasir lain dan owner/menu belum dikerjakan |
 | 2026-12-10 | M7 Layar Owner ditetapkan sebagai milestone tersendiri: CRUD menu/opsi/kategori, tandai habis, ringkasan harian; status `blocked` menunggu design Stitch owner disetujui pengguna |
 | 2026-12-14 | Dev run tanpa flag: konfigurasi Supabase dev dari asset lokal gitignored; release/CI tetap memakai dart-define |
+| 2026-12-14 | Login wajib di awal aplikasi: halaman Login/Register dari Stitch (`/login`, `/register`) dengan redirect sesi di router; Google dan Lupa Password tampil nonaktif |

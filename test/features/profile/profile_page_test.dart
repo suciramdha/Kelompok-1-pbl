@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lokuak/app/router/app_routes.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
+import 'package:lokuak/features/auth/presentation/pages/login_page.dart';
 import 'package:lokuak/features/auth/domain/entities/auth_session.dart';
 import 'package:lokuak/features/auth/domain/entities/user_role.dart';
 import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
@@ -24,6 +27,21 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final router = GoRouter(
+      initialLocation: AppRoutes.profile,
+      routes: [
+        GoRoute(
+          path: AppRoutes.profile,
+          builder: (context, state) => const Scaffold(body: ProfilePage()),
+        ),
+        GoRoute(
+          path: AppRoutes.login,
+          builder: (context, state) => const LoginPage(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -31,10 +49,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(auth),
           profileRepositoryProvider.overrideWithValue(profiles),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Scaffold(body: ProfilePage()),
-        ),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -78,7 +93,7 @@ void main() {
     );
   });
 
-  testWidgets('tanpa sesi menampilkan empty state dan membuka login sheet', (
+  testWidgets('tanpa sesi menampilkan empty state dan membuka login', (
     tester,
   ) async {
     await pumpProfilePage(

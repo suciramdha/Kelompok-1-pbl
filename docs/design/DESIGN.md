@@ -764,6 +764,8 @@ spesifikasi baru.
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | active |
 | Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | active, non-Stitch |
+| Login - Seblak Lokuak | `2be9f4282c89493fb5f8e8ed9a56a96c` | active |
+| Register - Seblak Lokuak | `c9cd2df561ef42a4bfd2f478c22d3a93` | active |
 | Dashboard Kasir POS Seblak Lokuak | `0fa193bf69ca4a7190514f0bcadcd088` | active |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | hidden legacy |
 

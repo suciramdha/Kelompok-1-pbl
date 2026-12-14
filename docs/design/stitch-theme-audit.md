@@ -50,7 +50,8 @@ Canonical ada di `docs/design/DESIGN.md`.
 | Verifikasi Pembayaran (kasir) | `0f2382a…` | terdeteksi di Stitch; belum dikerjakan |
 | Manajemen Status Pesanan (kasir) | `aea7da1…` | terdeteksi di Stitch; belum dikerjakan |
 | Riwayat Pesanan (kasir) | `404d8d2…` | terdeteksi di Stitch; belum dikerjakan |
-| Login & Register | — (ID belum dicatat) | terdeteksi di Stitch; belum dikerjakan |
+| Login - Seblak Lokuak | `2be9f4282c89493fb5f8e8ed9a56a96c` | active; diimplementasikan sebagai `/login` |
+| Register - Seblak Lokuak | `c9cd2df561ef42a4bfd2f478c22d3a93` | active; diimplementasikan sebagai `/register` |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | hidden legacy |
 
 **Jangan implementasikan** screen hidden legacy.

@@ -29,7 +29,8 @@ sengaja tidak digunakan.
 | Profil Pengguna & Pengaturan Akun | `a72f939cff8c40baa006a93c868fe84b` | `/profile` | active |
 | Edit Profil Pengguna | `9da500fabcac4eac9947a449383b3616` | `/profile/edit` | active |
 | Kelola Alamat & Pilih Lokasi | — (referensi screenshot pengguna) | `/profile/addresses` | active |
-| Login & Daftar | — (layar turunan) | sheet dari CTA | active |
+| Login | `2be9f4282c89493fb5f8e8ed9a56a96c` | `/login` | active |
+| Register | `c9cd2df561ef42a4bfd2f478c22d3a93` | `/register` | active |
 | Setup konfigurasi Supabase | — (layar turunan) | app start | active |
 | Placeholder Staf | — (layar turunan) | `/staff` | active; placeholder owner |
 | Dashboard Kasir POS (Papan Pesanan Kasir) | `0fa193bf69ca4a7190514f0bcadcd088` | `/kasir` | active |
@@ -39,8 +40,8 @@ sengaja tidak digunakan.
 
 Kelola Alamat adalah layar turunan non-Stitch; referensi layout berasal dari
 screenshot pengguna dan diadaptasi ke token Seblak Lokuak. Dashboard Kasir POS
-memiliki screen Stitch tersendiri dan memakai token Seblak Lokuak. Login dan
-owner adalah layar turunan: bentuknya wajib disetujui sebelum coding, memakai
+memiliki screen Stitch tersendiri dan memakai token Seblak Lokuak. Owner
+adalah layar turunan: bentuknya wajib disetujui sebelum coding, memakai
 token yang ada, dan tidak menambah kosakata visual baru. **Jangan
 implementasikan** screen hidden legacy.
 
@@ -51,7 +52,7 @@ implementasikan** screen hidden legacy.
 | Komponen desain | Sumber | Widget Flutter | Path | Varian | Status | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
 | Button / Primary | Stitch | `AppButton` | `lib/core/ui/app_button.dart` | primary, secondary, neutral, onBrand, ghost, danger, dangerTonal | ada | content-sized + padding; hit target 48; icon leading/trailing; `labelMaxLines` untuk CTA 2 baris; `dangerTonal` = `error-container`/`on-error-container` |
-| Text field | Stitch | `AppTextField` | `lib/core/ui/app_text_field.dart` | default, error, read-only, disabled, multiline | ada | Label + trailing slot, leading icon, validator, helper, focus/error; counter tersembunyi saat `maxLength`; `minLines`/`maxLines` untuk alamat dan catatan |
+| Text field | Stitch | `AppTextField` | `lib/core/ui/app_text_field.dart` | default, error, read-only, disabled, multiline | ada | Label + trailing slot, leading + suffix icon (toggle kata sandi), validator, helper, focus/error; counter tersembunyi saat `maxLength`; `minLines`/`maxLines` untuk alamat dan catatan |
 | Card/container | Stitch | `AppCard` | `lib/core/ui/app_card.dart` | elevated, outlined, filled | rencana | Radius/elevation theme |
 | Badge/chip | Stitch | `AppBadge` | `lib/core/ui/app_badge.dart` | neutral, brand, success, secondary, danger | ada | Pill; `label-small`; ikon opsional 14; tanpa putih di `secondary-container` |
 | App scaffold | Stitch | `AppScaffold` | `lib/core/layout/app_scaffold.dart` | default, with-bottom-nav | rencana | SafeArea, app bar, bottom nav |
@@ -143,8 +144,9 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | profile | `EditProfileDataCard` | `lib/features/profile/presentation/widgets/edit_profile_data_card.dart` | ada; 5 field, badge status, validasi, ID read-only |
 | profile | `EditProfileAddressCard` | `lib/features/profile/presentation/widgets/edit_profile_address_card.dart` | ada; alamat utama + aksi kelola |
 | profile | `profileInitials` | `lib/features/profile/presentation/widgets/profile_initials.dart` | ada; helper inisial fallback avatar |
-| auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | ada; bottom sheet mode Masuk/Daftar, validasi, error server |
-| auth | `ensureAuthenticated` | `lib/features/auth/presentation/auth_gate.dart` | ada; deferred intent untuk aksi yang butuh login |
+| auth | `LoginPage` | `lib/features/auth/presentation/pages/login_page.dart` | ada; `/login`, wajib sebelum masuk aplikasi, Google & Lupa Password nonaktif |
+| auth | `RegisterPage` | `lib/features/auth/presentation/pages/register_page.dart` | ada; `/register`, password min. 8 + konfirmasi, Google nonaktif |
+| auth | `AuthHeader`, `AuthPasswordField`, `AuthErrorBanner`, `AuthInfoBanner`, `AuthDivider`, `AuthGoogleButton`, `AuthBottomSwitch` | `lib/features/auth/presentation/widgets/auth_form_widgets.dart` | ada; widget form bersama Login/Register + validator/copy auth |
 | setup | `SupabaseSetupPage` | `lib/features/setup/presentation/supabase_setup_page.dart` | ada; tampil saat konfigurasi Supabase kosong |
 | staff | `StaffPlaceholderPage` | `lib/features/staff/presentation/staff_placeholder_page.dart` | ada; placeholder `/staff` untuk `owner` |
 | payment | `QrisPaymentPage` | `lib/features/payment/presentation/pages/qris_payment_page.dart` | ada; `/cart/payment`, QR dinamis dari total keranjang + state loading/siap/error/sukses |
@@ -164,8 +166,6 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | address | `AddressPickerSheet` | `lib/features/address/presentation/widgets/address_picker_sheet.dart` | ada; handle, judul, `Cari`, blok alamat loading/error, `Konfirmasi` |
 | address | `AddressSearchSheet` | `lib/features/address/presentation/widgets/address_search_sheet.dart` | ada; pencarian native, min. 3 karakter, hasil, empty state |
 | address | `MapConfig` | `lib/core/constants/map_config.dart` | ada; tile OSM, UA `id.lokuak.app`, atribusi, zoom, debounce |
-| auth | `LoginSheet` | `lib/features/auth/presentation/widgets/login_sheet.dart` | rencana; login + daftar, deferred intent setelah berhasil |
-| auth | `SessionGate` | `lib/features/auth/presentation/widgets/session_gate.dart` | rencana; redirect sesi dan role |
 | kasir | `KasirOrderBoardPage` | `lib/features/kasir/presentation/pages/kasir_order_board_page.dart` | ada; `/kasir`, papan pesanan realtime dari Supabase via `KasirRepository` + `kasir_providers` |
 | kasir | `KasirOrderCard` | `lib/features/kasir/presentation/widgets/kasir_order_card.dart` | ada; kartu pesanan pada papan kasir, badge status via `AppBadge` |
 | kasir | `KasirOrderDetailPage` | `lib/features/kasir/presentation/pages/kasir_order_detail_page.dart` | ada; `/kasir/:id`, detail pesanan kasir dari `kasirOrderDetailProvider` (turunan stream dashboard); kartu status + Informasi Pelanggan + catatan + kartu rincian, aksi di aliran gulir meniru Detail Pesanan pelanggan |

@@ -7,7 +7,6 @@ import '../../../../app/theme/theme_context.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../auth/presentation/widgets/login_sheet.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/preference_tile.dart';
 import '../widgets/profile_header.dart';
@@ -73,7 +72,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   'Masuk atau daftar supaya pesanan, alamat, dan data '
                   'profilmu tersimpan.',
               actionLabel: 'Masuk atau Daftar',
-              onAction: () => showLoginSheet(context),
+              onAction: () => context.go(AppRoutes.login),
             ),
           ),
         ],

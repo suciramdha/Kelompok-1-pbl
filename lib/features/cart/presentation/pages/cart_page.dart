@@ -10,7 +10,7 @@ import '../../../../core/ui/app_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/domain/entities/saved_address.dart';
 import '../../../address/presentation/providers/address_provider.dart';
-import '../../../auth/presentation/auth_gate.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../orders/presentation/providers/orders_provider.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../models/cart_address.dart';
@@ -210,12 +210,7 @@ class _CartPageState extends ConsumerState<CartPage> {
 
   Future<void> _checkout() async {
     if (_checkingOut) return;
-    final signedIn = await ensureAuthenticated(
-      context,
-      ref,
-      reason: 'Masuk dulu untuk melanjutkan pemesanan.',
-    );
-    if (!signedIn || !mounted) return;
+    if (ref.read(sessionProvider) == null) return;
 
     if (!(_phoneFormKey.currentState?.validate() ?? false)) return;
 

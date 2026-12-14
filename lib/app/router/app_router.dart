@@ -9,6 +9,8 @@ import '../../features/address/presentation/pages/address_list_page.dart';
 import '../../features/address/presentation/pages/address_map_picker_page.dart';
 import '../../features/auth/domain/entities/auth_session.dart';
 import '../../features/auth/domain/entities/user_role.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -32,37 +34,62 @@ class _RouterRefresh extends ChangeNotifier {
 /// Memberi tahu router saat sesi/role berubah tanpa membuat ulang router.
 final _routerRefreshProvider = Provider<ChangeNotifier>((ref) {
   final notifier = _RouterRefresh();
-  ref.listen<AuthSession?>(sessionProvider, (_, _) => notifier.refresh());
+  ref.listen<AsyncValue<AuthSession?>>(
+    authControllerProvider,
+    (_, _) => notifier.refresh(),
+  );
   ref.onDispose(notifier.dispose);
   return notifier;
 });
 
-/// Role nyata menentukan tujuan: kasir ke dashboard POS, owner ke
-/// placeholder staf, sisanya ke shell pelanggan. Belum login tetap boleh
-/// membaca katalog.
+/// Login wajib sebelum masuk aplikasi; setelah login selalu ke home per role.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ref.watch(_routerRefreshProvider);
 
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.login,
     refreshListenable: refresh,
     redirect: (context, state) {
-      final role = ref.read(sessionProvider)?.role;
+      final authState = ref.read(authControllerProvider);
+      // sessionProvider null saat loading maupun belum login, jadi loading harus ditahan.
+      if (authState.isLoading) return null;
+
+      final session = authState.value;
       final location = state.matchedLocation;
+      final onAuthRoute =
+          location == AppRoutes.login || location == AppRoutes.register;
       final onKasirRoute =
           location == AppRoutes.kasir ||
           location.startsWith('${AppRoutes.kasir}/');
       final onStaffRoute = location == AppRoutes.staff;
 
-      if (role == UserRole.kasir) {
+      if (session == null) {
+        return onAuthRoute ? null : AppRoutes.login;
+      }
+      if (onAuthRoute) {
+        return switch (session.role) {
+          UserRole.kasir => AppRoutes.kasir,
+          UserRole.owner => AppRoutes.staff,
+          UserRole.user => AppRoutes.home,
+        };
+      }
+      if (session.role == UserRole.kasir) {
         return onKasirRoute ? null : AppRoutes.kasir;
       }
-      if (role == UserRole.owner) {
+      if (session.role == UserRole.owner) {
         return onStaffRoute ? null : AppRoutes.staff;
       }
       return (onKasirRoute || onStaffRoute) ? AppRoutes.home : null;
     },
     routes: [
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) => const RegisterPage(),
+      ),
       GoRoute(
         path: AppRoutes.staff,
         builder: (context, state) => const StaffPlaceholderPage(),
