@@ -204,7 +204,8 @@ class SupabaseOrderRepository implements OrderRepository {
 
   AppFailure _mapPostgrestException(PostgrestException error) {
     final message = error.message;
-    if (message == 'auth_required') return const AuthRequired();
+    final checkout = checkoutFailureForServerMessage(message);
+    if (checkout != null) return checkout;
     if (error.code == '42501' || message == 'permission_denied') {
       return const PermissionDenied();
     }

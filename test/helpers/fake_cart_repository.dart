@@ -1,9 +1,11 @@
 // MOCK ONLY — repository palsu untuk test; bukan sumber data aplikasi.
 import 'dart:math';
 
+import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/features/cart/domain/entities/cart_item.dart';
 import 'package:lokuak/features/cart/domain/entities/cart_option.dart';
 import 'package:lokuak/features/cart/domain/entities/cart_snapshot.dart';
+import 'package:lokuak/features/cart/domain/entities/checkout_quote.dart';
 import 'package:lokuak/features/cart/domain/entities/outlet_info.dart';
 import 'package:lokuak/features/cart/domain/repositories/cart_repository.dart';
 
@@ -32,13 +34,36 @@ class FakeCartRepository implements CartRepository {
     this.deliveryFee = 8000,
     this.deliveryEnabled = false,
     this.qrisStaticPayload,
-  });
+    this.deliveryFees = const {},
+    this.distanceKm = 2.4,
+    String? initialFulfillment,
+    String? initialAddressId,
+  }) : _fulfillment = initialFulfillment,
+       _addressId = initialAddressId;
   final Map<String, int> basePrices;
   final Map<String, int> optionDeltas;
   final int serviceFee;
   final int deliveryFee;
   final bool deliveryEnabled;
   final String? qrisStaticPayload;
+
+  /// Ongkir server per alamat; alamat lain memakai [deliveryFee].
+  final Map<String, int> deliveryFees;
+  final double? distanceKm;
+
+  /// Kegagalan quote berikutnya, atau per alamat untuk alamat tertentu.
+  Object? previewError;
+  final Map<String, Object> previewErrorsByAddress = {};
+
+  /// Mengambil alih quote, mis. untuk menahan respons dengan Completer.
+  Future<CheckoutQuote> Function(String fulfillment, String? addressId)?
+  previewOverride;
+
+  final List<({String fulfillment, String? addressId})> previewCalls = [];
+  final List<String?> setAddressCalls = [];
+
+  String? get storedAddressId => _addressId;
+  String? get storedFulfillment => _fulfillment;
 
   final List<_FakeLine> _lines = [];
   String? _fulfillment;
@@ -126,6 +151,7 @@ class FakeCartRepository implements CartRepository {
 
   @override
   Future<CartSnapshot> setAddress(String? addressId) async {
+    setAddressCalls.add(addressId);
     _addressId = addressId;
     return _snapshot();
   }
@@ -134,6 +160,39 @@ class FakeCartRepository implements CartRepository {
   Future<CartSnapshot> setNote(String? note) async {
     _note = _nullIfEmpty(note);
     return _snapshot();
+  }
+
+  @override
+  Future<CheckoutQuote> previewCheckout({
+    required String fulfillment,
+    String? addressId,
+  }) async {
+    previewCalls.add((fulfillment: fulfillment, addressId: addressId));
+    final override = previewOverride;
+    if (override != null) return override(fulfillment, addressId);
+    final error = previewErrorsByAddress[addressId] ?? previewError;
+    if (error != null) throw error;
+    if (_lines.isEmpty) {
+      throw checkoutFailureForServerMessage('cart_empty')!;
+    }
+    var fee = 0;
+    if (fulfillment == 'delivery') {
+      if (!deliveryEnabled) {
+        throw checkoutFailureForServerMessage('delivery_disabled')!;
+      }
+      if (addressId == null) {
+        throw checkoutFailureForServerMessage('address_required')!;
+      }
+      fee = deliveryFees[addressId] ?? deliveryFee;
+    }
+    final subtotal = _snapshot().subtotal;
+    return CheckoutQuote(
+      subtotal: subtotal,
+      deliveryFee: fee,
+      serviceFee: serviceFee,
+      total: subtotal + fee + serviceFee,
+      distanceKm: fulfillment == 'delivery' ? distanceKm : null,
+    );
   }
 
   @override
@@ -186,7 +245,6 @@ class FakeCartRepository implements CartRepository {
       outlet: OutletInfo(
         name: 'Seblak Lokuak',
         serviceFee: serviceFee,
-        deliveryFeeFlat: deliveryFee,
         deliveryEnabled: deliveryEnabled,
         qrisStaticPayload: qrisStaticPayload,
       ),

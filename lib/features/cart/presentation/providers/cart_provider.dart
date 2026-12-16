@@ -6,6 +6,7 @@ import '../../data/repositories/supabase_cart_repository.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/cart_option.dart';
 import '../../domain/entities/cart_snapshot.dart';
+import '../../domain/entities/checkout_quote.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../../../orders/domain/entities/order_item_selection.dart';
 import '../../../orders/presentation/providers/orders_provider.dart';
@@ -18,21 +19,24 @@ enum FulfillmentMode { none, delivery, pickup }
 class CartState {
   const CartState({
     required this.items,
-    this.serviceFee = 0,
-    this.deliveryFee = 0,
     this.paymentMethodId = cartDefaultPaymentMethodId,
     this.fulfillment = FulfillmentMode.none,
+    this.addressId,
     this.note = '',
     this.outletName = '',
     this.deliveryEnabled = false,
     this.qrisStaticPayload,
+    this.quote,
+    this.quoteLoading = false,
+    this.quoteError,
   });
 
   final List<CartLineItem> items;
-  final int serviceFee;
-  final int deliveryFee;
   final String paymentMethodId;
   final FulfillmentMode fulfillment;
+
+  /// Alamat terpilih dari `carts.address_id`; hanya dipakai delivery.
+  final String? addressId;
   final String note;
   final String outletName;
   final bool deliveryEnabled;
@@ -40,19 +44,77 @@ class CartState {
   /// Payload QRIS statis dari `outlets`; null bila belum diisi owner.
   final String? qrisStaticPayload;
 
+  /// Quote server untuk kombinasi keranjang, cara pengambilan, dan alamat
+  /// terakhir. Dikosongkan setiap kombinasi itu berubah, jadi quote yang
+  /// ada di sini tidak pernah quote basi.
+  final CheckoutQuote? quote;
+  final bool quoteLoading;
+
+  /// Pesan kegagalan quote siap tampil; tidak ditelan ke total perkiraan.
+  final String? quoteError;
+
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
   int get lineCount => items.length;
 
-  int get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
+  int get _itemsSubtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
+
+  int get subtotal => quote?.subtotal ?? _itemsSubtotal;
+
+  int get serviceFee => quote?.serviceFee ?? 0;
 
   bool get isDelivery => fulfillment == FulfillmentMode.delivery;
 
-  int get appliedDeliveryFee => isDelivery ? deliveryFee : 0;
+  int get appliedDeliveryFee => isDelivery ? (quote?.deliveryFee ?? 0) : 0;
 
-  int get total => isEmpty ? 0 : subtotal + serviceFee + appliedDeliveryFee;
+  /// Total quote bila sudah sah. Sebelum itu hanya subtotal item, untuk
+  /// bilah ringkas di beranda; layar checkout menampilkan `quote?.total`
+  /// supaya subtotal tidak pernah menyamar sebagai total akhir.
+  int get total => isEmpty ? 0 : (quote?.total ?? _itemsSubtotal);
 
   bool get isEmpty => items.isEmpty;
+
+  bool get canCheckout =>
+      !isEmpty &&
+      quote != null &&
+      !quoteLoading &&
+      quoteError == null &&
+      (!isDelivery || addressId != null);
+
+  CartState copyWith({
+    CheckoutQuote? quote,
+    bool clearQuote = false,
+    bool? quoteLoading,
+    String? quoteError,
+    bool clearQuoteError = false,
+  }) {
+    return CartState(
+      items: items,
+      paymentMethodId: paymentMethodId,
+      fulfillment: fulfillment,
+      addressId: addressId,
+      note: note,
+      outletName: outletName,
+      deliveryEnabled: deliveryEnabled,
+      qrisStaticPayload: qrisStaticPayload,
+      quote: clearQuote ? null : (quote ?? this.quote),
+      quoteLoading: quoteLoading ?? this.quoteLoading,
+      quoteError: clearQuoteError ? null : (quoteError ?? this.quoteError),
+    );
+  }
+}
+
+/// Pesan pengguna untuk kegagalan quote atau checkout.
+String cartFailureMessage(Object error) {
+  return switch (error) {
+    CheckoutFailed(:final message) => message,
+    AuthRequired() => 'Sesi berakhir. Masuk kembali untuk melanjutkan.',
+    NetworkFailure() =>
+      'Tidak dapat terhubung. Periksa internet lalu coba lagi.',
+    PermissionDenied() => 'Akun ini tidak memiliki izin untuk aksi tersebut.',
+    NotFound() => 'Data keranjang tidak ditemukan. Muat ulang halaman.',
+    _ => 'Terjadi kesalahan. Coba lagi.',
+  };
 }
 
 final cartRepositoryProvider = Provider<CartRepository>(
@@ -62,17 +124,49 @@ final cartRepositoryProvider = Provider<CartRepository>(
 class CartController extends AsyncNotifier<CartState> {
   CartRepository get _repository => ref.read(cartRepositoryProvider);
 
+  /// Naik setiap quote dibatalkan atau diminta lagi, supaya respons quote
+  /// lama yang datang terlambat tidak menimpa quote yang lebih baru.
+  int _quoteSequence = 0;
+
+  /// Kombinasi keranjang yang dibuktikan quote saat ini.
+  String? _quotedSignature;
+
   @override
   Future<CartState> build() async {
+    _quotedSignature = null;
     final session = ref.watch(sessionProvider);
     if (session == null) return const CartState(items: <CartLineItem>[]);
-    return _toState(await ref.watch(cartRepositoryProvider).fetchCart());
+    final snapshot = await ref.watch(cartRepositoryProvider).fetchCart();
+    final sequence = ++_quoteSequence;
+    final quoted = await _quotedState(snapshot);
+    if (sequence == _quoteSequence && quoted.quote != null) {
+      _quotedSignature = _signature(snapshot);
+    }
+    return quoted;
   }
 
-  /// Muat ulang isi cart dari server.
+  /// Muat ulang isi cart dari server, lalu minta quote untuk isi itu.
   Future<void> refresh() async {
-    state = AsyncData(await _repository.fetchCart().then(_toState));
+    _invalidateQuote();
+    try {
+      await _publishSnapshot(await _repository.fetchCart());
+    } catch (error) {
+      final current = state.value;
+      if (current != null) {
+        state = AsyncData(
+          current.copyWith(
+            clearQuote: true,
+            quoteLoading: false,
+            quoteError: cartFailureMessage(error),
+          ),
+        );
+      }
+      rethrow;
+    }
   }
+
+  /// Coba lagi setelah quote gagal, dari keranjang server terbaru.
+  Future<void> retryQuote() => refresh();
 
   Future<void> addItem({
     required String menuId,
@@ -127,18 +221,30 @@ class CartController extends AsyncNotifier<CartState> {
     return _apply((repository) => repository.setPaymentMethod(id));
   }
 
-  Future<void> selectFulfillment(FulfillmentMode mode) {
+  /// Memilih cara pengambilan. Delivery tanpa alamat tersimpan di
+  /// keranjang langsung memakai [defaultAddressId] (alamat utama) dan
+  /// menuliskannya ke `carts.address_id`, bukan hanya menampilkannya.
+  Future<void> selectFulfillment(
+    FulfillmentMode mode, {
+    String? defaultAddressId,
+  }) {
     if (mode == FulfillmentMode.delivery &&
         !(state.value?.deliveryEnabled ?? false)) {
       return Future.value();
     }
-    return _apply(
-      (repository) => repository.setFulfillment(switch (mode) {
+    return _apply((repository) async {
+      var snapshot = await repository.setFulfillment(switch (mode) {
         FulfillmentMode.none => null,
         FulfillmentMode.delivery => 'delivery',
         FulfillmentMode.pickup => 'pickup',
-      }),
-    );
+      });
+      if (mode == FulfillmentMode.delivery &&
+          snapshot.addressId == null &&
+          defaultAddressId != null) {
+        snapshot = await repository.setAddress(defaultAddressId);
+      }
+      return snapshot;
+    });
   }
 
   Future<void> setAddress(String? addressId) {
@@ -151,12 +257,30 @@ class CartController extends AsyncNotifier<CartState> {
 
   /// Membuat pesanan dari snapshot server terbaru; server mengosongkan cart.
   ///
-  /// Pilot pickup-only, jadi metode yang belum dipilih berarti `pickup`.
-  /// Mengembalikan `order_number` dari respons RPC.
+  /// Hanya jalan bila quote sah untuk kombinasi terakhir. Cara pengambilan
+  /// yang belum dipilih tetap berarti `pickup`, seperti sebelumnya, dan
+  /// alamat tidak pernah ikut untuk pick up. Mengembalikan `order_number`
+  /// dari respons RPC.
   Future<String> checkout() async {
+    final current = state.value;
+    if (current == null || !current.canCheckout) {
+      throw const CheckoutFailed(
+        'Rincian pembayaran belum siap. Periksa keranjang lalu coba lagi.',
+      );
+    }
     final cartRepository = _repository;
     final snapshot = await cartRepository.fetchCart();
-    if (snapshot.items.isEmpty) throw const ValidationFailed();
+    if (snapshot.items.isEmpty) {
+      throw const CheckoutFailed(
+        'Keranjang masih kosong. Pilih menu terlebih dahulu.',
+      );
+    }
+    if (_signature(snapshot) != _quotedSignature) {
+      await _publishSnapshot(snapshot);
+      throw const CheckoutFailed(
+        'Keranjang berubah. Periksa rincian terbaru lalu coba lagi.',
+      );
+    }
 
     final orderNumber = await ref
         .read(orderRepositoryProvider)
@@ -176,23 +300,24 @@ class CartController extends AsyncNotifier<CartState> {
                 ],
               ),
           ],
-          fulfillment: snapshot.fulfillment ?? 'pickup',
+          fulfillment: current.isDelivery ? 'delivery' : 'pickup',
           paymentMethod: snapshot.paymentMethod ?? cartDefaultPaymentMethodId,
-          addressId: snapshot.addressId,
+          addressId: current.isDelivery ? snapshot.addressId : null,
           note: snapshot.note,
         );
 
     // Order sudah dibuat; gagal refresh cart tidak boleh menggagalkan checkout.
     try {
-      state = AsyncData(_toState(await cartRepository.fetchCart()));
+      await _publishSnapshot(await cartRepository.fetchCart());
     } catch (_) {}
     return orderNumber;
   }
 
   Future<void> clear() async {
+    _invalidateQuote();
     await _repository.clear();
     if (!ref.mounted) return;
-    state = AsyncData(_toState(await _repository.fetchCart()));
+    await _publishSnapshot(await _repository.fetchCart());
   }
 
   /// Item aktif, dipakai halaman edit untuk mengisi pilihan awal.
@@ -206,23 +331,113 @@ class CartController extends AsyncNotifier<CartState> {
   Future<void> _apply(
     Future<CartSnapshot> Function(CartRepository repository) action,
   ) async {
-    final snapshot = await action(_repository);
+    // Quote lama gugur sejak perubahan dimulai, bukan setelah server menjawab.
+    _invalidateQuote();
+    final CartSnapshot snapshot;
+    try {
+      snapshot = await action(_repository);
+    } catch (_) {
+      // Perubahan gagal: pulihkan quote untuk isi server yang sebenarnya,
+      // lalu teruskan kegagalan aslinya ke pemanggil.
+      try {
+        await _publishSnapshot(await _repository.fetchCart());
+      } catch (_) {}
+      rethrow;
+    }
     if (!ref.mounted) return;
-    state = AsyncData(_toState(snapshot));
+    await _publishSnapshot(snapshot);
+  }
+
+  void _invalidateQuote() {
+    _quoteSequence++;
+    _quotedSignature = null;
+    final current = state.value;
+    if (current == null || current.isEmpty) return;
+    state = AsyncData(
+      current.copyWith(
+        clearQuote: true,
+        quoteLoading: true,
+        clearQuoteError: true,
+      ),
+    );
+  }
+
+  bool _needsQuote(CartState cart) =>
+      !cart.isEmpty && (!cart.isDelivery || cart.addressId != null);
+
+  /// Tampilkan snapshot, lalu quote-nya bila masih quote yang terakhir diminta.
+  Future<void> _publishSnapshot(CartSnapshot snapshot) async {
+    final sequence = ++_quoteSequence;
+    _quotedSignature = null;
+    final base = _toState(snapshot);
+    state = AsyncData(base.copyWith(quoteLoading: _needsQuote(base)));
+    if (!_needsQuote(base)) return;
+    final quoted = await _quotedState(snapshot, base: base);
+    if (!ref.mounted || sequence != _quoteSequence) return;
+    if (quoted.quote != null) _quotedSignature = _signature(snapshot);
+    state = AsyncData(quoted);
+  }
+
+  /// Quote tidak pernah menggagalkan mutasi keranjang yang sudah tersimpan;
+  /// kegagalannya tinggal di state supaya tampil dan memblokir checkout.
+  Future<CartState> _quotedState(
+    CartSnapshot snapshot, {
+    CartState? base,
+  }) async {
+    final cart = base ?? _toState(snapshot);
+    if (!_needsQuote(cart)) return cart;
+    try {
+      final quote = await _repository.previewCheckout(
+        fulfillment: cart.isDelivery ? 'delivery' : 'pickup',
+        addressId: cart.isDelivery ? cart.addressId : null,
+      );
+      return cart.copyWith(
+        quote: quote,
+        quoteLoading: false,
+        clearQuoteError: true,
+      );
+    } catch (error) {
+      return cart.copyWith(
+        clearQuote: true,
+        quoteLoading: false,
+        quoteError: cartFailureMessage(error),
+      );
+    }
+  }
+
+  String _signature(CartSnapshot snapshot) {
+    final delivery =
+        snapshot.fulfillment == 'delivery' && snapshot.outlet.deliveryEnabled;
+    final items = [
+      for (final item in snapshot.items)
+        [
+          item.id,
+          item.menuId,
+          item.quantity,
+          item.unitPrice,
+          item.note ?? '',
+          for (final option in item.options)
+            '${option.optionId}x${option.quantity}',
+        ].join('|'),
+    ]..sort();
+    return [
+      delivery ? 'delivery' : 'pickup',
+      if (delivery) snapshot.addressId ?? '',
+      ...items,
+    ].join(';');
   }
 
   CartState _toState(CartSnapshot snapshot) {
     final deliveryEnabled = snapshot.outlet.deliveryEnabled;
     return CartState(
       items: [for (final item in snapshot.items) _toLineItem(item)],
-      serviceFee: snapshot.outlet.serviceFee,
-      deliveryFee: snapshot.outlet.deliveryFeeFlat,
       paymentMethodId: snapshot.paymentMethod ?? cartDefaultPaymentMethodId,
       fulfillment: switch (snapshot.fulfillment) {
         'pickup' => FulfillmentMode.pickup,
         'delivery' when deliveryEnabled => FulfillmentMode.delivery,
         _ => FulfillmentMode.none,
       },
+      addressId: snapshot.addressId,
       note: snapshot.note ?? '',
       outletName: snapshot.outlet.name,
       deliveryEnabled: deliveryEnabled,

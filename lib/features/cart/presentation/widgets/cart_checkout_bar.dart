@@ -10,10 +10,16 @@ class CartCheckoutBar extends StatelessWidget {
     super.key,
     required this.total,
     required this.onCheckout,
+    this.isLoading = false,
   });
 
-  final int total;
-  final VoidCallback onCheckout;
+  /// Total quote server; `null` selama quote belum sah, supaya subtotal
+  /// tidak tampil sebagai total pembayaran.
+  final int? total;
+
+  /// `null` menonaktifkan tombol, mis. quote gagal atau alamat belum ada.
+  final VoidCallback? onCheckout;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +36,7 @@ class CartCheckoutBar extends StatelessWidget {
       ),
     );
     final amount = Text(
-      formatRupiah(total),
+      total == null ? '—' : formatRupiah(total!),
       maxLines: 1,
       style: textTheme.headlineLarge?.copyWith(
         color: scheme.primary,
@@ -76,6 +82,7 @@ class CartCheckoutBar extends StatelessWidget {
                 label: 'Pesan Sekarang',
                 icon: Icons.arrow_forward_rounded,
                 expand: true,
+                isLoading: isLoading,
                 onPressed: onCheckout,
               ),
             ],

@@ -1,5 +1,6 @@
 import '../entities/cart_option.dart';
 import '../entities/cart_snapshot.dart';
+import '../entities/checkout_quote.dart';
 
 /// Akses cart user di Supabase. Widget tidak pernah memanggil Supabase langsung.
 ///
@@ -37,4 +38,13 @@ abstract interface class CartRepository {
   Future<CartSnapshot> setNote(String? note);
 
   Future<void> clear();
+
+  /// Quote server untuk keranjang pengguna saat ini.
+  ///
+  /// Server mengambil keranjang dari sesi sendiri, jadi klien hanya mengirim
+  /// cara pengambilan dan alamat terpilih, tidak pernah nominal.
+  Future<CheckoutQuote> previewCheckout({
+    required String fulfillment,
+    String? addressId,
+  });
 }

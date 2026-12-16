@@ -1,5 +1,6 @@
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/cart_option.dart';
+import '../../domain/entities/checkout_quote.dart';
 import '../../domain/entities/outlet_info.dart';
 
 class CartItemDto {
@@ -62,9 +63,24 @@ class OutletDto {
     return OutletInfo(
       name: _row['name'] as String,
       serviceFee: _row['service_fee'] as int? ?? 0,
-      deliveryFeeFlat: _row['delivery_fee_flat'] as int? ?? 0,
       deliveryEnabled: _row['delivery_enabled'] as bool? ?? false,
       qrisStaticPayload: _row['qris_static_payload'] as String?,
+    );
+  }
+}
+
+class CheckoutQuoteDto {
+  const CheckoutQuoteDto(this._row);
+
+  final Map<String, dynamic> _row;
+
+  CheckoutQuote toEntity() {
+    return CheckoutQuote(
+      subtotal: (_row['subtotal'] as num).toInt(),
+      deliveryFee: (_row['delivery_fee'] as num).toInt(),
+      serviceFee: (_row['service_fee'] as num).toInt(),
+      total: (_row['total'] as num).toInt(),
+      distanceKm: (_row['distance_km'] as num?)?.toDouble(),
     );
   }
 }

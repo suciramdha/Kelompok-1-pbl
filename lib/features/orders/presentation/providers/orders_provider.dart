@@ -103,6 +103,18 @@ OrderRecord _toRecord(PlacedOrder order) {
     note: order.note,
     cancelReason: _cancelReason(order),
     isPaid: order.isPaid || order.paymentStatus == 'refunded',
+    subtotalSnapshot: order.subtotal,
+    deliveryFee: order.deliveryFee,
+    serviceFee: order.serviceFee,
+    deliveryAddress: order.address == null
+        ? null
+        : OrderDeliveryAddress(
+            recipientName: order.address!.recipientName,
+            addressLine: order.address!.addressLine,
+            phone: order.address!.phone,
+            detail: order.address!.detail,
+            note: order.address!.note,
+          ),
   );
 }
 

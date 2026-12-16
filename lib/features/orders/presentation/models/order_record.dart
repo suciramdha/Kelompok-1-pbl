@@ -73,6 +73,23 @@ class OrderItem {
   int get lineTotal => snapshotLineTotal ?? unitPrice * quantity;
 }
 
+/// Snapshot alamat pengantaran saat checkout, bukan alamat tersimpan kini.
+class OrderDeliveryAddress {
+  const OrderDeliveryAddress({
+    required this.recipientName,
+    required this.addressLine,
+    this.phone,
+    this.detail,
+    this.note,
+  });
+
+  final String recipientName;
+  final String addressLine;
+  final String? phone;
+  final String? detail;
+  final String? note;
+}
+
 /// Satu pesanan = satu snapshot keranjang saat checkout.
 class OrderRecord {
   const OrderRecord({
@@ -90,6 +107,10 @@ class OrderRecord {
     this.isPaid = false,
     this.backendId = '',
     this.paymentStatus = '',
+    this.subtotalSnapshot,
+    this.deliveryFee = 0,
+    this.serviceFee = 0,
+    this.deliveryAddress,
   });
 
   final String id;
@@ -115,13 +136,20 @@ class OrderRecord {
   /// `unpaid`, `waiting_confirmation`, `paid`, atau `refunded`; kosong pada mock lama.
   final String paymentStatus;
 
+  /// Nominal server saat checkout; `null` atau nol pada fixture lama.
+  final int? subtotalSnapshot;
+  final int deliveryFee;
+  final int serviceFee;
+  final OrderDeliveryAddress? deliveryAddress;
+
   bool get isActive => status.isActive;
   bool get canCancel => status.canCancel;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
-  /// Subtotal dari snapshot harga item; tidak menyimpan field terpisah.
-  int get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
+  /// Subtotal server, atau jumlah snapshot item pada fixture lama.
+  int get subtotal =>
+      subtotalSnapshot ?? items.fold(0, (sum, item) => sum + item.lineTotal);
 
   /// Selisih total terhadap subtotal (ongkir/layanan) pada mock.
   int get fee {
@@ -156,6 +184,10 @@ class OrderRecord {
       isPaid: isPaid,
       backendId: backendId,
       paymentStatus: paymentStatus,
+      subtotalSnapshot: subtotalSnapshot,
+      deliveryFee: deliveryFee,
+      serviceFee: serviceFee,
+      deliveryAddress: deliveryAddress,
     );
   }
 }

@@ -155,9 +155,6 @@ class _BillBlock extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
-    final feeLabel = order.fulfillment == OrderFulfillment.delivery
-        ? 'Ongkir & Biaya Layanan'
-        : 'Biaya Layanan & Kemasan';
 
     return Container(
       padding: EdgeInsets.all(spacing.md),
@@ -172,9 +169,20 @@ class _BillBlock extends StatelessWidget {
             label: 'Subtotal Menu (${order.items.length} item)',
             amount: order.subtotal,
           ),
-          if (order.fee > 0) ...[
+          if (order.fulfillment == OrderFulfillment.delivery) ...[
             SizedBox(height: spacing.sm),
-            _BillRow(label: feeLabel, amount: order.fee),
+            _BillRow(
+              label: 'Ongkos Kirim',
+              amount: order.deliveryFee,
+              amountLabel: order.deliveryFee == 0 ? 'Gratis' : null,
+            ),
+          ],
+          if (order.serviceFee > 0) ...[
+            SizedBox(height: spacing.sm),
+            _BillRow(
+              label: 'Biaya Layanan & Kemasan',
+              amount: order.serviceFee,
+            ),
           ],
           if (order.note != null) ...[
             SizedBox(height: spacing.xs),
@@ -203,10 +211,11 @@ class _BillBlock extends StatelessWidget {
 }
 
 class _BillRow extends StatelessWidget {
-  const _BillRow({required this.label, required this.amount});
+  const _BillRow({required this.label, required this.amount, this.amountLabel});
 
   final String label;
   final int amount;
+  final String? amountLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +236,7 @@ class _BillRow extends StatelessWidget {
         ),
         SizedBox(width: spacing.sm),
         Text(
-          formatRupiah(amount),
+          amountLabel ?? formatRupiah(amount),
           maxLines: 1,
           style: textTheme.bodySmall?.copyWith(
             color: scheme.onSurface,

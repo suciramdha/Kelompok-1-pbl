@@ -1,7 +1,9 @@
 /// Kegagalan domain yang dipetakan repository dari error Supabase.
 ///
 /// Widget hanya melihat tipe ini, bukan pesan mentah Postgres/Auth. Copy yang
-/// ditampilkan ke pengguna ditentukan di layer presentasi.
+/// ditampilkan ke pengguna ditentukan di layer presentasi, kecuali
+/// [CheckoutFailed] yang membawa pesan aman hasil pemetaan kode stabil
+/// server agar quote dan pembuatan pesanan memakai kata yang sama.
 sealed class AppFailure implements Exception {
   const AppFailure();
 }
@@ -54,4 +56,70 @@ final class NetworkFailure extends AppFailure {
 /// Error lain yang belum dipetakan.
 final class UnknownFailure extends AppFailure {
   const UnknownFailure();
+}
+
+/// Checkout ditolak aturan server, dengan pesan Indonesia siap tampil.
+final class CheckoutFailed extends AppFailure {
+  const CheckoutFailed(this.message);
+
+  final String message;
+}
+
+/// Petakan pesan stabil RPC checkout ke kegagalan domain.
+///
+/// Mengembalikan `null` untuk pesan di luar kontrak supaya repository tetap
+/// memetakan error lain dari kode Postgres-nya. Pesan mentah server tidak
+/// pernah diteruskan ke pengguna.
+AppFailure? checkoutFailureForServerMessage(String message) {
+  return switch (message) {
+    'auth_required' => const AuthRequired(),
+    'fulfillment_required' => const CheckoutFailed(
+      'Pilih delivery atau pick up terlebih dahulu.',
+    ),
+    'cart_empty' => const CheckoutFailed(
+      'Keranjang masih kosong. Pilih menu terlebih dahulu.',
+    ),
+    'outlet_not_configured' => const CheckoutFailed(
+      'Warung belum siap menerima pesanan. Coba lagi nanti.',
+    ),
+    'delivery_disabled' => const CheckoutFailed(
+      'Delivery belum tersedia. Pilih pick up untuk melanjutkan.',
+    ),
+    'address_required' => const CheckoutFailed(
+      'Pilih alamat pengantaran terlebih dahulu.',
+    ),
+    'address_not_found' => const CheckoutFailed(
+      'Alamat pengantaran tidak ditemukan. Pilih alamat lain.',
+    ),
+    'location_missing' => const CheckoutFailed(
+      'Lokasi warung atau alamat belum lengkap, jadi ongkir belum bisa '
+      'dihitung. Pilih alamat lain atau pick up.',
+    ),
+    'delivery_out_of_range' => const CheckoutFailed(
+      'Alamat di luar jangkauan pengantaran. Pilih alamat lain atau '
+      'pick up.',
+    ),
+    'menu_not_found' => const CheckoutFailed(
+      'Ada menu di keranjang yang sudah tidak tersedia. Hapus menu '
+      'tersebut lalu coba lagi.',
+    ),
+    'menu_unavailable' => const CheckoutFailed(
+      'Ada menu di keranjang yang sedang tidak tersedia. Hapus menu '
+      'tersebut lalu coba lagi.',
+    ),
+    'invalid_quantity' => const CheckoutFailed(
+      'Jumlah menu tidak valid. Periksa kembali keranjangmu.',
+    ),
+    'invalid_option' => const CheckoutFailed(
+      'Ada pilihan menu yang tidak valid. Periksa kembali keranjangmu.',
+    ),
+    'option_not_available' => const CheckoutFailed(
+      'Ada pilihan menu yang sedang tidak tersedia. Periksa kembali '
+      'keranjangmu.',
+    ),
+    'invalid_option_quantity' => const CheckoutFailed(
+      'Jumlah pilihan menu tidak valid. Periksa kembali keranjangmu.',
+    ),
+    _ => null,
+  };
 }

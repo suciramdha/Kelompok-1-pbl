@@ -46,6 +46,7 @@ PlacedOrder _order({
   OrderAddressSnapshot? address,
   List<PlacedOrderItem>? items,
   int? minutesAgo = 12,
+  int? deliveryFee,
 }) {
   final now = DateTime.now();
   var createdAt = now.subtract(Duration(minutes: minutesAgo ?? 12));
@@ -65,9 +66,9 @@ PlacedOrder _order({
     customerName: customerName,
     customerPhone: customerPhone,
     subtotal: 36000,
-    deliveryFee: fulfillment == 'delivery' ? 5000 : 0,
+    deliveryFee: deliveryFee ?? (fulfillment == 'delivery' ? 5000 : 0),
     serviceFee: 2000,
-    total: fulfillment == 'delivery' ? 43000 : 38000,
+    total: 38000 + (deliveryFee ?? (fulfillment == 'delivery' ? 5000 : 0)),
     createdAt: createdAt,
     updatedAt: createdAt,
     address: address,
@@ -642,5 +643,27 @@ void main() {
       expect(kasirFormattedPhoneNumber(' 08abc1234567 '), '08abc1234567');
       expect(kasirFormattedPhoneNumber('+1 202 555 0123'), '+1 202 555 0123');
     });
+  });
+
+  testWidgets('delivery ongkir gratis tetap tampil untuk kasir', (
+    tester,
+  ) async {
+    await _pumpDetail(
+      tester,
+      _order(
+        status: 'delivering',
+        fulfillment: 'delivery',
+        deliveryFee: 0,
+        address: const OrderAddressSnapshot(
+          recipientName: 'Bu Sari',
+          addressLine: 'Jl. Sukajadi Indah, Kota Bandung',
+        ),
+      ),
+      size: const Size(390, 1600),
+    );
+
+    expect(find.text('Ongkir'), findsOneWidget);
+    expect(find.text('Gratis'), findsOneWidget);
+    expect(find.text('Biaya Layanan'), findsOneWidget);
   });
 }

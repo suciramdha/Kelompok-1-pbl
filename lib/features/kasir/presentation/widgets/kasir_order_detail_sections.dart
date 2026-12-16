@@ -819,9 +819,13 @@ class _BillBlock extends StatelessWidget {
             label: 'Subtotal Menu (${order.items.length} item)',
             amount: order.subtotal,
           ),
-          if (order.deliveryFee > 0) ...[
+          if (order.fulfillment == 'delivery') ...[
             SizedBox(height: spacing.sm),
-            _BillRow(label: 'Ongkir', amount: order.deliveryFee),
+            _BillRow(
+              label: 'Ongkir',
+              amount: order.deliveryFee,
+              amountLabel: order.deliveryFee == 0 ? 'Gratis' : null,
+            ),
           ],
           if (order.serviceFee > 0) ...[
             SizedBox(height: spacing.sm),
@@ -851,10 +855,11 @@ class _BillBlock extends StatelessWidget {
 }
 
 class _BillRow extends StatelessWidget {
-  const _BillRow({required this.label, required this.amount});
+  const _BillRow({required this.label, required this.amount, this.amountLabel});
 
   final String label;
   final int amount;
+  final String? amountLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -875,7 +880,7 @@ class _BillRow extends StatelessWidget {
         ),
         SizedBox(width: spacing.sm),
         Text(
-          formatRupiah(amount),
+          amountLabel ?? formatRupiah(amount),
           maxLines: 1,
           style: textTheme.bodySmall?.copyWith(
             color: scheme.onSurface,

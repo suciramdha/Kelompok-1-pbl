@@ -10,6 +10,7 @@ import '../models/order_record.dart';
 import '../order_actions.dart';
 import '../providers/orders_provider.dart';
 import '../widgets/order_detail_actions.dart';
+import '../widgets/order_detail_address_card.dart';
 import '../widgets/order_detail_status_card.dart';
 import '../widgets/order_detail_summary_card.dart';
 
@@ -95,6 +96,11 @@ class OrderDetailPage extends ConsumerWidget {
                 ),
                 children: [
                   OrderDetailStatusCard(order: order),
+                  if (order.fulfillment == OrderFulfillment.delivery &&
+                      order.deliveryAddress != null) ...[
+                    SizedBox(height: spacing.lg),
+                    OrderDetailAddressCard(address: order.deliveryAddress!),
+                  ],
                   SizedBox(height: spacing.lg),
                   OrderDetailSummaryCard(order: order),
                   SizedBox(height: spacing.lg),

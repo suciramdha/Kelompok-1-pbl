@@ -4,6 +4,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/supabase/supabase_client.dart';
 import '../../domain/entities/cart_option.dart';
 import '../../domain/entities/cart_snapshot.dart';
+import '../../domain/entities/checkout_quote.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../models/cart_dto.dart';
 
@@ -16,8 +17,7 @@ class SupabaseCartRepository implements CartRepository {
       'id, fulfillment, payment_method, address_id, note';
 
   static const _outletColumns =
-      'name, service_fee, delivery_fee_flat, delivery_enabled, '
-      'qris_static_payload';
+      'name, service_fee, delivery_enabled, qris_static_payload';
 
   static const _maxItemQuantity = 20;
 
@@ -249,6 +249,26 @@ class SupabaseCartRepository implements CartRepository {
     });
   }
 
+  @override
+  Future<CheckoutQuote> previewCheckout({
+    required String fulfillment,
+    String? addressId,
+  }) {
+    return _guard(() async {
+      _requireUserId();
+      final result = await supabaseClient.rpc(
+        'preview_checkout',
+        params: {'p_fulfillment': fulfillment, 'p_address_id': addressId},
+      );
+      // RPC mengembalikan tabel satu baris, jadi PostgREST memberi list.
+      if (result is! List || result.length != 1 || result.single is! Map) {
+        throw const UnknownFailure();
+      }
+      return CheckoutQuoteDto((result.single as Map).cast<String, dynamic>())
+          .toEntity();
+    });
+  }
+
   Future<CartSnapshot> _updateCart(Map<String, dynamic> values) async {
     final userId = _requireUserId();
     final cartId = await _ensureCartId(userId);
@@ -416,6 +436,8 @@ class SupabaseCartRepository implements CartRepository {
   }
 
   AppFailure _mapPostgrestException(PostgrestException error) {
+    final checkout = checkoutFailureForServerMessage(error.message);
+    if (checkout != null) return checkout;
     return switch (error.code) {
       '42501' => const PermissionDenied(),
       '23503' || '23514' || 'P0001' => const ValidationFailed(),

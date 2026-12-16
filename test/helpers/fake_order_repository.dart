@@ -17,6 +17,9 @@ class FakeOrderRepository implements OrderRepository {
   int createCalls = 0;
   int cancelCalls = 0;
   int claimCalls = 0;
+  String? lastFulfillment;
+  String? lastAddressId;
+  String? lastPaymentMethod;
 
   PlacedOrder _find(String orderId) {
     for (final order in _orders) {
@@ -67,6 +70,9 @@ class FakeOrderRepository implements OrderRepository {
     String? note,
   }) async {
     createCalls += 1;
+    lastFulfillment = fulfillment;
+    lastAddressId = addressId;
+    lastPaymentMethod = paymentMethod;
     final orderNumber = 'SLK-TEST-${createCalls.toString().padLeft(3, '0')}';
     _orders.insert(
       0,

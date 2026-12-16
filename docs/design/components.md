@@ -116,14 +116,15 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | cart | `CartPage` | `lib/features/cart/presentation/pages/cart_page.dart` | ada; `/cart`, app bar + 7 section + sticky checkout + empty state |
 | cart | `CartCardSurface` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; permukaan kartu putih + border + radius |
 | cart | `CartSectionCard` | `lib/features/cart/presentation/widgets/cart_section_card.dart` | ada; header ikon + judul + isi berjarak |
-| cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat utama dari provider, catatan kondisional, badge, `Ubah`; state kosong + CTA tambah |
+| cart | `CartAddressCard` | `lib/features/cart/presentation/widgets/cart_address_card.dart` | ada; alamat terpilih delivery, catatan kondisional, badge, `Ubah`; state kosong + CTA tambah |
+| cart | `CartSavedAddressSheet` | `lib/features/cart/presentation/widgets/cart_saved_address_sheet.dart` | ada; bottom sheet alamat tersimpan single-select + tambah/kelola alamat |
 | cart | `CartItemTile` | `lib/features/cart/presentation/widgets/cart_item_tile.dart` | ada; thumbnail 80 di kanan; nama + baris pilihan (`Tingkat Kepedasan`/`Topping`/`Suhu`/`Kuah`, maks. 2 baris + ellipsis) + harga di kiri; badge `Edit` pill border `primary` tinggi 32/hit = visual (jika `canEdit`) + stepper; tanpa deskripsi menu; `Edit` membuka Detail/Kustomisasi terisi lalu `updateItem`; tanpa icon hapus; `−` qty 1 memicu dialog konfirmasi; baris catatan membuka drawer |
 | cart | `CartItemNoteSheet` | `lib/features/cart/presentation/widgets/cart_item_note_sheet.dart` | ada; bottom sheet edit catatan item, textarea borderless + `Simpan` |
 | cart | `DriverNoteCard` | `lib/features/cart/presentation/widgets/driver_note_card.dart` | ada; input driver 120 tanpa quick tag |
 | cart | `CartPhoneCard` | `lib/features/cart/presentation/widgets/cart_phone_card.dart` | ada; field nomor handphone/WhatsApp wajib via `AppTextField` + `validateIndonesianPhone`, helper untuk penjual, terisi awal dari nomor profil |
 | cart | `PaymentMethodCard` | `lib/features/cart/presentation/widgets/payment_method_card.dart` | ada; QRIS/COD single-select |
 | cart | `CartFulfillmentCard` | `lib/features/cart/presentation/widgets/cart_fulfillment_card.dart` | ada; Delivery/Pick Up 2 kolom/stacked, default belum dipilih, status pill; Delivery nonaktif dengan subtitle `Delivery belum tersedia` selama pilot |
-| cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; subtotal, ongkir kondisional (Delivery), layanan, total |
+| cart | `OrderSummary` | `lib/features/cart/presentation/widgets/order_summary.dart` | ada; quote server: subtotal, ongkir/jarak delivery, layanan, total; state memuat/gagal+coba lagi/menunggu alamat |
 | cart | `CartCheckoutBar` | `lib/features/cart/presentation/widgets/cart_checkout_bar.dart` | ada; label total besar + CTA `Pesan Sekarang` |
 | orders | `OrdersPage` | `lib/features/orders/presentation/pages/orders_page.dart` | ada; `/orders`, header + search + filter status, sections aktif/riwayat, empty/no results |
 | orders | `OrderCard` | `lib/features/orders/presentation/widgets/order_card.dart` | ada; satu card = satu checkout; meta + status; metode aktif di bawah status; item 3+N; total; aksi per status; reason batal |
@@ -131,7 +132,8 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | orders | `OrderStatusBadge` | `lib/features/orders/presentation/widgets/order_status_badge.dart` | ada; `AppBadge`; label ringkas saat text scale >1.5 |
 | orders | `OrderDetailPage` | `lib/features/orders/presentation/pages/order_detail_page.dart` | ada; `/orders/:id/tracking`, status + timeline + rincian + aksi + not found |
 | orders | `OrderDetailStatusCard` | `lib/features/orders/presentation/widgets/order_detail_status_card.dart` | ada; ikon/label status, fulfillment, waktu, deskripsi, timeline, alasan batal |
-| orders | `OrderDetailSummaryCard` | `lib/features/orders/presentation/widgets/order_detail_summary_card.dart` | ada; semua item, subtotal, biaya kondisional, total |
+| orders | `OrderDetailSummaryCard` | `lib/features/orders/presentation/widgets/order_detail_summary_card.dart` | ada; semua item, subtotal, ongkir dan layanan terpisah, total |
+| orders | `OrderDetailAddressCard` | `lib/features/orders/presentation/widgets/order_detail_address_card.dart` | ada; snapshot alamat delivery: penerima, HP, alamat, patokan, catatan |
 | orders | `OrderDetailItemRow` | `lib/features/orders/presentation/widgets/order_detail_item_row.dart` | tidak dipakai; diganti `OrderItemRow` agar Detail Pesanan identik dengan kartu riwayat |
 | orders | `OrderDetailActions` | `lib/features/orders/presentation/widgets/order_detail_actions.dart` | ada; refresh/bantuan atau pesan lagi/bantuan |
 | tracking | `CourierCard` | `lib/features/orders/presentation/widgets/courier_card.dart` | tidak dipakai; live tracking/kurir di luar scope Detail Pesanan |

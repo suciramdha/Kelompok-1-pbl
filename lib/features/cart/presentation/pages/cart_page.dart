@@ -22,6 +22,7 @@ import '../widgets/cart_checkout_bar.dart';
 import '../widgets/cart_fulfillment_card.dart';
 import '../widgets/cart_item_tile.dart';
 import '../widgets/cart_phone_card.dart';
+import '../widgets/cart_saved_address_sheet.dart';
 import '../widgets/cart_section_card.dart';
 import '../widgets/driver_note_card.dart';
 import '../widgets/cart_item_note_sheet.dart';
@@ -44,6 +45,10 @@ class _CartPageState extends ConsumerState<CartPage> {
   bool _hydratingNote = false;
   bool _noteHydrated = false;
   bool _phoneHydrated = false;
+
+  /// Pasangan alamat lama ke utama yang sudah dicoba disinkronkan, supaya
+  /// kegagalan tulis tidak diulang pada setiap build.
+  String? _addressSyncKey;
 
   @override
   void initState() {
@@ -189,13 +194,79 @@ class _CartPageState extends ConsumerState<CartPage> {
     }
   }
 
-  Future<void> _selectFulfillment(FulfillmentMode mode) async {
+  Future<void> _selectFulfillment(
+    FulfillmentMode mode, {
+    String? defaultAddressId,
+  }) async {
     try {
-      await ref.read(cartProvider.notifier).selectFulfillment(mode);
+      await ref
+          .read(cartProvider.notifier)
+          .selectFulfillment(mode, defaultAddressId: defaultAddressId);
     } catch (_) {
       if (!mounted) return;
       _showMessage('Gagal memperbarui opsi pengambilan. Coba lagi.');
     }
+  }
+
+  Future<void> _selectAddress(String addressId) async {
+    try {
+      await ref.read(cartProvider.notifier).setAddress(addressId);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Gagal memperbarui alamat pengantaran. Coba lagi.');
+    }
+  }
+
+  /// Delivery tanpa alamat terpilih yang masih ada memakai alamat utama,
+  /// ditulis ke keranjang supaya quote dan checkout memakai alamat sama.
+  void _ensureDeliveryAddress(CartState cart, List<SavedAddress> addresses) {
+    if (!cart.isDelivery || _addressById(addresses, cart.addressId) != null) {
+      return;
+    }
+    final primary = _primaryOf(addresses);
+    if (primary == null) return;
+    final key = '${cart.addressId}->${primary.id}';
+    if (_addressSyncKey == key) return;
+    _addressSyncKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_selectAddress(primary.id));
+    });
+  }
+
+  Future<void> _chooseAddress(
+    List<SavedAddress> addresses,
+    String? selectedId,
+  ) async {
+    if (addresses.isEmpty) {
+      await context.push(AppRoutes.profileAddressNew);
+      return;
+    }
+    final choice = await showModalBottomSheet<CartAddressChoice>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.radius.xl),
+        ),
+      ),
+      builder: (context) =>
+          CartSavedAddressSheet(addresses: addresses, selectedId: selectedId),
+    );
+    if (choice == null || !mounted) return;
+    if (choice.isAdd) {
+      await context.push(AppRoutes.profileAddressNew);
+    } else if (choice.isManage) {
+      await context.push(AppRoutes.profileAddresses);
+    } else if (choice.addressId != null) {
+      await _selectAddress(choice.addressId!);
+    }
+  }
+
+  void _retryQuote() {
+    // Kegagalan terbaru tampil di rincian pembayaran, bukan snackbar kedua.
+    unawaited(ref.read(cartProvider.notifier).retryQuote().catchError((_) {}));
   }
 
   void _addMoreMenu() {
@@ -210,28 +281,29 @@ class _CartPageState extends ConsumerState<CartPage> {
 
   Future<void> _checkout() async {
     if (_checkingOut) return;
-    if (ref.read(sessionProvider) == null) return;
-
-    if (!(_phoneFormKey.currentState?.validate() ?? false)) return;
-
-    final phone = _phoneController.text.trim();
-    final currentPhone = ref.read(profileProvider).value?.phone ?? '';
-    if (phone != currentPhone) {
-      try {
-        await ref.read(profileProvider.notifier).savePhone(phone);
-      } catch (_) {
-        if (!mounted) return;
-        _showMessage('Gagal menyimpan nomor handphone. Coba lagi.');
-        return;
-      }
-    }
-    if (!mounted) return;
-
-    final paymentMethodId =
-        ref.read(cartProvider).value?.paymentMethodId ??
-        cartDefaultPaymentMethodId;
+    // Kunci sejak ketukan pertama, sebelum await nomor handphone apa pun.
     setState(() => _checkingOut = true);
     try {
+      if (ref.read(sessionProvider) == null) return;
+      if (!(ref.read(cartProvider).value?.canCheckout ?? false)) return;
+      if (!(_phoneFormKey.currentState?.validate() ?? false)) return;
+
+      final phone = _phoneController.text.trim();
+      final currentPhone = ref.read(profileProvider).value?.phone ?? '';
+      if (phone != currentPhone) {
+        try {
+          await ref.read(profileProvider.notifier).savePhone(phone);
+        } catch (_) {
+          if (!mounted) return;
+          _showMessage('Gagal menyimpan nomor handphone. Coba lagi.');
+          return;
+        }
+      }
+      if (!mounted) return;
+
+      final paymentMethodId =
+          ref.read(cartProvider).value?.paymentMethodId ??
+          cartDefaultPaymentMethodId;
       final orderNumber = await ref.read(cartProvider.notifier).checkout();
       ref.invalidate(ordersProvider);
       if (!mounted) return;
@@ -240,9 +312,9 @@ class _CartPageState extends ConsumerState<CartPage> {
       } else {
         context.push(AppRoutes.trackingPath(orderNumber));
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      _showMessage('Gagal membuat pesanan. Coba lagi.');
+      _showMessage(cartFailureMessage(error));
     } finally {
       if (mounted) setState(() => _checkingOut = false);
     }
@@ -257,7 +329,14 @@ class _CartPageState extends ConsumerState<CartPage> {
     if (profileAsync.value != null) {
       _hydratePhone(profileAsync.value?.phone ?? '');
     }
-    final address = _cartAddressFrom(ref.watch(primaryAddressProvider));
+    final addressesAsync = ref.watch(addressProvider);
+    final addresses = addressesAsync.value;
+    if (cart != null && addresses != null) {
+      _ensureDeliveryAddress(cart, addresses);
+    }
+    final address = _cartAddressFrom(
+      addresses == null ? null : _addressById(addresses, cart?.addressId),
+    );
     final scheme = Theme.of(context).colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
 
@@ -292,10 +371,14 @@ class _CartPageState extends ConsumerState<CartPage> {
           ),
         ],
       ),
-      body: _buildBody(cartAsync, cart, address),
+      body: _buildBody(cartAsync, cart, address, addressesAsync),
       bottomNavigationBar: cart == null || cart.isEmpty
           ? null
-          : CartCheckoutBar(total: cart.total, onCheckout: _checkout),
+          : CartCheckoutBar(
+              total: cart.quote?.total,
+              isLoading: _checkingOut || cart.quoteLoading,
+              onCheckout: cart.canCheckout && !_checkingOut ? _checkout : null,
+            ),
     );
   }
 
@@ -303,6 +386,7 @@ class _CartPageState extends ConsumerState<CartPage> {
     AsyncValue<CartState> cartAsync,
     CartState? cart,
     CartAddress? address,
+    AsyncValue<List<SavedAddress>> addressesAsync,
   ) {
     if (cart == null) {
       if (cartAsync.hasError) {
@@ -339,28 +423,50 @@ class _CartPageState extends ConsumerState<CartPage> {
       onEditItemOptions: _openItemEditor,
       onEditItemNote: _openItemNoteDrawer,
       onAddMore: _addMoreMenu,
-      onEditAddress: () => context.push(AppRoutes.profileAddresses),
+      addressLoading: addressesAsync.value == null && !addressesAsync.hasError,
+      addressError: addressesAsync.value == null && addressesAsync.hasError,
+      onRetryAddresses: () => ref.invalidate(addressProvider),
+      onEditAddress: () =>
+          _chooseAddress(addressesAsync.value ?? const [], cart.addressId),
+      onRetryQuote: _retryQuote,
       onSelectPayment: _selectPayment,
-      onSelectFulfillment: _selectFulfillment,
+      onSelectFulfillment: (mode) => _selectFulfillment(
+        mode,
+        defaultAddressId: _primaryOf(addressesAsync.value ?? const [])?.id,
+      ),
     );
   }
 }
 
-/// Petakan alamat utama tersimpan ke model tampilan kartu alamat Cart.
-CartAddress? _cartAddressFrom(SavedAddress? primary) {
-  if (primary == null) return null;
+SavedAddress? _addressById(List<SavedAddress> addresses, String? id) {
+  for (final address in addresses) {
+    if (address.id == id) return address;
+  }
+  return null;
+}
 
-  final detail = primary.detail.trim();
-  final note = primary.note.trim();
+SavedAddress? _primaryOf(List<SavedAddress> addresses) {
+  for (final address in addresses) {
+    if (address.isPrimary) return address;
+  }
+  return addresses.isEmpty ? null : addresses.first;
+}
+
+/// Petakan alamat terpilih ke model tampilan kartu alamat Cart.
+CartAddress? _cartAddressFrom(SavedAddress? selected) {
+  if (selected == null) return null;
+
+  final detail = selected.detail.trim();
+  final note = selected.note.trim();
   final combinedNote = [
     detail,
     note,
   ].where((value) => value.isNotEmpty).join(' • ');
 
   return CartAddress(
-    label: primary.label,
-    tag: primary.isPrimary ? 'Alamat Utama' : 'Alamat',
-    address: primary.addressLine,
+    label: selected.label,
+    tag: selected.isPrimary ? 'Alamat Utama' : 'Alamat',
+    address: selected.addressLine,
     note: combinedNote,
   );
 }
@@ -378,7 +484,11 @@ class _CartContent extends StatelessWidget {
     required this.onEditItemOptions,
     required this.onEditItemNote,
     required this.onAddMore,
+    required this.addressLoading,
+    required this.addressError,
+    required this.onRetryAddresses,
     required this.onEditAddress,
+    required this.onRetryQuote,
     required this.onSelectPayment,
     required this.onSelectFulfillment,
   });
@@ -394,7 +504,11 @@ class _CartContent extends StatelessWidget {
   final ValueChanged<CartLineItem> onEditItemOptions;
   final ValueChanged<CartLineItem> onEditItemNote;
   final VoidCallback onAddMore;
+  final bool addressLoading;
+  final bool addressError;
+  final VoidCallback onRetryAddresses;
   final VoidCallback onEditAddress;
+  final VoidCallback onRetryQuote;
   final ValueChanged<String> onSelectPayment;
   final ValueChanged<FulfillmentMode> onSelectFulfillment;
 
@@ -414,7 +528,20 @@ class _CartContent extends StatelessWidget {
             vertical: spacing.lg,
           ),
           children: [
-            CartAddressCard(address: address, onEdit: onEditAddress),
+            CartFulfillmentCard(
+              mode: cart.fulfillment,
+              deliveryEnabled: cart.deliveryEnabled,
+              onChanged: onSelectFulfillment,
+            ),
+            if (cart.isDelivery) ...[
+              SizedBox(height: spacing.md),
+              if (addressLoading)
+                const _AddressStatusCard.loading()
+              else if (addressError)
+                _AddressStatusCard.error(onRetry: onRetryAddresses)
+              else
+                CartAddressCard(address: address, onEdit: onEditAddress),
+            ],
             SizedBox(height: spacing.md),
             CartSectionCard(
               icon: Icons.restaurant_menu_rounded,
@@ -440,8 +567,10 @@ class _CartContent extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: spacing.md),
-            DriverNoteCard(controller: driverNoteController, maxLength: 120),
+            if (cart.isDelivery) ...[
+              SizedBox(height: spacing.md),
+              DriverNoteCard(controller: driverNoteController, maxLength: 120),
+            ],
             SizedBox(height: spacing.md),
             CartPhoneCard(
               controller: phoneController,
@@ -449,20 +578,77 @@ class _CartContent extends StatelessWidget {
             ),
             SizedBox(height: spacing.md),
             PaymentMethodCard(
-              options: cartPaymentOptions,
+              options: cartPaymentOptionsFor(isDelivery: cart.isDelivery),
               selectedId: cart.paymentMethodId,
               onSelect: onSelectPayment,
             ),
             SizedBox(height: spacing.md),
-            CartFulfillmentCard(
-              mode: cart.fulfillment,
-              deliveryEnabled: cart.deliveryEnabled,
-              onChanged: onSelectFulfillment,
-            ),
-            SizedBox(height: spacing.md),
-            OrderSummary(cart: cart),
+            OrderSummary(cart: cart, onRetryQuote: onRetryQuote),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Keadaan alamat delivery saat daftar tersimpan dimuat atau gagal dimuat.
+class _AddressStatusCard extends StatelessWidget {
+  const _AddressStatusCard.loading() : onRetry = null;
+  const _AddressStatusCard.error({required this.onRetry});
+
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final spacing = context.spacing;
+    final retry = onRetry;
+
+    if (retry == null) {
+      return CartCardSurface(
+        child: Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: scheme.primary,
+                ),
+              ),
+              SizedBox(width: spacing.sm),
+              Expanded(
+                child: Text(
+                  'Memuat alamat pengantaran...',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return CartCardSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Alamat gagal dimuat. Periksa koneksi internet lalu coba lagi.',
+            style: textTheme.bodyMedium?.copyWith(color: scheme.error),
+          ),
+          SizedBox(height: spacing.md),
+          AppButton(
+            label: 'Coba Lagi',
+            variant: AppButtonVariant.secondary,
+            expand: true,
+            onPressed: retry,
+          ),
+        ],
       ),
     );
   }
