@@ -83,6 +83,9 @@ flowchart LR
   tetapi **tidak** melewati trigger validasi transisi dan pencatatan history.
   Dipakai untuk pekerjaan kasir/owner di luar papan kasir dan layar owner.
 
+Use case dan skenario aktor: [`usecase-lokuak.puml`](../diagrams/usecase-lokuak.puml)
+dan [`use-case-skenario.md`](../diagrams/use-case-skenario.md).
+
 ---
 
 ## 4. Environment

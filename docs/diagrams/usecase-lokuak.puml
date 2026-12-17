@@ -1,0 +1,107 @@
+﻿@startuml usecase-lokuak
+' Diagram use case gabungan: dua kolom elips, User di kiri, Kasir dan Owner di kanan.
+' Target include/extend ikut kolom kanan; sumber panah di kolom kiri.
+' Perilaku acuan: docs/architecture/README.md.
+left to right direction
+title Aplikasi Seblak Lokuak – Use Case Diagram
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam nodesep 10
+skinparam ranksep 30
+skinparam UsecaseBorderColor #000000
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseFontColor #000000
+skinparam ActorBackgroundColor #FFFFFF
+skinparam ActorBorderColor #000000
+skinparam ActorFontColor #000000
+
+actor "User" as U
+actor "Kasir" as K
+actor "Owner" as O
+
+rectangle "Sistem Aplikasi Seblak Lokuak" {
+
+  usecase "Masuk ke aplikasi" as L01
+  usecase "Daftar akun" as L02
+  usecase "Mengubah profil" as L03
+  usecase "Mengelola alamat" as L04
+  usecase "Melihat katalog menu" as L05
+  usecase "Mencari menu" as L06
+  usecase "Mengkustomisasi menu" as L07
+  usecase "Mengelola keranjang" as L08
+  usecase "Checkout pesanan" as L09
+  usecase "Membayar pesanan" as L10
+  usecase "Melacak status pesanan" as L11
+  usecase "Membatalkan pesanan" as L12
+  usecase "Menyimpan favorit" as L13 <<belum aktif>>
+
+  usecase "Melihat detail menu" as T01
+  usecase "Memilih metode pengambilan" as T02
+  usecase "Memilih metode pembayaran" as T03
+  usecase "Menghitung harga & total" as T04
+  usecase "Menandai pembayaran diklaim" as T05
+  usecase "Melihat riwayat pesanan" as T06
+  usecase "Melihat papan pesanan" as T07
+  usecase "Mencari & memfilter pesanan" as T08
+  usecase "Melihat detail pesanan" as T09
+  usecase "Mengonfirmasi pembayaran" as T10
+  usecase "Mengubah status pesanan" as T11
+  usecase "Mengelola katalog" as T12 <<belum aktif>>
+  usecase "Menandai menu habis" as T13 <<belum aktif>>
+  usecase "Melihat ringkasan harian" as T14 <<belum aktif>>
+  usecase "Mengelola akun staf" as T15 <<belum aktif>>
+  usecase "Mengelola pengaturan outlet" as T16 <<belum aktif>>
+}
+
+U -- L01
+U -- L02
+U -- L03
+U -- L04
+U -- L05
+U -- L06
+U -- L07
+U -- L08
+U -- L09
+U -- L10
+U -- L11
+U -- L12
+U -- L13
+
+T07 -- K
+T08 -- K
+T09 -- K
+T10 -- K
+T11 -- K
+
+T12 -- O
+T13 -- O
+T14 -- O
+T15 -- O
+T16 -- O
+
+L07 ..> T01 : <<extend>>
+L09 ..> T02 : <<include>>
+L09 ..> T03 : <<include>>
+L09 ..> T04 : <<include>>
+L10 ..> T05 : <<include>>
+L12 ..> T06 : <<extend>>
+
+' Paksa semua target dan use case staf di kolom kanan (rank setelah kolom kiri).
+L01 -[hidden]-> T01
+L01 -[hidden]-> T02
+L01 -[hidden]-> T03
+L01 -[hidden]-> T04
+L01 -[hidden]-> T05
+L01 -[hidden]-> T06
+L01 -[hidden]-> T07
+L01 -[hidden]-> T08
+L01 -[hidden]-> T09
+L01 -[hidden]-> T10
+L01 -[hidden]-> T11
+L01 -[hidden]-> T12
+L01 -[hidden]-> T13
+L01 -[hidden]-> T14
+L01 -[hidden]-> T15
+L01 -[hidden]-> T16
+
+@enduml

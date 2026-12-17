@@ -84,6 +84,7 @@ pernah** ada di aplikasi, repo, atau log.
 | `docs/design/components.md` | Registry komponen desain → widget Flutter → path | Cek reuse komponen |
 | `docs/tasks/README.md` | Index task frontend/backend + changelog tunggal | Cek status pekerjaan |
 | `docs/design/refs/` | Screenshot referensi QA | Saat membandingkan visual |
+| `docs/diagrams/` | Use case diagram (PlantUML), skenario aktor, hasil render | Task use case/analisis aktor |
 
 ### Read order
 
