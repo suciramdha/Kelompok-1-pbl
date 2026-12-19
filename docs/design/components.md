@@ -35,6 +35,7 @@ sengaja tidak digunakan.
 | Placeholder Staf | — (layar turunan) | `/staff` | active; placeholder owner |
 | Dashboard Kasir POS (Papan Pesanan Kasir) | `0fa193bf69ca4a7190514f0bcadcd088` | `/kasir` | active |
 | Pesanan Kasir | `484fe3f168234d94acfc9cb88338606a` | `/kasir/orders` | active |
+| Riwayat Kasir | — (layar turunan) | `/kasir/history` | active |
 | Detail Pesanan Kasir | — (layar turunan) | `/kasir/:id` | active |
 | Kelola Menu Owner | — (layar turunan) | `/owner` | rencana |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
@@ -171,7 +172,9 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | address | `MapConfig` | `lib/core/constants/map_config.dart` | ada; tile OSM, UA `id.lokuak.app`, atribusi, zoom, debounce |
 | kasir | `KasirOrderBoardPage` | `lib/features/kasir/presentation/pages/kasir_order_board_page.dart` | ada; `/kasir`, papan pesanan realtime dari Supabase via `KasirRepository` + `kasir_providers`; pesanan hari ini non-cancelled |
 | kasir | `KasirOrdersPage` | `lib/features/kasir/presentation/pages/kasir_orders_page.dart` | ada; `/kasir/orders`, semua pesanan lintas tanggal dari stream yang sama: pencarian nomor/nama pelanggan/menu, chip Semua/Belum Bayar/Dimasak/Siap Ambil/Selesai/Dibatalkan, memakai `KasirOrderCard` |
-| kasir | `KasirBottomNav` | `lib/features/kasir/presentation/widgets/kasir_bottom_nav.dart` | ada; navigasi bawah kasir terparameter tab aktif; Dashboard/Pesanan membuka halaman, Bayar/Status/Riwayat belum tersedia |
+| kasir | `KasirHistoryPage` | `lib/features/kasir/presentation/pages/kasir_history_page.dart` | ada; `/kasir/history`, pesanan selesai/dibatalkan terbaru dulu, pencarian nomor/nama pelanggan/menu, chip Semua/Selesai/Dibatalkan, ringkasan jumlah selesai dan total lunas dari hasil filter (pesanan batal tidak dihitung), kartu ringkas ke detail yang sama |
+| kasir | `KasirOrderAuditSection` | `lib/features/kasir/presentation/widgets/kasir_order_audit_section.dart` | ada; catatan waktu nyata `order_status_history` dan pembayaran terkonfirmasi pada detail selesai/dibatalkan, tanpa pelaku |
+| kasir | `KasirBottomNav` | `lib/features/kasir/presentation/widgets/kasir_bottom_nav.dart` | ada; navigasi bawah kasir terparameter tab aktif; Dashboard/Pesanan/Riwayat membuka halaman, Bayar/Status belum tersedia |
 | kasir | `KasirOrderCard` | `lib/features/kasir/presentation/widgets/kasir_order_card.dart` | ada; kartu pesanan pada papan kasir dan halaman Pesanan kasir, badge status via `AppBadge`; waktu >= 1 hari tampil sebagai tanggal absolut |
 | kasir | `KasirOrderDetailPage` | `lib/features/kasir/presentation/pages/kasir_order_detail_page.dart` | ada; `/kasir/:id`, detail pesanan kasir dari `kasirOrderDetailProvider` (mencari di seluruh daftar pesanan dari stream dashboard); kartu status + Informasi Pelanggan + catatan + kartu rincian, aksi di aliran gulir meniru Detail Pesanan pelanggan |
 | kasir | `KasirOrderStatusSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; kartu status permukaan polos meniru `OrderDetailStatusCard`: `KasirOrderStatusPill`, kalimat status, teks "Berikutnya: ...", waktu masuk sekunder, timeline; helper `kasirOrderHeadlineLabel`/`kasirOrderNextStepText`/`kasirOrderWaitingLabel` |

@@ -45,7 +45,12 @@ String kasirRelativeTimeLabel(DateTime createdAt) {
   if (diff.inMinutes < 1) return 'Baru saja';
   if (diff.inMinutes < 60) return '${diff.inMinutes} mnt lalu';
   if (diff.inHours < 24) return '${diff.inHours} jam lalu';
-  final local = createdAt.toLocal();
+  return kasirAbsoluteTimeLabel(createdAt);
+}
+
+/// Tanggal dan jam lokal untuk catatan riwayat.
+String kasirAbsoluteTimeLabel(DateTime value) {
+  final local = value.toLocal();
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
   return '${local.day} ${_monthShortNames[local.month - 1]} ${local.year}, $hour.$minute';

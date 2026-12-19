@@ -60,7 +60,8 @@ class KasirBottomNav extends StatelessWidget {
                         prominent: item == KasirBottomNavTab.bayar,
                         available:
                             item == KasirBottomNavTab.dashboard ||
-                            item == KasirBottomNavTab.pesanan,
+                            item == KasirBottomNavTab.pesanan ||
+                            item == KasirBottomNavTab.riwayat,
                         onTap: () => onTap(item),
                       ),
                     ),

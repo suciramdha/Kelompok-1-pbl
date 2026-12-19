@@ -148,9 +148,12 @@ ditolak; pesanan batal tidak bisa diubah lagi.
 `KasirRepository`; konfirmasi pembayaran dan ubah status memakai RPC existing
 (`confirm_payment`, `update_order_status`).
 
-**Pekerjaan M6 berikutnya (belum dikerjakan):** layar kasir Stitch berikut —
-Daftar Pesanan Masuk, Detail Pesanan Kasir, Halaman Pembayaran Kasir,
-Verifikasi Pembayaran Kasir, Manajemen Status Pesanan, dan Riwayat Transaksi.
+Daftar Pesanan (`/kasir/orders`), Detail Pesanan Kasir (`/kasir/:id`), dan
+Riwayat (`/kasir/history`, pesanan selesai/dibatalkan dengan catatan waktu
+status dan pembayaran terkonfirmasi) sudah ada.
+
+**Pekerjaan M6 berikutnya (belum dikerjakan):** Halaman Pembayaran Kasir,
+Verifikasi Pembayaran Kasir, dan Manajemen Status Pesanan.
 
 **Acceptance:** kasir tidak perlu dashboard eksternal untuk satu shift;
 transisi status ilegal tetap ditolak server.

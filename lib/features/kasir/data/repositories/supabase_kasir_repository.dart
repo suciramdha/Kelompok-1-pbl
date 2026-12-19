@@ -24,7 +24,9 @@ class SupabaseKasirRepository implements KasirRepository {
       '$_orderColumns, order_items($_itemColumns), '
       'order_addresses(recipient_name, phone, address_line, detail, note, '
       'latitude, longitude), '
-      'profiles!user_id(full_name, phone)';
+      'profiles!user_id(full_name, phone), '
+      'payments(id, method, status, amount, confirmed_at, created_at), '
+      'order_status_history(id, from_status, to_status, created_at)';
 
   @override
   Stream<List<PlacedOrder>> watchOrders() async* {

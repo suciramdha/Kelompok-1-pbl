@@ -1,0 +1,446 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lokuak/app/theme/app_theme.dart';
+import 'package:lokuak/core/errors/app_failure.dart';
+import 'package:lokuak/core/ui/app_category_chip.dart';
+import 'package:lokuak/features/kasir/domain/repositories/kasir_repository.dart';
+import 'package:lokuak/features/kasir/presentation/pages/kasir_history_page.dart';
+import 'package:lokuak/features/kasir/presentation/pages/kasir_order_detail_page.dart';
+import 'package:lokuak/features/kasir/presentation/providers/kasir_providers.dart';
+import 'package:lokuak/features/orders/domain/entities/order_status_change.dart';
+import 'package:lokuak/features/orders/domain/entities/payment_attempt.dart';
+import 'package:lokuak/features/orders/domain/entities/placed_order.dart';
+import 'package:lokuak/features/orders/domain/entities/placed_order_item.dart';
+
+import '../../helpers/test_fonts.dart';
+
+class _FakeKasirRepository implements KasirRepository {
+  _FakeKasirRepository(this.orders, {this.streamFactory});
+
+  final List<PlacedOrder> orders;
+  final Stream<List<PlacedOrder>> Function()? streamFactory;
+  String? confirmedPaymentOrderId;
+
+  @override
+  Stream<List<PlacedOrder>> watchOrders() =>
+      streamFactory != null ? streamFactory!() : Stream.value(orders);
+
+  @override
+  Future<void> confirmPayment(String orderId) async {
+    confirmedPaymentOrderId = orderId;
+  }
+
+  @override
+  Future<void> updateOrderStatus(String orderId, String status) async {}
+}
+
+PlacedOrder _order({
+  required String id,
+  required String status,
+  required String paymentStatus,
+  String paymentMethod = 'cash',
+  String customerName = 'Ayu Lestari',
+  String itemName = 'Seblak Original',
+  int total = 14000,
+  DateTime? createdAt,
+  DateTime? updatedAt,
+  List<PaymentAttempt> payments = const [],
+  List<OrderStatusChange> statusHistory = const [],
+}) {
+  final created = createdAt ?? DateTime(2026, 12, 16, 20);
+  return PlacedOrder(
+    id: id,
+    orderNumber: 'SLK-$id',
+    status: status,
+    paymentStatus: paymentStatus,
+    paymentMethod: paymentMethod,
+    fulfillment: 'pickup',
+    customerName: customerName,
+    subtotal: total,
+    deliveryFee: 0,
+    serviceFee: 0,
+    total: total,
+    createdAt: created,
+    updatedAt: updatedAt ?? created,
+    payments: payments,
+    statusHistory: statusHistory,
+    items: [
+      PlacedOrderItem(
+        id: 'item-$id',
+        menuId: 'menu-$id',
+        nameSnapshot: itemName,
+        unitPriceSnapshot: total,
+        quantity: 1,
+        isCustomize: false,
+        lineTotal: total,
+        createdAt: created,
+      ),
+    ],
+  );
+}
+
+List<PlacedOrder> _orders() => [
+  _order(id: 'aktif', status: 'cooking', paymentStatus: 'paid'),
+  _order(
+    id: 'selesai-lunas',
+    status: 'completed',
+    paymentStatus: 'paid',
+    paymentMethod: 'qris',
+    total: 22000,
+    updatedAt: DateTime(2026, 12, 16, 22),
+  ),
+  _order(
+    id: 'selesai-belum',
+    status: 'completed',
+    paymentStatus: 'unpaid',
+    customerName: 'Bu Sari',
+    itemName: 'Mie Rawit Hijau',
+    updatedAt: DateTime(2026, 12, 16, 21),
+  ),
+  _order(
+    id: 'batal-lunas',
+    status: 'cancelled',
+    paymentStatus: 'paid',
+    customerName: 'Pak Dedi',
+    itemName: 'Seblak Couple',
+    total: 50000,
+    updatedAt: DateTime(2026, 12, 15, 21),
+  ),
+];
+
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeKasirRepository repository, {
+  Size size = const Size(390, 2600),
+  double textScale = 1,
+  bool settle = true,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final router = GoRouter(
+    initialLocation: '/kasir/history',
+    routes: [
+      GoRoute(
+        path: '/kasir/history',
+        builder: (context, state) => const KasirHistoryPage(),
+      ),
+      GoRoute(
+        path: '/kasir/orders',
+        builder: (context, state) =>
+            const Scaffold(body: Text('Pesanan aktif')),
+      ),
+      GoRoute(
+        path: '/kasir/:id',
+        builder: (context, state) =>
+            Scaffold(body: Text('Detail ${state.pathParameters['id']}')),
+      ),
+      GoRoute(
+        path: '/kasir',
+        builder: (context, state) => const Scaffold(body: Text('Dashboard')),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [kasirRepositoryProvider.overrideWithValue(repository)],
+      child: MaterialApp.router(
+        theme: AppTheme.light,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+    ),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
+}
+
+Future<void> _pumpDetail(
+  WidgetTester tester,
+  _FakeKasirRepository repository,
+  String id,
+) async {
+  tester.view.physicalSize = const Size(390, 2600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [kasirRepositoryProvider.overrideWithValue(repository)],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: KasirOrderDetailPage(orderId: id),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('hanya selesai dan batal, ringkasan tidak menghitung batal', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeKasirRepository(_orders()));
+
+    expect(find.text('#SLK-aktif'), findsNothing);
+    expect(find.text('#SLK-selesai-lunas'), findsOneWidget);
+    expect(find.text('#SLK-selesai-belum'), findsOneWidget);
+    expect(find.text('#SLK-batal-lunas'), findsOneWidget);
+    expect(find.text('Pesanan selesai'), findsOneWidget);
+    expect(find.text('2'), findsWidgets);
+    expect(find.text('Rp 22.000'), findsWidgets);
+    expect(find.text('Rp 72.000'), findsNothing);
+    expect(find.text('Tunai • Belum Lunas'), findsOneWidget);
+    expect(find.text('QRIS • Sudah Bayar'), findsOneWidget);
+    for (final label in [
+      'Dashboard',
+      'Pesanan',
+      'Bayar',
+      'Status',
+      'Riwayat',
+    ]) {
+      expect(find.text(label), findsWidgets);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('filter dan pencarian mengubah daftar serta ringkasan', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeKasirRepository(_orders()));
+
+    await tester.tap(find.widgetWithText(AppCategoryChip, 'Dibatalkan'));
+    await tester.pumpAndSettle();
+    expect(find.text('#SLK-batal-lunas'), findsOneWidget);
+    expect(find.text('#SLK-selesai-lunas'), findsNothing);
+    expect(find.text('Rp 0'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(AppCategoryChip, 'Semua'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Rawit');
+    await tester.pumpAndSettle();
+    expect(find.text('#SLK-selesai-belum'), findsOneWidget);
+    expect(find.text('#SLK-selesai-lunas'), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField), 'tidakada');
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada riwayat yang cocok'), findsOneWidget);
+    await tester.tap(find.text('Tampilkan Semua'));
+    await tester.pumpAndSettle();
+    expect(find.text('#SLK-selesai-lunas'), findsOneWidget);
+  });
+
+  testWidgets('ganti filter kembali ke atas dan bar filter opak', (
+    tester,
+  ) async {
+    final orders = [
+      for (var i = 0; i < 8; i++)
+        _order(
+          id: 'selesai-$i',
+          status: 'completed',
+          paymentStatus: 'paid',
+          updatedAt: DateTime(2026, 12, 16, 22 - i),
+        ),
+      _order(
+        id: 'batal-1',
+        status: 'cancelled',
+        paymentStatus: 'unpaid',
+        updatedAt: DateTime(2026, 12, 15, 22),
+      ),
+      _order(
+        id: 'batal-2',
+        status: 'cancelled',
+        paymentStatus: 'unpaid',
+        updatedAt: DateTime(2026, 12, 15, 21),
+      ),
+    ];
+    await _pump(
+      tester,
+      _FakeKasirRepository(orders),
+      size: const Size(390, 700),
+    );
+
+    final scrollable = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      greaterThan(0),
+    );
+
+    final filterBackgrounds = find
+        .ancestor(
+          of: find.widgetWithText(AppCategoryChip, 'Semua'),
+          matching: find.byType(ColoredBox),
+        )
+        .evaluate()
+        .map((element) => (element.widget as ColoredBox).color);
+    expect(filterBackgrounds, contains(AppTheme.light.colorScheme.surface));
+
+    await tester.tap(find.widgetWithText(AppCategoryChip, 'Dibatalkan'));
+    await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
+  });
+
+  testWidgets('Bayar dan Status tetap belum tersedia', (tester) async {
+    await _pump(tester, _FakeKasirRepository(_orders()));
+
+    await tester.tap(find.text('Bayar'));
+    await tester.pump();
+    expect(find.text('Halaman Bayar belum tersedia.'), findsOneWidget);
+  });
+
+  testWidgets('kosong jujur', (tester) async {
+    await _pump(tester, _FakeKasirRepository(const []));
+    expect(find.text('Belum ada riwayat'), findsOneWidget);
+  });
+
+  testWidgets('loading jujur', (tester) async {
+    await _pump(
+      tester,
+      _FakeKasirRepository(
+        const [],
+        streamFactory: () => Stream<List<PlacedOrder>>.empty(),
+      ),
+      settle: false,
+    );
+    expect(find.textContaining('Memuat riwayat pesanan kasir'), findsOneWidget);
+  });
+
+  testWidgets('error jujur', (tester) async {
+    await _pump(
+      tester,
+      _FakeKasirRepository(
+        const [],
+        streamFactory: () =>
+            Stream<List<PlacedOrder>>.error(const NetworkFailure()),
+      ),
+    );
+    expect(find.text('Riwayat gagal dimuat'), findsOneWidget);
+    expect(find.text('Coba Lagi'), findsOneWidget);
+  });
+
+  testWidgets('detail menampilkan audit status dan pembayaran nyata', (
+    tester,
+  ) async {
+    final order = _order(
+      id: 'audit',
+      status: 'completed',
+      paymentStatus: 'paid',
+      paymentMethod: 'qris',
+      total: 22000,
+      statusHistory: [
+        OrderStatusChange(
+          id: 'h1',
+          toStatus: 'confirmed',
+          createdAt: DateTime(2026, 12, 16, 22, 5),
+        ),
+        OrderStatusChange(
+          id: 'h2',
+          fromStatus: 'delivering',
+          toStatus: 'completed',
+          createdAt: DateTime(2026, 12, 16, 22, 18),
+        ),
+      ],
+      payments: [
+        PaymentAttempt(
+          id: 'p1',
+          method: 'qris',
+          status: 'paid',
+          amount: 22000,
+          confirmedAt: DateTime(2026, 12, 16, 22, 7),
+          createdAt: DateTime(2026, 12, 16, 22, 7),
+        ),
+      ],
+    );
+    await _pumpDetail(tester, _FakeKasirRepository([order]), 'audit');
+
+    expect(find.text('Catatan Waktu'), findsOneWidget);
+    expect(find.text('Pesanan dikonfirmasi'), findsOneWidget);
+    expect(find.text('16 Des 2026, 22.05'), findsOneWidget);
+    expect(find.text('16 Des 2026, 22.18'), findsOneWidget);
+    expect(
+      find.text('Pembayaran QRIS dikonfirmasi • Rp 22.000'),
+      findsOneWidget,
+    );
+    expect(find.text('16 Des 2026, 22.07'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Pesanan dikonfirmasi')).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.text('Pembayaran QRIS dikonfirmasi • Rp 22.000'))
+            .dy,
+      ),
+    );
+    expect(
+      tester
+          .getTopLeft(find.text('Pembayaran QRIS dikonfirmasi • Rp 22.000'))
+          .dy,
+      lessThan(tester.getTopLeft(find.text('Pesanan selesai')).dy),
+    );
+  });
+
+  testWidgets('selesai belum lunas tetap bisa konfirmasi bayar', (
+    tester,
+  ) async {
+    final repository = _FakeKasirRepository([
+      _order(id: 'belum', status: 'completed', paymentStatus: 'unpaid'),
+    ]);
+    await _pumpDetail(tester, repository, 'belum');
+
+    expect(find.textContaining('belum lunas'), findsOneWidget);
+    expect(find.text('Konfirmasi Bayar'), findsOneWidget);
+    await tester.tap(find.text('Konfirmasi Bayar'));
+    await tester.pumpAndSettle();
+    expect(repository.confirmedPaymentOrderId, 'belum');
+  });
+
+  testWidgets('batal belum dibayar tidak menyuruh konfirmasi bayar', (
+    tester,
+  ) async {
+    await _pumpDetail(
+      tester,
+      _FakeKasirRepository([
+        _order(id: 'batal', status: 'cancelled', paymentStatus: 'unpaid'),
+      ]),
+      'batal',
+    );
+
+    expect(
+      find.text('Pesanan dibatalkan dan belum ada pembayaran yang diterima.'),
+      findsOneWidget,
+    );
+    expect(find.text('Konfirmasi Bayar'), findsNothing);
+  });
+
+  testWidgets('320 dp + text scale 2.0 tanpa overflow', (tester) async {
+    await _pump(
+      tester,
+      _FakeKasirRepository(_orders()),
+      size: const Size(320, 700),
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -800));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+}

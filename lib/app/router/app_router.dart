@@ -21,6 +21,7 @@ import '../../features/orders/presentation/pages/orders_page.dart';
 import '../../features/orders/presentation/providers/orders_provider.dart';
 import '../../features/payment/presentation/pages/qris_payment_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
+import '../../features/kasir/presentation/pages/kasir_history_page.dart';
 import '../../features/kasir/presentation/pages/kasir_order_board_page.dart';
 import '../../features/kasir/presentation/pages/kasir_order_detail_page.dart';
 import '../../features/kasir/presentation/pages/kasir_orders_page.dart';
@@ -99,10 +100,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.kasir,
         builder: (context, state) => const KasirOrderBoardPage(),
       ),
-      // Sebelum detail: /kasir/orders tidak boleh terbaca sebagai id "orders".
+      // Sebelum detail: segmen tetap tidak boleh terbaca sebagai id pesanan.
       GoRoute(
         path: AppRoutes.kasirOrders,
         builder: (context, state) => const KasirOrdersPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.kasirHistory,
+        builder: (context, state) => const KasirHistoryPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

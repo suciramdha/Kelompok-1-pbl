@@ -157,9 +157,10 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
         _scrollToTop();
       case KasirBottomNavTab.pesanan:
         context.go(AppRoutes.kasirOrders);
+      case KasirBottomNavTab.riwayat:
+        context.go(AppRoutes.kasirHistory);
       case KasirBottomNavTab.bayar:
       case KasirBottomNavTab.status:
-      case KasirBottomNavTab.riwayat:
         _showMessage('Halaman ${tab.label} belum tersedia.');
     }
   }

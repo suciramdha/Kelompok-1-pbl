@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../orders/domain/entities/placed_order.dart';
 import '../providers/kasir_providers.dart';
 import '../widgets/kasir_failure_message.dart';
+import '../widgets/kasir_order_audit_section.dart';
 import '../widgets/kasir_order_card.dart';
 import '../widgets/kasir_order_detail_sections.dart';
 
@@ -243,6 +244,11 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
                   ],
                   SizedBox(height: spacing.lg),
                   KasirOrderSummarySection(order: order),
+                  if (order.status == 'completed' ||
+                      order.status == 'cancelled') ...[
+                    SizedBox(height: spacing.lg),
+                    KasirOrderAuditSection(order: order),
+                  ],
                   if (showActions) ...[
                     SizedBox(height: spacing.lg),
                     KasirOrderDetailActions(

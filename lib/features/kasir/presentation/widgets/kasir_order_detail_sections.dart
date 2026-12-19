@@ -31,6 +31,10 @@ String kasirOrderHeadlineLabel(PlacedOrder order) {
 String kasirOrderNextStepText(PlacedOrder order) {
   return switch (order.status) {
     'cancelled' => 'Pesanan dibatalkan — tidak ada tindakan lagi.',
+    'completed'
+        when order.paymentStatus == 'unpaid' ||
+            order.paymentStatus == 'waiting_confirmation' =>
+      'Selesai, belum lunas — konfirmasi pembayaran setelah uang diterima.',
     'completed' => 'Selesai — tidak ada tindakan lagi.',
     'confirmed' when order.isPaid => 'Berikutnya: masak pesanan ini.',
     'confirmed' =>
@@ -105,6 +109,14 @@ String kasirPaymentStatusLabel(String status) {
 }
 
 String? _paymentGuidance(PlacedOrder order) {
+  if (order.status == 'cancelled') {
+    return switch (order.paymentStatus) {
+      'waiting_confirmation' =>
+        'Pesanan dibatalkan. Pembayaran tidak perlu dikonfirmasi.',
+      'unpaid' => 'Pesanan dibatalkan dan belum ada pembayaran yang diterima.',
+      _ => null,
+    };
+  }
   return switch (order.paymentStatus) {
     'waiting_confirmation' => 'Pelanggan sudah membayar. Periksa pembayaran lalu tekan Konfirmasi Bayar bila sudah benar.',
     'unpaid' => 'Belum ada pembayaran yang diterima. Tekan Konfirmasi Bayar setelah pelanggan membayar.',
@@ -252,6 +264,38 @@ String? _trimmedOrNull(String? value) {
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
+/// Snapshot alamat kadang mengulang patokan di alamat utama, atau sebaliknya.
+/// Tampilkan teks yang lebih lengkap sekali saja; patokan berbeda tetap tampil.
+({String? main, String? detail}) _addressDisplayText(
+  String? addressLine,
+  String? detail,
+) {
+  final main = _trimmedOrNull(addressLine);
+  final patokan = _trimmedOrNull(detail);
+  if (main == null || patokan == null) {
+    return (main: main, detail: patokan);
+  }
+
+  String normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ');
+
+  final normalizedMain = normalize(main);
+  final normalizedDetail = normalize(patokan);
+  if (normalizedMain.isEmpty || normalizedDetail.isEmpty) {
+    return (main: main, detail: patokan);
+  }
+  if (' $normalizedMain '.contains(' $normalizedDetail ')) {
+    return (main: main, detail: null);
+  }
+  if (' $normalizedDetail '.contains(' $normalizedMain ')) {
+    return (main: patokan, detail: null);
+  }
+  return (main: main, detail: patokan);
+}
+
 /// Format +62/62 dan tanda baca diabaikan agar nomor yang sama tidak tampil dua kali.
 bool _samePhoneNumber(String a, String b) {
   String normalize(String value) {
@@ -349,8 +393,12 @@ class KasirOrderCustomerSection extends StatelessWidget {
         addressRecipient != null && addressRecipient != recipientName
         ? addressRecipient
         : null;
-    final addressLineText = _trimmedOrNull(address?.addressLine);
-    final addressDetail = _trimmedOrNull(address?.detail);
+    final addressDisplay = _addressDisplayText(
+      address?.addressLine,
+      address?.detail,
+    );
+    final addressLineText = addressDisplay.main;
+    final addressDetail = addressDisplay.detail;
     final addressPhone = _trimmedOrNull(address?.phone);
     final recipientPhone =
         addressPhone != null &&

@@ -437,6 +437,57 @@ void main() {
     expect(find.text('Ongkir'), findsOneWidget);
   });
 
+  testWidgets('patokan yang sudah ada di alamat tidak tampil dua kali', (
+    tester,
+  ) async {
+    await _pumpDetail(
+      tester,
+      _order(
+        status: 'completed',
+        paymentStatus: 'paid',
+        paymentMethod: 'cash',
+        fulfillment: 'delivery',
+        note: null,
+        address: const OrderAddressSnapshot(
+          recipientName: 'Pak Dedi',
+          addressLine: 'Jl. Merdeka 10, Rumah pagar hitam',
+          phone: '081234567890',
+          detail: 'Rumah pagar hitam',
+        ),
+      ),
+      size: const Size(390, 2600),
+    );
+
+    expect(find.text('Jl. Merdeka 10, Rumah pagar hitam'), findsOneWidget);
+    expect(find.textContaining('Patokan:'), findsNothing);
+  });
+
+  testWidgets('alamat yang sudah ada di patokan tidak tampil dua kali', (
+    tester,
+  ) async {
+    await _pumpDetail(
+      tester,
+      _order(
+        status: 'completed',
+        paymentStatus: 'paid',
+        paymentMethod: 'cash',
+        fulfillment: 'delivery',
+        note: null,
+        address: const OrderAddressSnapshot(
+          recipientName: 'Pak Dedi',
+          addressLine: 'Jl. Merdeka 10',
+          phone: '081234567890',
+          detail: 'Jl. Merdeka 10, Rumah pagar hitam',
+        ),
+      ),
+      size: const Size(390, 2600),
+    );
+
+    expect(find.text('Jl. Merdeka 10, Rumah pagar hitam'), findsOneWidget);
+    expect(find.text('Jl. Merdeka 10'), findsNothing);
+    expect(find.textContaining('Patokan:'), findsNothing);
+  });
+
   testWidgets('completed: selesai tanpa tindakan', (tester) async {
     await _pumpDetail(
       tester,
