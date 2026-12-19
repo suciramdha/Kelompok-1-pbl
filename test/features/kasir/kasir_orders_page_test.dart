@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/core/ui/app_category_chip.dart';
+import 'package:lokuak/features/kasir/domain/entities/kasir_pickup_payment.dart';
 import 'package:lokuak/features/kasir/domain/repositories/kasir_repository.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_order_detail_page.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_orders_page.dart';
@@ -29,6 +30,13 @@ class _FakeKasirRepository implements KasirRepository {
   Future<void> confirmPayment(String orderId) async {
     confirmedPaymentOrderId = orderId;
   }
+
+  @override
+  Future<void> confirmPickupPayment(
+    String orderId, {
+    required KasirPickupPaymentMethod method,
+    int? cashTendered,
+  }) async {}
 
   @override
   Future<void> updateOrderStatus(String orderId, String status) async {}

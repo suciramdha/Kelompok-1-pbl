@@ -72,6 +72,10 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
   }
 
   Future<void> _confirmPayment(PlacedOrder order) async {
+    if (order.fulfillment == 'pickup') {
+      context.push(AppRoutes.kasirPaymentPath(order.id));
+      return;
+    }
     if (_isBusy) return;
     setState(() {
       _isConfirmingPayment = true;
@@ -207,6 +211,10 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
     final spacing = context.spacing;
     final nextAction = _nextStatusAction(order);
     final canConfirmPayment = kasirCanConfirmPayment(order);
+    final pickupCompletionBlocked =
+        nextAction?.status == 'completed' &&
+        order.fulfillment == 'pickup' &&
+        !order.isPaid;
     final showActions =
         nextAction != null || canConfirmPayment || _errorMessage != null;
     final orderCode = order.orderNumber.isNotEmpty
@@ -253,13 +261,20 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
                     SizedBox(height: spacing.lg),
                     KasirOrderDetailActions(
                       nextStatusLabel: nextAction?.label,
-                      onNextStatus: nextAction == null
+                      onNextStatus:
+                          nextAction == null || pickupCompletionBlocked
                           ? null
                           : () => _updateStatus(order, nextAction.status),
                       isUpdatingStatus: _isUpdatingStatus,
+                      nextStatusBlockedMessage: pickupCompletionBlocked
+                          ? 'Pesanan pickup wajib lunas sebelum ditandai Selesai. Terima pembayaran di tab Bayar dulu.'
+                          : null,
                       onConfirmPayment: canConfirmPayment
                           ? () => _confirmPayment(order)
                           : null,
+                      confirmPaymentLabel: order.fulfillment == 'pickup'
+                          ? 'Bayar di Outlet'
+                          : 'Konfirmasi Bayar',
                       isConfirmingPayment: _isConfirmingPayment,
                       errorMessage: _errorMessage,
                     ),

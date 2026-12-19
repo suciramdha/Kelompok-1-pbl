@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/errors/app_failure.dart';
+import 'package:lokuak/features/kasir/domain/entities/kasir_pickup_payment.dart';
 import 'package:lokuak/features/kasir/domain/repositories/kasir_repository.dart';
 import 'package:lokuak/features/kasir/presentation/models/kasir_dashboard_data.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_order_detail_page.dart';
@@ -28,6 +29,13 @@ class _FakeKasirRepository implements KasirRepository {
     if (failConfirmPayment) throw const NetworkFailure();
     confirmedPaymentOrderId = orderId;
   }
+
+  @override
+  Future<void> confirmPickupPayment(
+    String orderId, {
+    required KasirPickupPaymentMethod method,
+    int? cashTendered,
+  }) async {}
 
   @override
   Future<void> updateOrderStatus(String orderId, String status) async {
@@ -204,13 +212,16 @@ void main() {
       await _scrollTo(tester, find.text('Menunggu Konfirmasi Pembayaran'));
       expect(find.text('Menunggu Konfirmasi Pembayaran'), findsOneWidget);
       expect(find.textContaining('QRIS'), findsOneWidget);
-      expect(find.textContaining('Pelanggan sudah membayar'), findsOneWidget);
+      expect(
+        find.textContaining('Pelanggan mengklaim sudah membayar'),
+        findsOneWidget,
+      );
       expect(find.text('Total Tagihan'), findsOneWidget);
       expect(find.text('Rp 38.000'), findsWidgets);
 
       await _scrollTo(tester, find.text('Tandai Dimasak'));
       expect(find.text('Tandai Dimasak'), findsOneWidget);
-      expect(find.text('Konfirmasi Bayar'), findsOneWidget);
+      expect(find.text('Bayar di Outlet'), findsOneWidget);
 
       await tester.tap(find.text('Tandai Dimasak'));
       await tester.pumpAndSettle();
@@ -351,11 +362,15 @@ void main() {
     expect(find.text('Jl. Merdeka 10'), findsOneWidget);
   });
 
-  testWidgets('konfirmasi bayar memanggil aksi kasir yang sama', (
+  testWidgets('konfirmasi bayar delivery memanggil aksi kasir yang sama', (
     tester,
   ) async {
     final repository = _FakeKasirRepository();
-    await _pumpDetail(tester, _order(), repository: repository);
+    await _pumpDetail(
+      tester,
+      _order(fulfillment: 'delivery', deliveryFee: 8000),
+      repository: repository,
+    );
 
     await _scrollTo(tester, find.text('Konfirmasi Bayar'));
     await tester.tap(find.text('Konfirmasi Bayar'));
@@ -520,13 +535,40 @@ void main() {
       findsOneWidget,
     );
 
-    await _scrollTo(tester, find.text('Konfirmasi Bayar'));
-    expect(find.text('Konfirmasi Bayar'), findsOneWidget);
+    await _scrollTo(tester, find.text('Bayar di Outlet'));
+    expect(find.text('Bayar di Outlet'), findsOneWidget);
+  });
+
+  testWidgets('ready pickup belum lunas tidak bisa ditandai selesai', (
+    tester,
+  ) async {
+    await _pumpDetail(
+      tester,
+      _order(status: 'ready', paymentStatus: 'unpaid', note: null),
+    );
+
+    await _scrollTo(tester, find.text('Tandai Selesai'));
+    expect(
+      find.textContaining('wajib lunas sebelum ditandai Selesai'),
+      findsOneWidget,
+    );
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Tandai Selesai'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text('Bayar di Outlet'), findsOneWidget);
   });
 
   testWidgets('error aksi terlihat inline di atas tombol', (tester) async {
     final repository = _FakeKasirRepository()..failConfirmPayment = true;
-    await _pumpDetail(tester, _order(), repository: repository);
+    await _pumpDetail(
+      tester,
+      _order(fulfillment: 'delivery', deliveryFee: 8000),
+      repository: repository,
+    );
 
     await _scrollTo(tester, find.text('Konfirmasi Bayar'));
     await tester.tap(find.text('Konfirmasi Bayar'));

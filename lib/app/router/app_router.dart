@@ -25,6 +25,7 @@ import '../../features/kasir/presentation/pages/kasir_history_page.dart';
 import '../../features/kasir/presentation/pages/kasir_order_board_page.dart';
 import '../../features/kasir/presentation/pages/kasir_order_detail_page.dart';
 import '../../features/kasir/presentation/pages/kasir_orders_page.dart';
+import '../../features/kasir/presentation/pages/kasir_payment_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/staff/presentation/staff_placeholder_page.dart';
 import 'app_routes.dart';
@@ -108,6 +109,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.kasirHistory,
         builder: (context, state) => const KasirHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.kasirPayment,
+        builder: (context, state) => KasirPaymentPage(
+          initialOrderId: state.uri.queryParameters['order'],
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

@@ -234,6 +234,10 @@ PK `(cart_item_id, option_id)`; `quantity` default 1.
 
 `id`, `order_id` FK, `method`, `status`, `amount`, `confirmed_by` FK null,
 `confirmed_at` null, `created_at`. Satu baris per percobaan/konfirmasi.
+Migrasi Bayar `20261219185521_kasir_pickup_payment` yang sudah diterapkan
+ke Supabase dev menambah `cash_tendered` dan
+`cash_change` null untuk QRIS/data lama, serta indeks unik satu baris `paid`
+per pesanan.
 
 ### `order_status_history`
 
@@ -283,7 +287,8 @@ kolom nominal dan identitas untuk non-owner.
 | `create_order` | `p_items jsonb`, `p_fulfillment`, `p_payment_method`, `p_address_id`, `p_note` | Validasi sesi, hitung harga + ongkir, tolak delivery saat nonaktif, tulis order + item + opsi + payment + history, kosongkan cart, kembalikan `order_number` |
 | `cancel_order` | `p_order_id uuid` | Hanya pemilik dan hanya saat `confirmed` |
 | `mark_payment_claimed` | `p_order_id uuid` | Hanya pemilik; hanya dari `unpaid` ke `waiting_confirmation`; raise bila bukan `unpaid` |
-| `confirm_payment` | `p_order_id uuid` | Hanya staf; hanya dari `unpaid`/`waiting_confirmation` ke `paid`; insert baris `payments` (`method`/`amount` dari order, `confirmed_by = auth.uid()`) dalam satu transaksi |
+| `confirm_payment` | `p_order_id uuid` | Hanya staf; jalur delivery dari `unpaid`/`waiting_confirmation` ke `paid`; insert baris `payments` (`method`/`amount` dari order, `confirmed_by = auth.uid()`) dalam satu transaksi. Pickup ditolak di jalur ini sejak migrasi Bayar diterapkan ke dev |
+| `confirm_pickup_payment` | `p_order_id uuid`, `p_method payment_method`, `p_cash_tendered integer` | Sudah diterapkan ke Supabase dev; hanya staf dan pickup belum lunas tidak batal, metode akhir QRIS statis/tunai, total dari order, tunai wajib cukup dan kembalian dihitung server, satu baris `paid` per pesanan |
 | `update_order_status` | `p_order_id uuid`, `p_status order_status` | Hanya staf; trigger tetap memvalidasi transisi |
 | `next_order_number` | — | Internal; counter harian |
 | `menu_unit_price` | `p_menu_id uuid`, `p_options jsonb` | `base_price` + Σ(delta opsi × qty); memakai override `menu_options`; raise bila menu/opsi tidak valid |

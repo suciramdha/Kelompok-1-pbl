@@ -127,3 +127,6 @@ tempat.
 | 2026-12-14 | Halaman Pesanan Kasir diimplementasikan: route `/kasir/orders`, semua tanggal termasuk dibatalkan, pencarian + filter operasional, detail dari daftar penuh; kasir tetap tidak bisa membatalkan pesanan |
 | 2026-12-16 | Halaman Riwayat Kasir diimplementasikan: route `/kasir/history`, pesanan selesai/dibatalkan dengan pencarian, filter, ringkasan lunas, dan catatan waktu audit di detail |
 | 2026-12-19 | Target web development lokal berbingkai handphone ditambahkan untuk iterasi browser; produk tetap Android/iOS dan checkpoint tetap HP fisik |
+| 2026-12-19 | Halaman Bayar Kasir pickup diimplementasikan lokal: route `/kasir/payment`, poster QRIS statis resmi merchant terpasang utuh, tunai dengan kembalian, migrasi RPC pickup belum diterapkan ke dev |
+| 2026-12-20 | Migrasi Bayar `20261219185521_kasir_pickup_payment` diterapkan ke Supabase dev lewat OpenCode MCP dan terverifikasi read-only; tes pembayaran nyata dan HP fisik belum dilakukan |
+| 2026-12-20 | Catatan Waktu Riwayat/detail kasir menampilkan uang diterima dan kembalian untuk pembayaran tunai lunas yang nominalnya tercatat; QRIS dan data lama tanpa nominal tidak menampilkan angka karangan |

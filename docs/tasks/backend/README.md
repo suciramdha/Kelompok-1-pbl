@@ -152,8 +152,17 @@ Daftar Pesanan (`/kasir/orders`), Detail Pesanan Kasir (`/kasir/:id`), dan
 Riwayat (`/kasir/history`, pesanan selesai/dibatalkan dengan catatan waktu
 status dan pembayaran terkonfirmasi) sudah ada.
 
-**Pekerjaan M6 berikutnya (belum dikerjakan):** Halaman Pembayaran Kasir,
-Verifikasi Pembayaran Kasir, dan Manajemen Status Pesanan.
+Halaman Bayar (`/kasir/payment`) sudah dibuat khusus pickup belum
+lunas: poster QRIS statis resmi merchant ditampilkan utuh tanpa crop di
+aplikasi kasir atau tunai
+dengan uang diterima dan kembalian. Migrasi
+`20261219185521_kasir_pickup_payment.sql` menyiapkan RPC
+`confirm_pickup_payment`, kolom tunai/kembalian, dan aturan pickup wajib
+lunas sebelum `completed`; migrasi ini **sudah diterapkan** ke Supabase dev
+lewat OpenCode MCP dan terverifikasi read-only, jadi konfirmasi Bayar bisa
+memakai RPC tersebut di environment dev. Tes pembayaran nyata belum dilakukan.
+
+**Pekerjaan M6 berikutnya (belum dikerjakan):** Manajemen Status Pesanan.
 
 **Acceptance:** kasir tidak perlu dashboard eksternal untuk satu shift;
 transisi status ilegal tetap ditolak server.

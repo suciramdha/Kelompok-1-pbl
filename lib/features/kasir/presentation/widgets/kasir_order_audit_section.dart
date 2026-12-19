@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/utils/rupiah.dart';
+import '../../../orders/domain/entities/payment_attempt.dart';
 import '../../../orders/domain/entities/placed_order.dart';
 import 'kasir_order_card.dart';
 import 'kasir_order_detail_sections.dart';
@@ -16,6 +17,19 @@ String _statusLabel(String status) {
     'cancelled' => 'Pesanan dibatalkan',
     _ => status,
   };
+}
+
+String? _cashPaymentDetail(PaymentAttempt payment) {
+  final cashTendered = payment.cashTendered;
+  final cashChange = payment.cashChange;
+  if (payment.method != 'cash' ||
+      payment.status != 'paid' ||
+      cashTendered == null ||
+      cashChange == null) {
+    return null;
+  }
+  return 'Uang diterima ${formatRupiah(cashTendered)} • '
+      'Kembalian ${formatRupiah(cashChange)}';
 }
 
 /// Catatan waktu nyata dari `order_status_history` dan pembayaran yang
@@ -37,7 +51,7 @@ class KasirOrderAuditSection extends StatelessWidget {
         if (payment.confirmedAt != null) payment,
     ]..sort((a, b) => a.confirmedAt!.compareTo(b.confirmedAt!));
 
-    Widget entry(String label, DateTime time, IconData icon) {
+    Widget entry(String label, DateTime time, IconData icon, String? detail) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -55,6 +69,15 @@ class KasirOrderAuditSection extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (detail != null) ...[
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    detail,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 SizedBox(height: spacing.xs),
                 Text(
                   kasirAbsoluteTimeLabel(time),
@@ -70,13 +93,22 @@ class KasirOrderAuditSection extends StatelessWidget {
     }
 
     final entries =
-        <({String label, DateTime time, IconData icon, int sequence})>[];
+        <
+          ({
+            String label,
+            DateTime time,
+            IconData icon,
+            String? detail,
+            int sequence,
+          })
+        >[];
     var sequence = 0;
     for (final change in history) {
       entries.add((
         label: _statusLabel(change.toStatus),
         time: change.createdAt,
         icon: Icons.schedule_rounded,
+        detail: null,
         sequence: sequence++,
       ));
     }
@@ -87,6 +119,7 @@ class KasirOrderAuditSection extends StatelessWidget {
             'dikonfirmasi • ${formatRupiah(payment.amount)}',
         time: payment.confirmedAt!,
         icon: Icons.payments_outlined,
+        detail: _cashPaymentDetail(payment),
         sequence: sequence++,
       ));
     }
@@ -121,7 +154,12 @@ class KasirOrderAuditSection extends StatelessWidget {
           else
             for (var i = 0; i < entries.length; i++) ...[
               if (i > 0) SizedBox(height: spacing.md),
-              entry(entries[i].label, entries[i].time, entries[i].icon),
+              entry(
+                entries[i].label,
+                entries[i].time,
+                entries[i].icon,
+                entries[i].detail,
+              ),
             ],
         ],
       ),

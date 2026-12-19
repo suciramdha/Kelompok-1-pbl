@@ -58,6 +58,11 @@ final class UnknownFailure extends AppFailure {
   const UnknownFailure();
 }
 
+/// Kontrak backend untuk aksi ini belum tersedia di environment aktif.
+final class BackendUnavailable extends AppFailure {
+  const BackendUnavailable();
+}
+
 /// Checkout ditolak aturan server, dengan pesan Indonesia siap tampil.
 final class CheckoutFailed extends AppFailure {
   const CheckoutFailed(this.message);

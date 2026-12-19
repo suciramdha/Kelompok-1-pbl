@@ -116,6 +116,10 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
   }
 
   Future<void> _confirmPayment(PlacedOrder order) async {
+    if (order.fulfillment == 'pickup') {
+      context.push(AppRoutes.kasirPaymentPath(order.id));
+      return;
+    }
     if (_confirmingIds.contains(order.id)) return;
     setState(() => _confirmingIds.add(order.id));
     try {
@@ -160,6 +164,7 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
       case KasirBottomNavTab.riwayat:
         context.go(AppRoutes.kasirHistory);
       case KasirBottomNavTab.bayar:
+        context.go(AppRoutes.kasirPayment);
       case KasirBottomNavTab.status:
         _showMessage('Halaman ${tab.label} belum tersedia.');
     }

@@ -8,6 +8,8 @@ class PaymentAttempt {
     required this.createdAt,
     this.confirmedBy,
     this.confirmedAt,
+    this.cashTendered,
+    this.cashChange,
   });
 
   final String id;
@@ -21,4 +23,10 @@ class PaymentAttempt {
   final String? confirmedBy;
   final DateTime? confirmedAt;
   final DateTime createdAt;
+
+  /// Uang tunai yang diterima kasir; null untuk QRIS/data lama.
+  final int? cashTendered;
+
+  /// Kembalian tunai yang dihitung server; null untuk QRIS/data lama.
+  final int? cashChange;
 }

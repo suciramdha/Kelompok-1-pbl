@@ -18,6 +18,7 @@ abstract final class AppRoutes {
   static const kasir = '/kasir';
   static const kasirOrders = '/kasir/orders';
   static const kasirHistory = '/kasir/history';
+  static const kasirPayment = '/kasir/payment';
   static const kasirOrderDetail = '/kasir/:id';
 
   static const menuDetail = '/menu/:id';
@@ -35,6 +36,9 @@ abstract final class AppRoutes {
 
   static String kasirOrderDetailPath(String id) =>
       '/kasir/${Uri.encodeComponent(id)}';
+
+  static String kasirPaymentPath(String orderId) =>
+      '$kasirPayment?order=${Uri.encodeComponent(orderId)}';
 
   static String qrisPaymentPath(String orderNumber) =>
       '/cart/payment?order=${Uri.encodeComponent(orderNumber)}';

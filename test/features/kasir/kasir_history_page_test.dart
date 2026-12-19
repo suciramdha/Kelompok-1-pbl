@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/core/ui/app_category_chip.dart';
+import 'package:lokuak/features/kasir/domain/entities/kasir_pickup_payment.dart';
 import 'package:lokuak/features/kasir/domain/repositories/kasir_repository.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_history_page.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_order_detail_page.dart';
@@ -31,6 +32,13 @@ class _FakeKasirRepository implements KasirRepository {
   Future<void> confirmPayment(String orderId) async {
     confirmedPaymentOrderId = orderId;
   }
+
+  @override
+  Future<void> confirmPickupPayment(
+    String orderId, {
+    required KasirPickupPaymentMethod method,
+    int? cashTendered,
+  }) async {}
 
   @override
   Future<void> updateOrderStatus(String orderId, String status) async {}
@@ -127,6 +135,11 @@ Future<void> _pump(
       GoRoute(
         path: '/kasir/history',
         builder: (context, state) => const KasirHistoryPage(),
+      ),
+      GoRoute(
+        path: '/kasir/payment',
+        builder: (context, state) =>
+            const Scaffold(body: Text('Halaman Bayar pickup')),
       ),
       GoRoute(
         path: '/kasir/orders',
@@ -300,12 +313,18 @@ void main() {
     expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
   });
 
-  testWidgets('Bayar dan Status tetap belum tersedia', (tester) async {
+  testWidgets('Bayar membuka halaman pickup, Status belum tersedia', (
+    tester,
+  ) async {
     await _pump(tester, _FakeKasirRepository(_orders()));
 
-    await tester.tap(find.text('Bayar'));
+    await tester.tap(find.text('Status'));
     await tester.pump();
-    expect(find.text('Halaman Bayar belum tersedia.'), findsOneWidget);
+    expect(find.text('Halaman Status belum tersedia.'), findsOneWidget);
+
+    await tester.tap(find.text('Bayar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Halaman Bayar pickup'), findsOneWidget);
   });
 
   testWidgets('kosong jujur', (tester) async {
@@ -382,6 +401,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('16 Des 2026, 22.07'), findsOneWidget);
+    expect(find.textContaining('Uang diterima'), findsNothing);
+    expect(find.textContaining('Kembalian'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Pesanan dikonfirmasi')).dy,
       lessThan(
@@ -398,7 +419,80 @@ void main() {
     );
   });
 
-  testWidgets('selesai belum lunas tetap bisa konfirmasi bayar', (
+  testWidgets('audit tunai menampilkan uang diterima dan kembalian', (
+    tester,
+  ) async {
+    final order = _order(
+      id: 'audit-tunai',
+      status: 'completed',
+      paymentStatus: 'paid',
+      total: 14000,
+      payments: [
+        PaymentAttempt(
+          id: 'p-awal',
+          method: 'cash',
+          status: 'unpaid',
+          amount: 14000,
+          createdAt: DateTime(2026, 12, 20, 2, 28),
+        ),
+        PaymentAttempt(
+          id: 'p-lunas',
+          method: 'cash',
+          status: 'paid',
+          amount: 14000,
+          confirmedAt: DateTime(2026, 12, 20, 2, 31),
+          createdAt: DateTime(2026, 12, 20, 2, 31),
+          cashTendered: 20000,
+          cashChange: 6000,
+        ),
+      ],
+    );
+    await _pumpDetail(tester, _FakeKasirRepository([order]), 'audit-tunai');
+
+    expect(
+      find.text('Pembayaran Tunai dikonfirmasi • Rp 14.000'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Uang diterima Rp 20.000 • Kembalian Rp 6.000'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('audit tunai lama tanpa nominal tidak mengarang kembalian', (
+    tester,
+  ) async {
+    final order = _order(
+      id: 'audit-tunai-lama',
+      status: 'completed',
+      paymentStatus: 'paid',
+      total: 14000,
+      payments: [
+        PaymentAttempt(
+          id: 'p-lama',
+          method: 'cash',
+          status: 'paid',
+          amount: 14000,
+          confirmedAt: DateTime(2026, 12, 13, 15, 9),
+          createdAt: DateTime(2026, 12, 13, 15, 9),
+        ),
+      ],
+    );
+    await _pumpDetail(
+      tester,
+      _FakeKasirRepository([order]),
+      'audit-tunai-lama',
+    );
+
+    expect(
+      find.text('Pembayaran Tunai dikonfirmasi • Rp 14.000'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Uang diterima'), findsNothing);
+    expect(find.textContaining('Kembalian'), findsNothing);
+  });
+
+  testWidgets('selesai belum lunas tetap bisa dibayar di outlet', (
     tester,
   ) async {
     final repository = _FakeKasirRepository([
@@ -407,10 +501,7 @@ void main() {
     await _pumpDetail(tester, repository, 'belum');
 
     expect(find.textContaining('belum lunas'), findsOneWidget);
-    expect(find.text('Konfirmasi Bayar'), findsOneWidget);
-    await tester.tap(find.text('Konfirmasi Bayar'));
-    await tester.pumpAndSettle();
-    expect(repository.confirmedPaymentOrderId, 'belum');
+    expect(find.text('Bayar di Outlet'), findsOneWidget);
   });
 
   testWidgets('batal belum dibayar tidak menyuruh konfirmasi bayar', (
@@ -428,7 +519,7 @@ void main() {
       find.text('Pesanan dibatalkan dan belum ada pembayaran yang diterima.'),
       findsOneWidget,
     );
-    expect(find.text('Konfirmasi Bayar'), findsNothing);
+    expect(find.text('Bayar di Outlet'), findsNothing);
   });
 
   testWidgets('320 dp + text scale 2.0 tanpa overflow', (tester) async {

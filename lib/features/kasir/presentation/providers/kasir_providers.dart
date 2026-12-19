@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../orders/domain/entities/placed_order.dart';
 import '../../data/repositories/supabase_kasir_repository.dart';
+import '../../domain/entities/kasir_pickup_payment.dart';
 import '../../domain/repositories/kasir_repository.dart';
 import '../models/kasir_dashboard_data.dart';
 
@@ -37,6 +38,16 @@ class KasirOrderActions {
 
   Future<void> confirmPayment(String orderId) =>
       _repository.confirmPayment(orderId);
+
+  Future<void> confirmPickupPayment(
+    String orderId, {
+    required KasirPickupPaymentMethod method,
+    int? cashTendered,
+  }) => _repository.confirmPickupPayment(
+    orderId,
+    method: method,
+    cashTendered: cashTendered,
+  );
 
   Future<void> updateOrderStatus(String orderId, String status) =>
       _repository.updateOrderStatus(orderId, status);

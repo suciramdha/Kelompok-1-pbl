@@ -118,7 +118,9 @@ String? _paymentGuidance(PlacedOrder order) {
     };
   }
   return switch (order.paymentStatus) {
+    'waiting_confirmation' when order.fulfillment == 'pickup' => 'Pelanggan mengklaim sudah membayar. Periksa uang masuk, lalu selesaikan verifikasi di tab Bayar.',
     'waiting_confirmation' => 'Pelanggan sudah membayar. Periksa pembayaran lalu tekan Konfirmasi Bayar bila sudah benar.',
+    'unpaid' when order.fulfillment == 'pickup' => 'Belum ada pembayaran yang diterima. Terima pembayaran pickup di tab Bayar.',
     'unpaid' => 'Belum ada pembayaran yang diterima. Tekan Konfirmasi Bayar setelah pelanggan membayar.',
     _ => null,
   };
@@ -1009,7 +1011,9 @@ class KasirOrderDetailActions extends StatelessWidget {
     this.nextStatusLabel,
     this.onNextStatus,
     this.isUpdatingStatus = false,
+    this.nextStatusBlockedMessage,
     this.onConfirmPayment,
+    this.confirmPaymentLabel = 'Konfirmasi Bayar',
     this.isConfirmingPayment = false,
     this.errorMessage,
   });
@@ -1018,15 +1022,15 @@ class KasirOrderDetailActions extends StatelessWidget {
   final String? nextStatusLabel;
   final VoidCallback? onNextStatus;
   final bool isUpdatingStatus;
+  final String? nextStatusBlockedMessage;
 
   /// Null bila pembayaran tidak bisa dikonfirmasi dari halaman ini.
   final VoidCallback? onConfirmPayment;
+  final String confirmPaymentLabel;
   final bool isConfirmingPayment;
   final String? errorMessage;
 
-  bool get _hasActions =>
-      (nextStatusLabel != null && onNextStatus != null) ||
-      onConfirmPayment != null;
+  bool get _hasActions => nextStatusLabel != null || onConfirmPayment != null;
 
   @override
   Widget build(BuildContext context) {
@@ -1038,7 +1042,7 @@ class KasirOrderDetailActions extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
     final busy = isConfirmingPayment || isUpdatingStatus;
-    final showNextStatus = nextStatusLabel != null && onNextStatus != null;
+    final showNextStatus = nextStatusLabel != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1074,6 +1078,37 @@ class KasirOrderDetailActions extends StatelessWidget {
           ),
           SizedBox(height: spacing.md),
         ],
+        if (nextStatusBlockedMessage != null) ...[
+          Semantics(
+            liveRegion: true,
+            container: true,
+            label: nextStatusBlockedMessage!,
+            excludeSemantics: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: spacing.lg,
+                    color: scheme.secondary,
+                  ),
+                ),
+                SizedBox(width: spacing.xs),
+                Expanded(
+                  child: Text(
+                    nextStatusBlockedMessage!,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: spacing.md),
+        ],
         if (showNextStatus)
           AppButton(
             label: nextStatusLabel!,
@@ -1087,7 +1122,7 @@ class KasirOrderDetailActions extends StatelessWidget {
           SizedBox(height: spacing.md),
         if (onConfirmPayment != null)
           AppButton(
-            label: 'Konfirmasi Bayar',
+            label: confirmPaymentLabel,
             icon: Icons.payments_outlined,
             variant: AppButtonVariant.secondary,
             expand: true,

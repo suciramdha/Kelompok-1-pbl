@@ -125,6 +125,8 @@ class PaymentAttemptDto {
           ? null
           : DateTime.parse(_row['confirmed_at'] as String),
       createdAt: DateTime.parse(_row['created_at'] as String),
+      cashTendered: _row['cash_tendered'] as int?,
+      cashChange: _row['cash_change'] as int?,
     );
   }
 }

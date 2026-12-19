@@ -126,6 +126,7 @@ class _KasirHistoryPageState extends ConsumerState<KasirHistoryPage> {
       case KasirBottomNavTab.riwayat:
         _scrollToTop();
       case KasirBottomNavTab.bayar:
+        context.go(AppRoutes.kasirPayment);
       case KasirBottomNavTab.status:
         _showMessage('Halaman ${tab.label} belum tersedia.');
     }

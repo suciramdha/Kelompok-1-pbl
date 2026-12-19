@@ -61,6 +61,7 @@ class KasirBottomNav extends StatelessWidget {
                         available:
                             item == KasirBottomNavTab.dashboard ||
                             item == KasirBottomNavTab.pesanan ||
+                            item == KasirBottomNavTab.bayar ||
                             item == KasirBottomNavTab.riwayat,
                         onTap: () => onTap(item),
                       ),
@@ -123,9 +124,7 @@ class _NavItem extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
-    final color = selected || prominent
-        ? scheme.primary
-        : scheme.onSurfaceVariant;
+    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
     final circleSize = spacing.xl * 2;
 
     return Semantics(
@@ -162,9 +161,7 @@ class _NavItem extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.labelSmall?.copyWith(
                     color: color,
-                    fontWeight: selected || prominent
-                        ? FontWeight.w700
-                        : FontWeight.w600,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
               ],

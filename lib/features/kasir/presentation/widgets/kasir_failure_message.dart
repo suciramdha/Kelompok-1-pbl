@@ -10,6 +10,9 @@ String kasirFailureMessage(Object error) {
     ValidationFailed() => 'Pesanan tidak bisa diperbarui pada status saat ini.',
     NetworkFailure() =>
       'Tidak dapat terhubung. Periksa internet lalu coba lagi.',
+    BackendUnavailable() =>
+      'Backend pembayaran pickup belum diterapkan di environment ini. '
+          'Pesanan belum ditandai lunas.',
     _ => 'Terjadi kesalahan. Coba lagi.',
   };
 }
