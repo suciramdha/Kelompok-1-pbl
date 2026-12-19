@@ -3,7 +3,8 @@
 > Index pekerjaan frontend dan backend. Detail per halaman/milestone ada di
 > folder masing-masing. Changelog tunggal proyek ada di §Perubahan.
 
-**Stack:** Flutter + Supabase. **Platform:** Android/iOS handphone.
+**Stack:** Flutter + Supabase. **Platform produk:** Android/iOS handphone;
+web hanya development lokal.
 **Status:** aplikasi nyata, pilot pickup-only.
 
 ---
@@ -125,3 +126,4 @@ tempat.
 | 2026-12-14 | Login wajib di awal aplikasi: halaman Login/Register dari Stitch (`/login`, `/register`) dengan redirect sesi di router; Google dan Lupa Password tampil nonaktif |
 | 2026-12-14 | Halaman Pesanan Kasir diimplementasikan: route `/kasir/orders`, semua tanggal termasuk dibatalkan, pencarian + filter operasional, detail dari daftar penuh; kasir tetap tidak bisa membatalkan pesanan |
 | 2026-12-16 | Halaman Riwayat Kasir diimplementasikan: route `/kasir/history`, pesanan selesai/dibatalkan dengan pencarian, filter, ringkasan lunas, dan catatan waktu audit di detail |
+| 2026-12-19 | Target web development lokal berbingkai handphone ditambahkan untuk iterasi browser; produk tetap Android/iOS dan checkpoint tetap HP fisik |

@@ -4,8 +4,9 @@
 > `docs/rules/reuse.md`; aturan implementasi ada di `docs/rules/flutter.md`.
 > Theme canonical ada di `docs/design/DESIGN.md`.
 
-**Platform:** Android/iOS handphone only. Tidak ada web, desktop, atau layout
-tablet khusus. Tidak ada komponen hover/mouse/desktop navigation.
+**Platform produk:** Android/iOS handphone only. Web hanya development lokal
+berbingkai handphone; tidak ada desktop atau layout tablet khusus. Tidak ada
+komponen hover/mouse/desktop navigation.
 
 **Gambar:** remote URL (curated Unsplash/Picsum fallback, Pravatar, Placehold);
 tidak ada asset lokal untuk gambar desain. Jangan memakai URL
@@ -58,6 +59,7 @@ implementasikan** screen hidden legacy.
 | Card/container | Stitch | `AppCard` | `lib/core/ui/app_card.dart` | elevated, outlined, filled | rencana | Radius/elevation theme |
 | Badge/chip | Stitch | `AppBadge` | `lib/core/ui/app_badge.dart` | neutral, brand, success, secondary, danger | ada | Pill; `label-small`; ikon opsional 14; tanpa putih di `secondary-container` |
 | App scaffold | Stitch | `AppScaffold` | `lib/core/layout/app_scaffold.dart` | default, with-bottom-nav | rencana | SafeArea, app bar, bottom nav |
+| Phone frame web dev | Turunan layout handphone | `AppPhoneFrame` | `lib/core/layout/app_phone_frame.dart` | web aktif, non-web passthrough | ada | Maksimal 480 dp, tengah browser, dialog/sheet ikut terbingkai |
 | Empty state | Stitch | `AppEmptyState` | `lib/shared/widgets/app_empty_state.dart` | default | ada | Icon, judul, pesan, CTA; dipakai Keranjang + Pesanan |
 | Spice tag | Stitch | `AppSpiceTag` | `lib/shared/widgets/app_spice_tag.dart` | thumbnail overlay | ada | Pill `primary` + `Lv n`; dipakai `CartItemTile` + `OrderItemRow` |
 | Error state | Stitch | `AppErrorState` | `lib/shared/widgets/app_error_state.dart` | inline, full-screen | rencana | Pesan + retry |

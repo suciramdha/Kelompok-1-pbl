@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/layout/app_phone_frame.dart';
 import '../core/supabase/supabase_client.dart';
 import '../features/setup/presentation/supabase_setup_page.dart';
 import 'router/app_router.dart';
@@ -21,6 +22,8 @@ class LokuakApp extends ConsumerWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         themeMode: ThemeMode.light,
+        builder: (context, child) =>
+            AppPhoneFrame(child: child ?? const SizedBox.shrink()),
         home: SupabaseSetupPage(missingVariables: failure.missingVariables),
       );
     }
@@ -30,6 +33,8 @@ class LokuakApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       themeMode: ThemeMode.light,
+      builder: (context, child) =>
+          AppPhoneFrame(child: child ?? const SizedBox.shrink()),
       routerConfig: ref.watch(appRouterProvider),
     );
   }

@@ -175,13 +175,15 @@ menaruh tipe Postgrest di layer presentasi.
   Setelah login selalu ke home per role, tanpa return-to.
 - Dialog dan bottom sheet tetap boleh `showDialog`/`showModalBottomSheet`.
 - Jangan membuat route yang belum dipakai.
-- Jangan memakai web URL strategy atau fitur browser.
+- Web hanya untuk development lokal. Jangan menambah URL strategy, layout
+  desktop, hover, atau fitur browser produk tanpa keputusan baru.
 
 ---
 
 ## 5. Layout & responsive handphone
 
-- Target: Android/iOS handphone, portrait utama, landscape robustness.
+- Target produk: Android/iOS handphone, portrait utama, landscape robustness.
+  Web development memakai frame handphone maksimal 480 dp di tengah browser.
 - Posisi absolut Figma/Stitch bukan layout Flutter.
 - Gunakan `Row`, `Column`, `Wrap`, `Stack`, `Flexible`, `Expanded`,
   `LayoutBuilder`, `AspectRatio`, dan `ConstrainedBox`.
@@ -385,3 +387,39 @@ menaruh tipe Postgrest di layer presentasi.
 - Jangan mengedit migrasi yang sudah diterapkan; buat migrasi baru.
 - Tanya sebelum menjalankan perintah destruktif atau upgrade dependency.
 - Jangan commit kecuali diminta.
+
+---
+
+## 14. Web development lokal
+
+Target `web/` hanya mempercepat iterasi UI dan alur di browser lokal. Produk
+tetap Android/iOS handphone; jangan membuat layout desktop, navigation rail,
+hover state, atau fitur web publik dari target ini.
+
+Dari Command Prompt:
+
+```bat
+cd /d D:\coding\pbl\mobile\lokuak
+flutter run -d web-server --web-hostname localhost --web-port 7357
+```
+
+Buka `http://localhost:7357` di Brave atau Chrome. Tekan `r` untuk hot reload,
+`R` untuk hot restart, dan `q` untuk berhenti. `AppPhoneFrame` membatasi lebar
+aplikasi maksimal 480 dp, termasuk dialog dan sheet di dalam Navigator.
+
+Batasan yang diterima di web development:
+
+- GPS memakai izin lokasi browser dan konteks aman; `localhost` termasuk
+  konteks aman, tetapi akurasi serta perilaku izin tetap berbeda dari HP.
+- `geocoding` native tidak tersedia. Pencarian alamat dinonaktifkan dengan
+  pesan jujur dan reverse geocoding kosong; titik tetap bisa dipilih manual
+  di peta OpenStreetMap.
+- Generator QRIS eksternal dapat ditolak CORS browser. Kegagalan itu masuk ke
+  fallback QRIS lokal yang sudah ada; hasil akhirnya tetap diverifikasi di HP.
+- WhatsApp dibuka lewat tab browser baru oleh `url_launcher`.
+- Build dari folder yang berisi `assets/config/supabase_dev.json` hanya untuk
+  localhost dan tidak boleh di-deploy karena asset itu ikut ter-bundle.
+  Build web release memakai checkout bersih tanpa file tersebut dan
+  `--dart-define-from-file` dari file di luar repo.
+- Checkpoint visual dan perilaku native tetap memakai HP fisik via USB
+  debugging, bukan emulator dan bukan browser.

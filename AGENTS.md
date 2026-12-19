@@ -19,7 +19,8 @@
 - UI: Material 3
 - State: `flutter_riverpod` + repository
 - Routing: `go_router`
-- Platform: **Android/iOS handphone saja**
+- Platform produk: **Android/iOS handphone**. Web hanya target development
+  lokal berbingkai handphone, bukan produk web publik atau layout desktop
 - Tahap: **aplikasi nyata (pilot teknis)** — 3 role: `user`, `kasir`, `owner`;
   satu outlet. Klien masih memakai mock sampai migrasi M3–M5.
 - Pilot: **pickup-only**; delivery belum aktif sampai pengantaran siap
@@ -41,6 +42,7 @@ dart format .
 flutter analyze
 flutter test
 flutter run
+flutter run -d web-server --web-hostname localhost --web-port 7357
 ```
 
 Perintah Supabase (CLI, tanpa Docker):
@@ -65,7 +67,10 @@ Konfigurasi Supabase dev dibaca otomatis dari `assets/config/supabase_dev.json`
 (gitignored, debug only) sehingga `flutter run -d <device-id>` cukup tanpa flag.
 Build release/CI memakai `--dart-define` (`SUPABASE_URL`,
 `SUPABASE_ANON_KEY`) atau `--dart-define-from-file`. `service_role` **tidak
-pernah** ada di aplikasi, repo, atau log.
+pernah** ada di aplikasi, repo, atau log. File asset dev tetap ikut ter-bundle
+bila ada di folder build, jadi build web dari folder itu hanya untuk localhost
+dan tidak boleh di-deploy; build web release memakai checkout bersih tanpa file
+tersebut dan file define di luar repo.
 
 ---
 
@@ -120,7 +125,8 @@ yang dibutuhkan task.
 - Lokasi perangkat hanya **foreground**; jangan menambah background location.
 - Implementasikan semua state: default, pressed, focused, disabled, loading,
   empty, error, success.
-- Wajib mobile-only, responsive handphone, dan accessibility.
+- Wajib mobile-only, responsive handphone, dan accessibility. Web development
+  memakai frame handphone yang sama, tanpa layout desktop khusus.
 
 ### Data & backend
 
@@ -194,7 +200,8 @@ Detail lengkap: `docs/rules/design-to-code.md`; aturan data:
   Sumber: curated Unsplash (fallback Picsum), Pravatar, Placehold.co. Upload
   Storage menunggu keputusan produk.
 - **Layout:** frame acuan 390 dp (range 320–430), portrait utama, landscape
-  robustness. Tidak ada web/desktop/tablet-specific layout.
+  robustness. Web development dibatasi maksimal 480 dp; tidak ada
+  desktop/tablet-specific layout.
 - **Tombol:** content-sized + padding; tanpa tinggi/lebar tetap. Full width
   hanya lewat `expand: true`; hit target tetap 48.
 

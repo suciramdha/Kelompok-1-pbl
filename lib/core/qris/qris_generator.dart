@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
 
 import '../utils/rupiah.dart';
 import 'qris_config.dart';
@@ -162,13 +163,11 @@ class QriskuGenerator implements QrisGenerator {
         QrisFailure.network,
         'Generator tidak merespons. Coba lagi.',
       );
-    } on SocketException {
+    } on http.ClientException {
       throw const QrisException(
         QrisFailure.network,
         'Tidak ada koneksi internet',
       );
-    } on HttpException catch (error) {
-      throw QrisException(QrisFailure.http, error.message);
     } on FormatException {
       throw const QrisException(QrisFailure.api, 'Respons generator rusak');
     }
@@ -191,26 +190,21 @@ class QriskuGenerator implements QrisGenerator {
     Uri endpoint,
     Map<String, Object?> body,
   ) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 10);
-    try {
-      final request = await client.postUrl(endpoint);
-      request.headers.contentType = ContentType.json;
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.write(jsonEncode(body));
-
-      final response = await request.close();
-      final text = await response.transform(utf8.decoder).join();
-      if (response.statusCode != HttpStatus.ok) {
-        throw QrisException(
-          QrisFailure.http,
-          'Server membalas ${response.statusCode}',
-        );
-      }
-      return text;
-    } finally {
-      client.close(force: true);
+    final response = await http.post(
+      endpoint,
+      headers: const {
+        'accept': 'application/json',
+        'content-type': 'application/json; charset=utf-8',
+      },
+      body: jsonEncode(body),
+    );
+    if (response.statusCode != 200) {
+      throw QrisException(
+        QrisFailure.http,
+        'Server membalas ${response.statusCode}',
+      );
     }
+    return response.body;
   }
 
   static bool _isPng(Uint8List bytes) {

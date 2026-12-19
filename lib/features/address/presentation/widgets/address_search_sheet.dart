@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -101,6 +102,16 @@ class _AddressSearchSheetState extends ConsumerState<AddressSearchSheet> {
                     ),
                   ),
                   SizedBox(height: spacing.lg),
+                  if (kIsWeb) ...[
+                    Text(
+                      'Pencarian alamat belum tersedia di web development. '
+                      'Tutup sheet ini lalu geser peta manual.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(height: spacing.md),
+                  ],
                   AppTextField(
                     controller: _queryController,
                     label: 'Alamat',
@@ -132,7 +143,7 @@ class _AddressSearchSheetState extends ConsumerState<AddressSearchSheet> {
                     label: 'Cari',
                     expand: true,
                     isLoading: _loading,
-                    onPressed: _search,
+                    onPressed: kIsWeb ? null : _search,
                   ),
                   if (_hasSearched && !_loading) ...[
                     SizedBox(height: spacing.lg),

@@ -3,7 +3,8 @@
 Aplikasi delivery UMKM **Seblak Lokuak**: pelanggan memesan, kasir memproses,
 owner mengelola menu. Flutter di sisi klien, Supabase di sisi data.
 
-**Platform:** Android/iOS handphone saja. **Tema:** light-only.
+**Platform produk:** Android/iOS handphone. Web hanya target development
+lokal berbingkai handphone, bukan produk web publik. **Tema:** light-only.
 **Status:** pilot teknis — pickup-only, pembayaran dikonfirmasi manual kasir.
 
 ---
@@ -88,6 +89,37 @@ flutter run -d <device-id>
 
 Verifikasi visual memakai HP fisik via USB debugging. Jangan menyalakan emulator
 tanpa izin, dan jangan memakai `flutter build apk` untuk verifikasi rutin.
+
+### Web development lokal
+
+Dari Command Prompt di folder proyek, jalankan server web lokal:
+
+```bat
+cd /d D:\coding\pbl\mobile\lokuak
+flutter run -d web-server --web-hostname localhost --web-port 7357
+```
+
+Baris pertama pindah ke folder proyek. Baris kedua menjalankan aplikasi Flutter
+sebagai server lokal di port 7357. Buka `http://localhost:7357` di Brave atau
+Chrome. Di terminal Flutter, tekan `r` untuk hot reload, `R` untuk hot restart,
+dan `q` untuk berhenti. Aplikasi dibatasi maksimal 480 dp dan ditengahkan agar
+tetap terasa seperti layar handphone; tidak ada layout desktop khusus.
+
+Web hanya untuk iterasi development. GPS bergantung izin browser dan konteks
+aman (`localhost` termasuk konteks aman), pencarian alamat serta reverse
+geocoding native tidak tersedia sehingga titik dipilih manual di peta, dan
+generator QRIS eksternal dapat gagal karena CORS lalu memakai fallback QRIS
+lokal yang sudah ada. Verifikasi checkpoint tetap di HP fisik.
+
+Jangan men-deploy build web dari folder yang berisi
+`assets/config/supabase_dev.json`, karena file asset itu ikut ter-bundle walau
+hanya dibaca saat debug. Build web release, bila suatu saat disetujui, dibuat
+dari checkout bersih tanpa file tersebut dan konfigurasi diberikan dari file di
+luar repo, misalnya:
+
+```bat
+flutter build web --dart-define-from-file=D:\path-di-luar-repo\supabase.json
+```
 
 ---
 

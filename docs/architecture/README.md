@@ -4,7 +4,8 @@
 > policy, dan RPC ada di [`data-model.md`](data-model.md). Aturan operasional
 > ada di [`../rules/backend.md`](../rules/backend.md).
 
-**Status:** aplikasi nyata, pilot teknis. **Klien:** Flutter (Android/iOS).
+**Status:** aplikasi nyata, pilot teknis. **Klien produk:** Flutter
+(Android/iOS); web hanya target development lokal berbingkai handphone.
 **Backend:** Supabase. **Outlet:** satu.
 
 ---
@@ -160,5 +161,6 @@ Verifikasi RLS manual: `data-model.md` §Verifikasi.
 - Payment gateway dan refund otomatis.
 - Offline-first / sinkronisasi.
 - Push notification.
-- Web/desktop/tablet.
+- Web publik/desktop/tablet sebagai produk. Target web lokal hanya untuk
+  development dan tidak mengubah cakupan produk.
 - Promo, voucher, poin, langganan.

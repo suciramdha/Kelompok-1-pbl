@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:lokuak/core/qris/qris_generator.dart';
 import 'package:lokuak/core/qris/qris_payload.dart';
 
@@ -216,9 +216,9 @@ void main() {
     );
   });
 
-  test('memetakan socket error menjadi kegagalan jaringan', () async {
+  test('memetakan client error menjadi kegagalan jaringan', () async {
     final harness = buildGenerator(
-      (_) async => throw const SocketException('offline'),
+      (_) async => throw http.ClientException('offline'),
     );
 
     expect(
@@ -231,26 +231,6 @@ void main() {
           (error) => error.failure,
           'failure',
           QrisFailure.network,
-        ),
-      ),
-    );
-  });
-
-  test('memetakan HTTP error', () async {
-    final harness = buildGenerator(
-      (_) async => throw const HttpException('boom'),
-    );
-
-    expect(
-      () => harness.generator.generate(
-        staticPayload: buildStatic(),
-        amountRupiah: 42000,
-      ),
-      throwsA(
-        isA<QrisException>().having(
-          (error) => error.failure,
-          'failure',
-          QrisFailure.http,
         ),
       ),
     );
