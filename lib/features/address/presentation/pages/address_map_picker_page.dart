@@ -85,9 +85,31 @@ class _AddressMapPickerPageState extends ConsumerState<AddressMapPickerPage> {
   }
 
   void _showMessage(String message) {
+    // ScaffoldMessenger berada di atas tema lokal halaman (mis. scope owner),
+    // jadi style ditulis dari tema aktif pemanggil. Jalur pelanggan membaca
+    // token global yang sama seperti sebelumnya.
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onInverseSurface,
+            ),
+          ),
+          behavior: theme.snackBarTheme.behavior ?? SnackBarBehavior.floating,
+          backgroundColor:
+              theme.snackBarTheme.backgroundColor ?? scheme.inverseSurface,
+          elevation: theme.snackBarTheme.elevation ?? 6,
+          margin: theme.snackBarTheme.insetPadding ?? const EdgeInsets.all(16),
+          shape:
+              theme.snackBarTheme.shape ??
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
   }
 
   void _handlePositionChanged(MapCamera camera, bool hasGesture) {
@@ -136,24 +158,30 @@ class _AddressMapPickerPageState extends ConsumerState<AddressMapPickerPage> {
 
   Future<void> _showLocationServiceDialog() async {
     final service = ref.read(locationServiceProvider);
+    // Dialog route berada di atas tema lokal halaman; bawa tema pemanggil
+    // agar jalur owner tidak kembali ke dialog global krem/peach.
+    final callerTheme = Theme.of(context);
     final open = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Aktifkan layanan lokasi'),
-        content: const Text(
-          'Layanan lokasi di perangkat sedang mati. Aktifkan untuk '
-          'menggunakan lokasi saat ini.',
+      builder: (dialogContext) => Theme(
+        data: callerTheme,
+        child: AlertDialog(
+          title: const Text('Aktifkan layanan lokasi'),
+          content: const Text(
+            'Layanan lokasi di perangkat sedang mati. Aktifkan untuk '
+            'menggunakan lokasi saat ini.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Buka Pengaturan Lokasi'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Buka Pengaturan Lokasi'),
-          ),
-        ],
       ),
     );
 
@@ -162,24 +190,28 @@ class _AddressMapPickerPageState extends ConsumerState<AddressMapPickerPage> {
 
   Future<void> _showLocationPermissionDialog() async {
     final service = ref.read(locationServiceProvider);
+    final callerTheme = Theme.of(context);
     final open = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Izin lokasi diperlukan'),
-        content: const Text(
-          'Lokuak membutuhkan akses lokasi hanya saat kamu menekan tombol '
-          'lokasi saat ini.',
+      builder: (dialogContext) => Theme(
+        data: callerTheme,
+        child: AlertDialog(
+          title: const Text('Izin lokasi diperlukan'),
+          content: const Text(
+            'Lokuak membutuhkan akses lokasi hanya saat kamu menekan tombol '
+            'lokasi saat ini.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Buka Pengaturan'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Buka Pengaturan'),
-          ),
-        ],
       ),
     );
 
@@ -254,12 +286,15 @@ class _AddressMapPickerPageState extends ConsumerState<AddressMapPickerPage> {
   }
 
   Future<void> _openSearch() async {
+    final callerTheme = Theme.of(context);
     final result = await showModalBottomSheet<GeocodedAddress>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => const AddressSearchSheet(),
+      // Sheet route juga di atas tema lokal; bawa tema pemanggil.
+      builder: (sheetContext) =>
+          Theme(data: callerTheme, child: const AddressSearchSheet()),
     );
 
     if (!mounted || result == null) return;

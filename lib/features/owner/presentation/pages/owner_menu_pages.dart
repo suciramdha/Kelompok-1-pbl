@@ -355,29 +355,53 @@ class _OwnerMenuRow extends StatelessWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
-                tooltip: 'Aksi ${menu.name}',
-                enabled: !busy,
-                onSelected: (value) {
-                  switch (value) {
-                    case 'edit':
-                      onEdit();
-                    case 'available':
-                      onToggleAvailable();
-                    case 'featured':
-                      onToggleFeatured();
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Ubah menu')),
-                  PopupMenuItem(
-                    value: 'available',
+              MenuAnchor(
+                consumeOutsideTap: true,
+                crossAxisUnconstrained: false,
+                alignmentOffset: const Offset(0, 4),
+                style: ownerMenuStyle(
+                  width: 240,
+                  alignment: AlignmentDirectional.bottomEnd,
+                ),
+                menuChildren: [
+                  MenuItemButton(
+                    onPressed: busy ? null : onEdit,
+                    style: ownerMenuItemStyle(context),
+                    leadingIcon: const Icon(Icons.edit_outlined, size: 20),
+                    child: const Text('Ubah menu'),
+                  ),
+                  MenuItemButton(
+                    onPressed: busy ? null : onToggleAvailable,
+                    style: ownerMenuItemStyle(
+                      context,
+                      foreground: menu.isAvailable
+                          ? OwnerPalette.chiliDark
+                          : OwnerPalette.success,
+                    ),
+                    leadingIcon: Icon(
+                      menu.isAvailable
+                          ? Icons.remove_circle_outline_rounded
+                          : Icons.check_circle_outline_rounded,
+                      size: 20,
+                    ),
                     child: Text(
                       menu.isAvailable ? 'Tandai habis' : 'Tandai tersedia',
                     ),
                   ),
-                  PopupMenuItem(
-                    value: 'featured',
+                  MenuItemButton(
+                    onPressed: busy ? null : onToggleFeatured,
+                    style: ownerMenuItemStyle(
+                      context,
+                      foreground: menu.isFeatured
+                          ? OwnerPalette.inkMuted
+                          : OwnerPalette.chiliDark,
+                    ),
+                    leadingIcon: Icon(
+                      menu.isFeatured
+                          ? Icons.star_border_rounded
+                          : Icons.star_rounded,
+                      size: 20,
+                    ),
                     child: Text(
                       menu.isFeatured
                           ? 'Batalkan unggulan'
@@ -385,6 +409,18 @@ class _OwnerMenuRow extends StatelessWidget {
                     ),
                   ),
                 ],
+                builder: (context, controller, child) => IconButton(
+                  tooltip: 'Aksi ${menu.name}',
+                  style: IconButton.styleFrom(
+                    disabledForegroundColor: OwnerPalette.disabledInk,
+                  ),
+                  onPressed: busy
+                      ? null
+                      : () => controller.isOpen
+                            ? controller.close()
+                            : controller.open(),
+                  icon: const Icon(Icons.more_vert_rounded),
+                ),
               ),
             ],
           ),

@@ -575,7 +575,12 @@ class OwnerReportDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KasirOrderDetailPage(orderId: orderId, readOnly: true);
+    // Detail bersama kasir membaca colorScheme/radius/status token dari tema
+    // aktif. Bungkus scope owner agar laporan tidak kembali krem/peach kasir,
+    // sementara route kasir normal tetap memakai tema global.
+    return OwnerThemeScope(
+      child: KasirOrderDetailPage(orderId: orderId, readOnly: true),
+    );
   }
 }
 

@@ -314,15 +314,15 @@ class _CategoryRow extends StatelessWidget {
                 variant: AppButtonVariant.secondary,
                 onPressed: busy ? null : onEdit,
               ),
-              IconButton.outlined(
+              OwnerSortButton(
                 tooltip: 'Naikkan urutan ${category.name}',
                 onPressed: busy || !canMoveUp ? null : onMoveUp,
-                icon: const Icon(Icons.arrow_upward_rounded),
+                icon: Icons.arrow_upward_rounded,
               ),
-              IconButton.outlined(
+              OwnerSortButton(
                 tooltip: 'Turunkan urutan ${category.name}',
                 onPressed: busy || !canMoveDown ? null : onMoveDown,
-                icon: const Icon(Icons.arrow_downward_rounded),
+                icon: Icons.arrow_downward_rounded,
               ),
               AppButton(
                 label: 'Hapus',

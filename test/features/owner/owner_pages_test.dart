@@ -1,9 +1,15 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lokuak/app/router/app_routes.dart';
+import 'package:lokuak/app/theme/app_radius.dart';
+import 'package:lokuak/app/theme/app_status_colors.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
+import 'package:lokuak/core/ui/app_text_field.dart';
+import 'package:lokuak/features/address/presentation/widgets/address_picker_sheet.dart';
+import 'package:lokuak/features/address/presentation/widgets/address_search_sheet.dart';
 import 'package:lokuak/features/auth/domain/entities/auth_session.dart';
 import 'package:lokuak/features/auth/domain/entities/user_role.dart';
 import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
@@ -13,6 +19,7 @@ import 'package:lokuak/features/catalog/domain/entities/catalog_menu_summary.dar
 import 'package:lokuak/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:lokuak/features/home/presentation/models/home_catalog.dart';
 import 'package:lokuak/features/kasir/presentation/models/kasir_dashboard_data.dart';
+import 'package:lokuak/features/kasir/presentation/pages/kasir_order_detail_page.dart';
 import 'package:lokuak/features/kasir/presentation/providers/kasir_providers.dart';
 import 'package:lokuak/features/kasir/presentation/widgets/kasir_bottom_nav.dart';
 import 'package:lokuak/features/kasir/presentation/widgets/owner_return_banner.dart';
@@ -148,6 +155,92 @@ Future<GoRouter> _pumpOwner(
   );
   await tester.pumpAndSettle();
   return router;
+}
+
+void _expectOwnerChipContrast(
+  WidgetTester tester,
+  String label, {
+  required bool selected,
+}) {
+  final chip = find.widgetWithText(OwnerChoiceChip, label);
+  expect(chip, findsOneWidget, reason: label);
+  final material = tester.widget<Material>(
+    find.descendant(of: chip, matching: find.byType(Material)).first,
+  );
+  final text = tester.widget<Text>(
+    find.descendant(of: chip, matching: find.byType(Text)).first,
+  );
+  expect(
+    material.color,
+    selected ? OwnerPalette.ink : OwnerPalette.surface,
+    reason: 'latar chip $label',
+  );
+  expect(
+    text.style?.color,
+    selected ? Colors.white : OwnerPalette.ink,
+    reason: 'teks chip $label',
+  );
+  expect(
+    material.color,
+    isNot(text.style?.color),
+    reason: 'chip $label tidak boleh putih di putih',
+  );
+  expect(
+    tester.getSize(chip).height,
+    greaterThanOrEqualTo(48),
+    reason: 'target sentuh chip $label',
+  );
+  final semantics = tester.widget<Semantics>(
+    find.descendant(of: chip, matching: find.byType(Semantics)).first,
+  );
+  expect(semantics.container, isTrue);
+  expect(semantics.properties.button, isTrue);
+  expect(semantics.properties.selected, selected);
+  expect(semantics.properties.label, label);
+  expect(semantics.properties.onTap, isNotNull);
+}
+
+void _expectDrawerItemContrast(
+  WidgetTester tester,
+  String label, {
+  required bool selected,
+}) {
+  final inkWellFinder = find
+      .ancestor(of: find.text(label).last, matching: find.byType(InkWell))
+      .first;
+  expect(inkWellFinder, findsOneWidget, reason: label);
+  final inkWell = tester.widget<InkWell>(inkWellFinder);
+  final material = tester.widget<Material>(
+    find.ancestor(of: inkWellFinder, matching: find.byType(Material)).first,
+  );
+  final text = tester.widget<Text>(
+    find.descendant(of: inkWellFinder, matching: find.byType(Text)).first,
+  );
+  final icon = tester.widget<Icon>(
+    find.descendant(of: inkWellFinder, matching: find.byType(Icon)).first,
+  );
+
+  if (selected) {
+    expect(material.color, Colors.white, reason: 'latar aktif $label');
+    expect(text.style?.color, OwnerPalette.chiliDark);
+    expect(icon.color, OwnerPalette.chiliDark);
+    expect(inkWell.hoverColor, OwnerPalette.menuSelected);
+    expect(inkWell.focusColor, OwnerPalette.chiliSoft);
+    expect(inkWell.highlightColor, OwnerPalette.chili.withValues(alpha: 0.14));
+    expect(inkWell.splashColor, OwnerPalette.chili.withValues(alpha: 0.18));
+  } else {
+    expect(material.color, Colors.transparent, reason: 'latar $label');
+    expect(text.style?.color, Colors.white, reason: 'teks $label');
+    expect(icon.color, Colors.white, reason: 'ikon $label');
+    expect(inkWell.hoverColor, OwnerPalette.drawerHover);
+    expect(inkWell.focusColor, OwnerPalette.drawerFocus);
+    expect(inkWell.highlightColor, OwnerPalette.drawerPressed);
+    expect(inkWell.splashColor, Colors.white.withValues(alpha: 0.14));
+    // Regresi screenshot: hover/focus drawer gelap tidak boleh kembali ke
+    // permukaan terang tema owner yang membuat ikon/teks putih hilang.
+    expect(inkWell.hoverColor, isNot(OwnerPalette.surfaceMuted));
+    expect(inkWell.focusColor, isNot(OwnerPalette.focusSurface));
+  }
 }
 
 Offset _labelTopLeft(WidgetTester tester, String label) {
@@ -315,6 +408,42 @@ void main() {
       expect(find.text(label), findsWidgets, reason: label);
     }
     expect(find.text('Owner'), findsWidgets);
+  });
+
+  testWidgets('hover drawer owner tetap kontras dan navigasi bekerja', (
+    tester,
+  ) async {
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerOutlet,
+    );
+
+    await tester.tap(find.byTooltip('Buka menu owner'));
+    await tester.pumpAndSettle();
+
+    _expectDrawerItemContrast(tester, 'Kategori', selected: false);
+    _expectDrawerItemContrast(tester, 'Mode Kasir', selected: false);
+    _expectDrawerItemContrast(tester, 'Keluar', selected: false);
+    _expectDrawerItemContrast(tester, 'Pengaturan Outlet', selected: true);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Kategori').last));
+    await tester.pump();
+    _expectDrawerItemContrast(tester, 'Kategori', selected: false);
+    expect(tester.takeException(), isNull);
+
+    await mouse.moveTo(tester.getCenter(find.text('Pengaturan Outlet').last));
+    await tester.pump();
+    _expectDrawerItemContrast(tester, 'Pengaturan Outlet', selected: true);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Kategori').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Tambah Kategori'), findsOneWidget);
+    expect(find.byType(Drawer), findsNothing);
   });
 
   testWidgets('ringkasan owner menampilkan omzet dan aksi cepat', (
@@ -494,12 +623,7 @@ void main() {
       initialLocation: AppRoutes.ownerOptions,
     );
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ChoiceChip),
-        matching: find.text('Opsi nonaktif'),
-      ),
-    );
+    await tester.tap(find.widgetWithText(OwnerChoiceChip, 'Opsi nonaktif'));
     await tester.pumpAndSettle();
 
     expect(
@@ -548,6 +672,47 @@ void main() {
     expect(find.text('Rincian penjualan lunas'), findsOneWidget);
     expect(find.text('SLK-001'), findsOneWidget);
     expect(find.text('Transaksi'), findsOneWidget);
+  });
+
+  testWidgets('chip terpilih owner kontras sejak frame pertama', (
+    tester,
+  ) async {
+    for (final width in [320.0, 390.0, 480.0]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: AppRoutes.ownerReports,
+        size: Size(width, 3000),
+      );
+      _expectOwnerChipContrast(tester, 'Hari ini', selected: true);
+      _expectOwnerChipContrast(tester, '30 hari', selected: false);
+
+      await tester.tap(find.widgetWithText(OwnerChoiceChip, '30 hari'));
+      // Satu frame saja, tanpa menunggu animasi: latar dan teks harus
+      // sudah berubah bersamaan, tidak putih di putih.
+      await tester.pump();
+      _expectOwnerChipContrast(tester, '30 hari', selected: true);
+      _expectOwnerChipContrast(tester, 'Hari ini', selected: false);
+
+      await tester.pumpAndSettle();
+      _expectOwnerChipContrast(tester, '30 hari', selected: true);
+      expect(find.textContaining('Omzet lunas'), findsWidgets);
+      expect(tester.takeException(), isNull, reason: 'Laporan $width');
+    }
+
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerMenu,
+      size: const Size(390, 3000),
+    );
+    _expectOwnerChipContrast(tester, 'Semua', selected: true);
+    await tester.tap(find.widgetWithText(OwnerChoiceChip, 'Habis'));
+    await tester.pump();
+    _expectOwnerChipContrast(tester, 'Habis', selected: true);
+    _expectOwnerChipContrast(tester, 'Semua', selected: false);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('detail laporan baca-saja tanpa aksi kasir dan WhatsApp', (
@@ -895,11 +1060,11 @@ void main() {
       initialLocation: AppRoutes.ownerMenu,
       size: const Size(480, 2600),
     );
-    final selectedChip = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, 'Semua'),
+    final selectedChip = tester.widget<OwnerChoiceChip>(
+      find.widgetWithText(OwnerChoiceChip, 'Semua'),
     );
     expect(selectedChip.selected, isTrue);
-    expect(selectedChip.selectedColor, OwnerPalette.ink);
+    _expectOwnerChipContrast(tester, 'Semua', selected: true);
     final search = tester.widget<TextField>(
       find.byWidgetPredicate(
         (widget) =>
@@ -1057,6 +1222,435 @@ void main() {
     expect(find.text('Level Pedas'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'dropdown owner modern selebar field, terpilih bercheck, tetap bekerja',
+    (tester) async {
+      for (final width in [320.0, 390.0, 480.0]) {
+        await _pumpOwner(
+          tester,
+          FakeOwnerRepository(),
+          initialLocation: AppRoutes.ownerMenu,
+          size: Size(width, 2600),
+        );
+
+        final fieldText = find.text('Urutan tampil');
+        expect(fieldText, findsOneWidget, reason: 'field Urutan $width');
+        final fieldBottom = tester.getBottomLeft(fieldText).dy;
+        await tester.tap(fieldText);
+        await tester.pumpAndSettle();
+
+        // Semua pilihan tampil, yang terpilih bercheck cabai dan berlatar
+        // merah sangat muda, bukan blok abu default.
+        for (final label in [
+          'Urutan tampil',
+          'Nama A–Z',
+          'Harga terendah',
+          'Harga tertinggi',
+        ]) {
+          expect(find.text(label), findsWidgets, reason: '$label $width');
+        }
+        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        final selectedItem = tester.widget<MenuItemButton>(
+          find.ancestor(
+            of: find.text('Urutan tampil').last,
+            matching: find.byType(MenuItemButton),
+          ),
+        );
+        expect(
+          selectedItem.style?.backgroundColor?.resolve(<WidgetState>{}),
+          OwnerPalette.menuSelected,
+        );
+        expect(
+          selectedItem.style?.iconColor?.resolve(<WidgetState>{}),
+          OwnerPalette.chili,
+        );
+        final itemShape = selectedItem.style?.shape?.resolve(
+          <WidgetState>{},
+        ) as RoundedRectangleBorder;
+        expect(itemShape.borderRadius, BorderRadius.circular(10));
+
+        // Panel putih radius 16, membuka di bawah field (tidak menutup
+        // label), dan lebarnya mengikuti field, bukan item terpanjang.
+        final panel = find
+            .ancestor(
+              of: find.byType(MenuItemButton).first,
+              matching: find.byType(Material),
+            )
+            .first;
+        final panelMaterial = tester.widget<Material>(panel);
+        expect(panelMaterial.color, OwnerPalette.surface);
+        expect(panelMaterial.elevation, 10);
+        final panelShape = panelMaterial.shape! as RoundedRectangleBorder;
+        expect(panelShape.borderRadius, BorderRadius.circular(16));
+        expect(panelShape.side.color, OwnerPalette.border);
+        final panelRect = tester.getRect(panel);
+        expect(panelRect.top, greaterThan(fieldBottom));
+        expect(panelRect.left, greaterThanOrEqualTo(0));
+        expect(panelRect.right, lessThanOrEqualTo(width));
+        expect(panelRect.width, lessThanOrEqualTo(width - 32 + 1));
+        if (width == 480) {
+          // Dua kolom: panel selebar field kanan, jauh lebih sempit dari
+          // halaman, tidak melebar seperti dropdown bawaan.
+          expect(panelRect.width, lessThan(260));
+          expect(panelRect.width, greaterThan(180));
+        }
+        expect(tester.takeException(), isNull, reason: 'dropdown $width');
+
+        // Memilih tetap bekerja dan menu tertutup.
+        await tester.tap(find.text('Harga terendah'));
+        await tester.pumpAndSettle();
+        expect(find.text('Harga terendah'), findsOneWidget);
+        expect(find.text('Harga tertinggi'), findsNothing);
+        expect(find.byIcon(Icons.check_rounded), findsNothing);
+        expect(tester.takeException(), isNull, reason: 'pilih $width');
+      }
+    },
+  );
+
+  testWidgets('dropdown form dan popup aksi owner satu bahasa visual', (
+    tester,
+  ) async {
+    // Dropdown form Kategori: terpilih bercheck, memilih mengganti nilai.
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerMenuNew,
+      size: const Size(390, 4200),
+    );
+    await tester.tap(find.text('Seblak'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paket Hemat'), findsOneWidget);
+    expect(find.text('Musiman'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(find.text('Paket Hemat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paket Hemat'), findsOneWidget);
+    expect(find.text('Musiman'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // Popup aksi titik tiga: ikon + teks, status bahaya merah gelap,
+    // panel di dalam layar, aksi tetap bekerja.
+    final repository = FakeOwnerRepository();
+    await _pumpOwner(
+      tester,
+      repository,
+      initialLocation: AppRoutes.ownerMenu,
+      size: const Size(320, 2600),
+    );
+    await tester.tap(find.byTooltip('Aksi Seblak Original'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ubah menu'), findsOneWidget);
+    expect(find.text('Tandai habis'), findsOneWidget);
+    expect(find.text('Batalkan unggulan'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.remove_circle_outline_rounded), findsOneWidget);
+    final dangerItem = tester.widget<MenuItemButton>(
+      find.ancestor(
+        of: find.text('Tandai habis'),
+        matching: find.byType(MenuItemButton),
+      ),
+    );
+    expect(
+      dangerItem.style?.foregroundColor?.resolve(<WidgetState>{}),
+      OwnerPalette.chiliDark,
+    );
+    final panel = find
+        .ancestor(
+          of: find.byType(MenuItemButton).first,
+          matching: find.byType(Material),
+        )
+        .first;
+    final panelRect = tester.getRect(panel);
+    expect(panelRect.left, greaterThanOrEqualTo(0));
+    expect(panelRect.right, lessThanOrEqualTo(320));
+    expect(panelRect.width, 240);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Tandai habis'));
+    await tester.pumpAndSettle();
+    expect(repository.actions, contains('setMenuAvailable:menu-1:false'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('detail laporan owner bertema owner dan tetap baca-saja', (
+    tester,
+  ) async {
+    final orders = [
+      fakeOwnerOrder(
+        id: 'order-owner-theme',
+        orderNumber: 'SLK-THEME',
+        createdAt: DateTime.now(),
+        status: 'cooking',
+        paymentStatus: 'waiting_confirmation',
+        fulfillment: 'delivery',
+      ),
+    ];
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerReportDetailPath('order-owner-theme'),
+      orders: orders,
+    );
+
+    expect(
+      find.ancestor(
+        of: find.byType(KasirOrderDetailPage),
+        matching: find.byType(OwnerThemeScope),
+      ),
+      findsOneWidget,
+    );
+    final theme = Theme.of(tester.element(find.text('Detail Pesanan')));
+    expect(theme.scaffoldBackgroundColor, OwnerPalette.background);
+    expect(theme.colorScheme.surface, OwnerPalette.background);
+    expect(theme.colorScheme.surfaceContainerLow, OwnerPalette.surface);
+    expect(theme.extension<AppRadius>()?.base, 12);
+    expect(
+      theme.extension<AppStatusColors>()?.successContainer,
+      OwnerPalette.success,
+    );
+    final statusPill = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Sedang Dimasak'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((statusPill.decoration! as BoxDecoration).color, OwnerPalette.ink);
+    expect(find.text('Tandai Diantar'), findsNothing);
+    expect(find.text('Konfirmasi Bayar'), findsNothing);
+    expect(find.text('Chat'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tema owner menutup sisa Material default', (tester) async {
+    BorderRadius buttonRadius(ButtonStyle? style) {
+      final shape = style?.shape?.resolve(<WidgetState>{});
+      return (shape! as RoundedRectangleBorder).borderRadius as BorderRadius;
+    }
+
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerCategories,
+      size: const Size(480, 2600),
+    );
+    final theme = Theme.of(tester.element(find.byType(OwnerSortButton).first));
+    expect(theme.focusColor, OwnerPalette.focusSurface);
+    expect(theme.extension<AppRadius>()?.base, 12);
+    final tooltipDecoration = theme.tooltipTheme.decoration! as BoxDecoration;
+    expect(tooltipDecoration.color, OwnerPalette.drawer);
+    expect(tooltipDecoration.borderRadius, BorderRadius.circular(10));
+    expect(theme.tooltipTheme.textStyle?.color, Colors.white);
+    expect(
+      theme.scrollbarTheme.thumbColor?.resolve({WidgetState.hovered}),
+      OwnerPalette.inkMuted,
+    );
+    expect(theme.scrollbarTheme.radius, const Radius.circular(999));
+    expect(theme.textSelectionTheme.cursorColor, OwnerPalette.chili);
+    expect(theme.textSelectionTheme.selectionHandleColor, OwnerPalette.chili);
+    expect(theme.bottomSheetTheme.backgroundColor, OwnerPalette.surface);
+    expect(theme.bottomSheetTheme.modalBackgroundColor, OwnerPalette.surface);
+    final sheetShape = theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
+    expect(
+      sheetShape.borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(24)),
+    );
+    expect(theme.snackBarTheme.backgroundColor, OwnerPalette.drawer);
+    final snackBar = ownerSnackBar('Tes owner');
+    expect(snackBar.backgroundColor, OwnerPalette.drawer);
+    expect(snackBar.behavior, SnackBarBehavior.floating);
+    expect(
+      (snackBar.shape! as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(12),
+    );
+
+    final sortButton = tester.widget<IconButton>(
+      find
+          .descendant(
+            of: find.byType(OwnerSortButton).first,
+            matching: find.byType(IconButton),
+          )
+          .first,
+    );
+    expect(buttonRadius(sortButton.style), BorderRadius.circular(12));
+    expect(
+      sortButton.style?.backgroundColor?.resolve(<WidgetState>{}),
+      OwnerPalette.surface,
+    );
+    expect(
+      sortButton.style?.minimumSize?.resolve(<WidgetState>{}),
+      const Size(48, 48),
+    );
+    expect(tester.takeException(), isNull);
+
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerMenuNew,
+      size: const Size(390, 4200),
+    );
+    final saveButton = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Simpan'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(buttonRadius(saveButton.style), BorderRadius.circular(12));
+    final field = tester.widget<TextField>(
+      find
+          .descendant(
+            of: find.byType(AppTextField).first,
+            matching: find.byType(TextField),
+          )
+          .first,
+    );
+    expect(field.decoration?.fillColor, OwnerPalette.surface);
+    final fieldBorder = field.decoration?.border! as OutlineInputBorder;
+    expect(fieldBorder.borderRadius, BorderRadius.circular(12));
+    final focusedBorder =
+        field.decoration?.focusedBorder! as OutlineInputBorder;
+    expect(focusedBorder.borderRadius, BorderRadius.circular(12));
+    expect(focusedBorder.borderSide.color, OwnerPalette.ink);
+    final switchTile = tester.widget<SwitchListTile>(
+      find.byType(SwitchListTile).first,
+    );
+    expect(switchTile.inactiveThumbColor, Colors.white);
+    expect(switchTile.inactiveTrackColor, OwnerPalette.switchTrackOff);
+    final formTheme = Theme.of(tester.element(find.text('Simpan')));
+    expect(formTheme.checkboxTheme.side?.color, OwnerPalette.inkMuted);
+    expect(
+      (formTheme.checkboxTheme.shape! as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(6),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('peta owner netral, peta pelanggan tetap global', (tester) async {
+    BorderRadius buttonRadius(ButtonStyle? style) {
+      final shape = style?.shape?.resolve(<WidgetState>{});
+      return (shape! as RoundedRectangleBorder).borderRadius as BorderRadius;
+    }
+
+    Future<void> pumpPicker({required bool owner}) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final sheet = AddressPickerSheet(
+        addressLabel: 'Padang',
+        address: 'Jl. Khatib Sulaiman, Padang',
+        isLoading: false,
+        hasError: false,
+        onSearch: () {},
+        onConfirm: () {},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: owner
+              ? OwnerThemeScope(
+                  child: Scaffold(
+                    body: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: sheet,
+                    ),
+                  ),
+                )
+              : Scaffold(
+                  body: Align(alignment: Alignment.bottomCenter, child: sheet),
+                ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    List<Color?> containerColors() => tester
+        .widgetList<Container>(find.byType(Container))
+        .map((widget) => (widget.decoration as BoxDecoration?)?.color)
+        .toList();
+
+    await pumpPicker(owner: true);
+    expect(containerColors(), contains(OwnerPalette.surface));
+    expect(containerColors(), isNot(contains(const Color(0xFFFFF1E8))));
+    final ownerSearchButton = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Cari'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(buttonRadius(ownerSearchButton.style), BorderRadius.circular(12));
+    final ownerConfirmButton = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Konfirmasi'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(buttonRadius(ownerConfirmButton.style), BorderRadius.circular(12));
+    expect(
+      ownerConfirmButton.style?.backgroundColor?.resolve(<WidgetState>{}),
+      OwnerPalette.chili,
+    );
+    expect(tester.takeException(), isNull);
+
+    await pumpPicker(owner: false);
+    expect(containerColors(), contains(const Color(0xFFFFF1E8)));
+    final customerSearchButton = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Cari'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(buttonRadius(customerSearchButton.style), BorderRadius.circular(8));
+    expect(tester.takeException(), isNull);
+
+    Future<void> pumpSearch({required bool owner}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: owner
+                ? const OwnerThemeScope(
+                    child: Scaffold(body: AddressSearchSheet()),
+                  )
+                : const Scaffold(body: AddressSearchSheet()),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pumpSearch(owner: true);
+    var searchField = tester.widget<TextField>(find.byType(TextField));
+    expect(searchField.decoration?.fillColor, OwnerPalette.surface);
+    expect(
+      (searchField.decoration?.border! as OutlineInputBorder).borderRadius,
+      BorderRadius.circular(12),
+    );
+    expect(
+      (searchField.decoration?.focusedBorder! as OutlineInputBorder)
+          .borderSide
+          .color,
+      OwnerPalette.ink,
+    );
+    expect(tester.takeException(), isNull);
+
+    await pumpSearch(owner: false);
+    searchField = tester.widget<TextField>(find.byType(TextField));
+    expect(searchField.decoration?.fillColor, const Color(0xFFFFF1E8));
+    expect(
+      (searchField.decoration?.border! as OutlineInputBorder).borderRadius,
+      BorderRadius.circular(8),
+    );
+    expect(
+      (searchField.decoration?.focusedBorder! as OutlineInputBorder)
+          .borderSide
+          .color,
+      const Color(0xFFFD6C00),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('owner 320dp text scale besar tanpa overflow', (tester) async {
     await _pumpOwner(
       tester,

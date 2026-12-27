@@ -32,6 +32,7 @@ import '../../features/owner/presentation/pages/owner_option_pages.dart';
 import '../../features/owner/presentation/pages/owner_outlet_page.dart';
 import '../../features/owner/presentation/pages/owner_reports_page.dart';
 import '../../features/owner/presentation/pages/owner_summary_page.dart';
+import '../../features/owner/presentation/widgets/owner_widgets.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import 'app_routes.dart';
 
@@ -176,8 +177,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.ownerOutletMap,
         builder: (context, state) {
           final extra = state.extra;
-          return AddressMapPickerPage(
-            args: extra is AddressPickerArgs ? extra : null,
+          // Peta bersama pelanggan tetap tema global; jalur owner saja yang
+          // dibungkus scope owner agar panel/sheet/atribusi netral-merah.
+          return OwnerThemeScope(
+            child: AddressMapPickerPage(
+              args: extra is AddressPickerArgs ? extra : null,
+            ),
           );
         },
       ),

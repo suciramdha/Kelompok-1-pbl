@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/theme/app_status_colors.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../core/ui/app_text_field.dart';
@@ -29,8 +31,22 @@ abstract final class OwnerPalette {
   static const chili = Color(0xFFC8101E);
   static const chiliDark = Color(0xFF8F0D16);
   static const chiliSoft = Color(0xFFFFE9E6);
+
+  /// Latar item menu terpilih: merah sangat muda, bukan blok abu default.
+  static const menuSelected = Color(0xFFFFF1EE);
+
+  /// Fokus netral abu terang; merah muda sangat pucat mudah terbaca krem.
+  static const focusSurface = Color(0xFFF1F1EE);
+  static const switchTrackOff = Color(0xFFD6D6D0);
   static const drawer = Color(0xFF1D1713);
   static const drawerMuted = Color(0xFFCFC4BB);
+
+  /// State interaktif item drawer tidak aktif. Harus tetap gelap karena
+  /// ikon/teksnya putih; hover/focus tema owner yang terang hanya cocok
+  /// untuk permukaan owner berwarna putih/netral.
+  static const drawerHover = Color(0xFF2E2520);
+  static const drawerFocus = Color(0xFF3A2B24);
+  static const drawerPressed = Color(0xFF452A24);
   static const success = Color(0xFF047857);
   static const successSoft = Color(0xFFBFE8D5);
 }
@@ -102,9 +118,34 @@ class OwnerThemeScope extends StatelessWidget {
     );
     return Theme(
       data: base.copyWith(
+        extensions: [
+          ...base.extensions.values.where(
+            (themeExtension) =>
+                themeExtension.runtimeType != AppRadius &&
+                themeExtension.runtimeType != AppStatusColors,
+          ),
+          // AppButton/AppTextField bersama membaca baseRadius. Di owner
+          // radius dasar 12 agar selaras dropdown/kartu; kasir/pelanggan
+          // tetap 8.
+          AppRadius.standard.copyWith(base: 12),
+          // Pill status detail laporan memakai token sukses bersama. Di
+          // owner dibuat solid seperti OwnerBadge, bukan pastel global.
+          AppStatusColors.standard.copyWith(
+            success: OwnerPalette.success,
+            onSuccess: Colors.white,
+            successContainer: OwnerPalette.success,
+            onSuccessContainer: Colors.white,
+            successBright: const Color(0xFF6EE7B7),
+          ),
+        ],
         colorScheme: scheme,
         scaffoldBackgroundColor: OwnerPalette.background,
         disabledColor: OwnerPalette.disabledInk,
+        canvasColor: OwnerPalette.surface,
+        focusColor: OwnerPalette.focusSurface,
+        hoverColor: OwnerPalette.surfaceMuted,
+        highlightColor: OwnerPalette.chiliSoft,
+        splashColor: OwnerPalette.surfaceStrong,
         textTheme: textTheme,
         appBarTheme: AppBarTheme(
           backgroundColor: OwnerPalette.surface,
@@ -188,17 +229,17 @@ class OwnerThemeScope extends StatelessWidget {
           ),
         ),
         switchTheme: SwitchThemeData(
-          thumbColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? Colors.white
-                : OwnerPalette.disabledInk,
-          ),
+          thumbColor: const WidgetStatePropertyAll(Colors.white),
           trackColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? OwnerPalette.chili
-                : OwnerPalette.surfaceStrong,
+                : OwnerPalette.switchTrackOff,
           ),
-          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+          trackOutlineColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.transparent
+                : OwnerPalette.outline,
+          ),
         ),
         checkboxTheme: CheckboxThemeData(
           fillColor: WidgetStateProperty.resolveWith(
@@ -209,8 +250,8 @@ class OwnerThemeScope extends StatelessWidget {
                 : OwnerPalette.surface,
           ),
           checkColor: const WidgetStatePropertyAll(Colors.white),
-          side: const BorderSide(color: OwnerPalette.outline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+          side: const BorderSide(color: OwnerPalette.inkMuted, width: 1.2),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
@@ -248,7 +289,11 @@ class OwnerThemeScope extends StatelessWidget {
         iconButtonTheme: IconButtonThemeData(
           style: IconButton.styleFrom(
             foregroundColor: OwnerPalette.ink,
+            disabledForegroundColor: OwnerPalette.disabledInk,
             minimumSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
         listTileTheme: const ListTileThemeData(
@@ -269,9 +314,69 @@ class OwnerThemeScope extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
           backgroundColor: OwnerPalette.drawer,
           contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
+          actionTextColor: Colors.white,
+          closeIconColor: Colors.white,
+          elevation: 6,
+          insetPadding: const EdgeInsets.all(16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: OwnerPalette.border.withValues(alpha: 0.35),
+            ),
           ),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: OwnerPalette.surface,
+          surfaceTintColor: Colors.transparent,
+          modalBackgroundColor: OwnerPalette.surface,
+          modalBarrierColor: OwnerPalette.drawer.withValues(alpha: 0.54),
+          elevation: 12,
+          modalElevation: 12,
+          dragHandleColor: OwnerPalette.border,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            side: BorderSide(color: OwnerPalette.border),
+          ),
+        ),
+        tooltipTheme: TooltipThemeData(
+          decoration: BoxDecoration(
+            color: OwnerPalette.drawer,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: OwnerPalette.border.withValues(alpha: 0.35),
+            ),
+          ),
+          textStyle: textTheme.labelMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          preferBelow: true,
+          waitDuration: const Duration(milliseconds: 400),
+          showDuration: const Duration(seconds: 2),
+        ),
+        scrollbarTheme: ScrollbarThemeData(
+          thumbColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.dragged)
+                ? OwnerPalette.inkMuted
+                : OwnerPalette.outline.withValues(alpha: 0.55),
+          ),
+          trackColor: const WidgetStatePropertyAll(Colors.transparent),
+          trackBorderColor: const WidgetStatePropertyAll(Colors.transparent),
+          radius: const Radius.circular(999),
+          thickness: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.hovered) ? 8 : 6,
+          ),
+          thumbVisibility: const WidgetStatePropertyAll(false),
+          trackVisibility: const WidgetStatePropertyAll(false),
+        ),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: OwnerPalette.chili,
+          selectionColor: OwnerPalette.chili.withValues(alpha: 0.22),
+          selectionHandleColor: OwnerPalette.chili,
         ),
         dialogTheme: DialogThemeData(
           backgroundColor: OwnerPalette.surface,
@@ -287,19 +392,118 @@ class OwnerThemeScope extends StatelessWidget {
             color: OwnerPalette.inkMuted,
           ),
         ),
+        menuTheme: MenuThemeData(style: ownerMenuStyle()),
         popupMenuTheme: PopupMenuThemeData(
           color: OwnerPalette.surface,
           surfaceTintColor: Colors.transparent,
+          shadowColor: OwnerPalette.ink.withValues(alpha: 0.18),
+          elevation: 10,
+          menuPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: OwnerPalette.border),
           ),
-          textStyle: textTheme.bodyMedium?.copyWith(color: OwnerPalette.ink),
+          textStyle: textTheme.bodyMedium?.copyWith(
+            color: OwnerPalette.ink,
+            fontWeight: FontWeight.w600,
+          ),
+          iconColor: OwnerPalette.inkMuted,
         ),
       ),
       child: child,
     );
   }
+}
+
+/// Permukaan menu owner bersama untuk dropdown dan popup aksi.
+///
+/// Putih bersih, radius 16, border abu hangat halus, dan shadow lembut
+/// mengikuti redesign A + C. [width] mengunci lebar panel mengikuti field
+/// pemicunya agar menu tidak melebar mengikuti item terpanjang seperti
+/// dropdown Material bawaan.
+MenuStyle ownerMenuStyle({
+  double? width,
+  AlignmentGeometry alignment = AlignmentDirectional.bottomStart,
+}) {
+  return MenuStyle(
+    backgroundColor: const WidgetStatePropertyAll(OwnerPalette.surface),
+    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+    shadowColor: WidgetStatePropertyAll(
+      OwnerPalette.ink.withValues(alpha: 0.18),
+    ),
+    elevation: const WidgetStatePropertyAll(10),
+    side: const WidgetStatePropertyAll(BorderSide(color: OwnerPalette.border)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+    ),
+    alignment: alignment,
+    minimumSize: width == null ? null : WidgetStatePropertyAll(Size(width, 0)),
+    maximumSize: width == null
+        ? null
+        : WidgetStatePropertyAll(Size(width, 360)),
+  );
+}
+
+/// Item menu owner: pill inset radius 10 di dalam panel.
+///
+/// Item terpilih berlatar merah sangat muda dengan teks tegas (check cabai
+/// ditambah pemanggil sebagai trailing icon), bukan blok abu lebar penuh.
+/// Hover/focus netral muda, pressed merah muda, disabled tetap kontras.
+ButtonStyle ownerMenuItemStyle(
+  BuildContext context, {
+  bool selected = false,
+  Color? foreground,
+}) {
+  final textTheme = Theme.of(context).textTheme;
+  final effectiveForeground = foreground ?? OwnerPalette.ink;
+  return ButtonStyle(
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return Colors.transparent;
+      if (states.contains(WidgetState.pressed)) {
+        return OwnerPalette.chiliSoft;
+      }
+      if (selected) return OwnerPalette.menuSelected;
+      if (states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.focused)) {
+        return OwnerPalette.surfaceMuted;
+      }
+      return Colors.transparent;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? OwnerPalette.disabledInk
+          : effectiveForeground,
+    ),
+    iconColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? OwnerPalette.disabledInk
+          : selected
+          ? OwnerPalette.chili
+          : effectiveForeground,
+    ),
+    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    elevation: const WidgetStatePropertyAll(0),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    ),
+    minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+    maximumSize: const WidgetStatePropertyAll(
+      Size(double.infinity, double.infinity),
+    ),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+    textStyle: WidgetStatePropertyAll(
+      textTheme.bodyMedium?.copyWith(
+        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+        height: 1.2,
+      ),
+    ),
+    alignment: AlignmentDirectional.centerStart,
+  );
 }
 
 /// Hero omzet merah cabai untuk Ringkasan dan Laporan.
@@ -383,9 +587,7 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Gagal keluar. Coba lagi.')),
-        );
+        ..showSnackBar(ownerSnackBar('Gagal keluar. Coba lagi.'));
     } finally {
       if (mounted) setState(() => _signingOut = false);
     }
@@ -741,7 +943,11 @@ class _DrawerActionItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
-    final foreground = selected ? OwnerPalette.chiliDark : Colors.white;
+    final foreground = selected
+        ? OwnerPalette.chiliDark
+        : enabled
+        ? Colors.white
+        : OwnerPalette.drawerMuted;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: spacing.sm, vertical: 2),
       child: Material(
@@ -750,6 +956,22 @@ class _DrawerActionItem extends StatelessWidget {
         child: InkWell(
           onTap: enabled ? onTap : null,
           borderRadius: context.radius.mdRadius,
+          // Drawer gelap tidak boleh mewarisi hover/focus terang tema
+          // owner: item tidak aktif berikon/teks putih akan hilang di
+          // latar putih. Item aktif tetap terang dengan foreground merah
+          // gelap, jadi state-nya memakai merah sangat muda.
+          hoverColor: selected
+              ? OwnerPalette.menuSelected
+              : OwnerPalette.drawerHover,
+          focusColor: selected
+              ? OwnerPalette.chiliSoft
+              : OwnerPalette.drawerFocus,
+          highlightColor: selected
+              ? OwnerPalette.chili.withValues(alpha: 0.14)
+              : OwnerPalette.drawerPressed,
+          splashColor: selected
+              ? OwnerPalette.chili.withValues(alpha: 0.18)
+              : Colors.white.withValues(alpha: 0.14),
           child: Semantics(
             button: true,
             selected: selected,
@@ -1303,6 +1525,84 @@ class OwnerSearchField extends StatelessWidget {
   }
 }
 
+/// Chip pilihan owner dengan pergantian warna instan.
+///
+/// ChoiceChip bawaan menganimasikan warna latar saat status terpilih
+/// berubah, sedangkan labelStyle berubah seketika. Kombinasi itu membuat
+/// teks putih sempat tampil di latar putih/terang. Komponen ini mengganti
+/// latar dan teks pada frame yang sama tanpa animasi warna.
+class OwnerChoiceChip extends StatelessWidget {
+  const OwnerChoiceChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = selected ? OwnerPalette.ink : OwnerPalette.surface;
+    final foreground = selected ? Colors.white : OwnerPalette.ink;
+    final shape = StadiumBorder(
+      side: BorderSide(
+        color: selected ? OwnerPalette.ink : OwnerPalette.border,
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: label,
+      onTap: onSelected,
+      child: ExcludeSemantics(
+        child: Material(
+          color: background,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onSelected,
+            overlayColor: WidgetStateProperty.resolveWith((states) {
+              if (!states.contains(WidgetState.pressed) &&
+                  !states.contains(WidgetState.hovered) &&
+                  !states.contains(WidgetState.focused)) {
+                return Colors.transparent;
+              }
+              return selected
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : OwnerPalette.chili.withValues(alpha: 0.08);
+            }),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class OwnerChoiceChips<T> extends StatelessWidget {
   const OwnerChoiceChips({
     super.key,
@@ -1324,25 +1624,10 @@ class OwnerChoiceChips<T> extends StatelessWidget {
       runSpacing: context.spacing.sm,
       children: [
         for (final value in values)
-          ChoiceChip(
-            label: Text(labelFor(value)),
+          OwnerChoiceChip(
+            label: labelFor(value),
             selected: value == selected,
-            showCheckmark: false,
-            backgroundColor: OwnerPalette.surface,
-            selectedColor: OwnerPalette.ink,
-            side: BorderSide(
-              color: value == selected ? OwnerPalette.ink : OwnerPalette.border,
-            ),
-            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: value == selected ? Colors.white : OwnerPalette.ink,
-              fontWeight: FontWeight.w800,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(999),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-            onSelected: (_) => onSelected(value),
+            onSelected: () => onSelected(value),
           ),
       ],
     );
@@ -1595,8 +1880,8 @@ class OwnerSwitchTile extends StatelessWidget {
                 ),
           activeThumbColor: Colors.white,
           activeTrackColor: OwnerPalette.chili,
-          inactiveThumbColor: OwnerPalette.inkMuted,
-          inactiveTrackColor: OwnerPalette.surfaceStrong,
+          inactiveThumbColor: Colors.white,
+          inactiveTrackColor: OwnerPalette.switchTrackOff,
           value: value,
           onChanged: onChanged,
         ),
@@ -1605,7 +1890,15 @@ class OwnerSwitchTile extends StatelessWidget {
   }
 }
 
-class OwnerDropdownField<T> extends StatelessWidget {
+/// Dropdown owner berbasis [MenuAnchor], bukan dropdown Material bawaan.
+///
+/// Dropdown bawaan melebarkan menu mengikuti item terpanjang, menimpa field
+/// dan labelnya dengan item terpilih, dan memberi blok abu lebar penuh tanpa
+/// border/check. Komponen ini membuka panel putih radius 16 tepat di bawah
+/// field, selebar field, dengan item terpilih merah sangat muda + check
+/// cabai. Nilai, urutan pilihan, validator, dan helper tetap sama seperti
+/// sebelumnya; [value] adalah sumber kebenaran dari pemanggil.
+class OwnerDropdownField<T> extends StatefulWidget {
   const OwnerDropdownField({
     super.key,
     required this.label,
@@ -1626,55 +1919,190 @@ class OwnerDropdownField<T> extends StatelessWidget {
   final String? helperText;
 
   @override
+  State<OwnerDropdownField<T>> createState() => _OwnerDropdownFieldState<T>();
+}
+
+class _OwnerDropdownFieldState<T> extends State<OwnerDropdownField<T>> {
+  final _focusNode = FocusNode();
+  bool _isOpen = false;
+  bool _isFocused = false;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
+    final items = widget.items;
+    final value = widget.value;
+    final hasValue = items.contains(value);
+    final displayText = hasValue ? widget.labelFor(value as T) : 'Pilih';
+    final enabled = items.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          widget.label,
+          style: textTheme.labelMedium?.copyWith(
             color: scheme.onSurfaceVariant,
             fontWeight: FontWeight.w700,
           ),
         ),
         SizedBox(height: spacing.xs),
-        DropdownButtonFormField<T>(
+        FormField<T>(
           initialValue: value,
-          isExpanded: true,
-          validator: validator,
-          items: [
-            for (final item in items)
-              DropdownMenuItem<T>(
-                value: item,
-                child: Text(
-                  labelFor(item),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          validator: widget.validator == null
+              ? null
+              : (_) => widget.validator!(value),
+          builder: (field) {
+            final hasError = field.hasError;
+            final emphasized = _isOpen || _isFocused;
+            final borderColor = hasError
+                ? scheme.error
+                : emphasized
+                ? OwnerPalette.ink
+                : scheme.outlineVariant;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final fieldWidth = constraints.hasBoundedWidth
+                        ? constraints.maxWidth
+                        : null;
+                    return MenuAnchor(
+                      childFocusNode: _focusNode,
+                      consumeOutsideTap: true,
+                      crossAxisUnconstrained: false,
+                      alignmentOffset: const Offset(0, 6),
+                      style: ownerMenuStyle(width: fieldWidth),
+                      onOpen: () => setState(() => _isOpen = true),
+                      onClose: () => setState(() => _isOpen = false),
+                      menuChildren: [
+                        for (final item in items)
+                          MenuItemButton(
+                            onPressed: () {
+                              field.didChange(item);
+                              widget.onChanged(item);
+                            },
+                            style: ownerMenuItemStyle(
+                              context,
+                              selected: item == value,
+                            ),
+                            trailingIcon: item == value
+                                ? const Icon(Icons.check_rounded, size: 20)
+                                : null,
+                            child: Text(
+                              widget.labelFor(item),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      builder: (context, controller, child) {
+                        return Semantics(
+                          button: true,
+                          enabled: enabled,
+                          label: widget.label,
+                          value: displayText,
+                          hint: 'Ketuk untuk memilih',
+                          child: ExcludeSemantics(
+                            child: Material(
+                              color: enabled
+                                  ? OwnerPalette.surface
+                                  : OwnerPalette.surfaceMuted,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: borderColor,
+                                  width: emphasized || hasError ? 1.5 : 1,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                focusNode: _focusNode,
+                                onFocusChange: (focused) =>
+                                    setState(() => _isFocused = focused),
+                                onTap: !enabled
+                                    ? null
+                                    : () => controller.isOpen
+                                          ? controller.close()
+                                          : controller.open(),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 52,
+                                  ),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: spacing.lg,
+                                      vertical: spacing.md,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            displayText,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color: enabled && hasValue
+                                                      ? OwnerPalette.ink
+                                                      : OwnerPalette
+                                                            .disabledInk,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                          ),
+                                        ),
+                                        SizedBox(width: spacing.sm),
+                                        AnimatedRotation(
+                                          turns: _isOpen ? 0.5 : 0,
+                                          duration: const Duration(
+                                            milliseconds: 160,
+                                          ),
+                                          child: Icon(
+                                            Icons.expand_more_rounded,
+                                            size: 22,
+                                            color: enabled
+                                                ? OwnerPalette.inkMuted
+                                                : OwnerPalette.disabledInk,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
                 ),
-              ),
-          ],
-          onChanged: onChanged,
-          decoration: InputDecoration(
-            helperText: helperText,
-            helperMaxLines: 3,
-            errorMaxLines: 3,
-            filled: true,
-            fillColor: OwnerPalette.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: scheme.outlineVariant),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: scheme.outlineVariant),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: OwnerPalette.ink, width: 1.5),
-            ),
-          ),
+                if (hasError || widget.helperText != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                    child: Text(
+                      hasError ? field.errorText! : widget.helperText!,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: hasError ? scheme.error : OwnerPalette.inkMuted,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1741,10 +2169,8 @@ Future<bool> showOwnerConfirmDialog(
           FilledButton(
             style: destructive
                 ? FilledButton.styleFrom(
-                    backgroundColor: Theme.of(dialogContext).colorScheme.error,
-                    foregroundColor: Theme.of(dialogContext)
-                        .colorScheme
-                        .onError,
+                    backgroundColor: OwnerPalette.chiliDark,
+                    foregroundColor: Colors.white,
                   )
                 : null,
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -1757,10 +2183,66 @@ Future<bool> showOwnerConfirmDialog(
   return result ?? false;
 }
 
+/// Snackbar owner eksplisit.
+///
+/// ScaffoldMessenger berada di atas [OwnerThemeScope], jadi style tidak boleh
+/// bergantung pada snackBarTheme lokal saja; token owner ditulis langsung agar
+/// tidak kembali cokelat-krem global.
+SnackBar ownerSnackBar(String message) {
+  return SnackBar(
+    content: Text(message, style: const TextStyle(color: Colors.white)),
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: OwnerPalette.drawer,
+    elevation: 6,
+    margin: const EdgeInsets.all(16),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: OwnerPalette.border.withValues(alpha: 0.35)),
+    ),
+  );
+}
+
 void showOwnerMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(ownerSnackBar(message));
+}
+
+/// Tombol naik/turun urutan owner: persegi radius 12, bukan lingkaran
+/// outlined Material bawaan.
+class OwnerSortButton extends StatelessWidget {
+  const OwnerSortButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.outlined(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon),
+      iconSize: 20,
+      style: IconButton.styleFrom(
+        backgroundColor: OwnerPalette.surface,
+        disabledBackgroundColor: OwnerPalette.surfaceMuted,
+        foregroundColor: OwnerPalette.ink,
+        disabledForegroundColor: OwnerPalette.disabledInk,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.all(12),
+        side: BorderSide(
+          color: onPressed == null ? OwnerPalette.border : OwnerPalette.outline,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
 }
 
 // Dipakai agar import AppTextField tetap menjadi komponen form canonical di

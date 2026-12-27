@@ -485,15 +485,15 @@ class _GroupRow extends StatelessWidget {
                 variant: AppButtonVariant.secondary,
                 onPressed: busy ? null : onEdit,
               ),
-              IconButton.outlined(
+              OwnerSortButton(
                 tooltip: 'Naikkan urutan ${group.name}',
                 onPressed: busy || !canMoveUp ? null : onMoveUp,
-                icon: const Icon(Icons.arrow_upward_rounded),
+                icon: Icons.arrow_upward_rounded,
               ),
-              IconButton.outlined(
+              OwnerSortButton(
                 tooltip: 'Turunkan urutan ${group.name}',
                 onPressed: busy || !canMoveDown ? null : onMoveDown,
-                icon: const Icon(Icons.arrow_downward_rounded),
+                icon: Icons.arrow_downward_rounded,
               ),
               AppButton(
                 label: 'Hapus',
@@ -666,15 +666,15 @@ class _OptionRow extends StatelessWidget {
                 ),
                 onPressed: busy ? null : onEdit,
               ),
-              IconButton.outlined(
+              OwnerSortButton(
                 tooltip: 'Naikkan urutan ${option.name}',
                 onPressed: busy ? null : onMoveUp,
-                icon: const Icon(Icons.arrow_upward_rounded),
+                icon: Icons.arrow_upward_rounded,
               ),
-              IconButton.outlined(
+              OwnerSortButton(
                 tooltip: 'Turunkan urutan ${option.name}',
                 onPressed: busy ? null : onMoveDown,
-                icon: const Icon(Icons.arrow_downward_rounded),
+                icon: Icons.arrow_downward_rounded,
               ),
               AppButton(
                 label: 'Hapus',
