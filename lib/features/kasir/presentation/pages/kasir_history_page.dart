@@ -511,14 +511,22 @@ class _KasirHistoryCard extends StatelessWidget {
   final PlacedOrder order;
   final VoidCallback onDetail;
 
-  String get _paymentLabel {
-    final status =
-        order.status == 'completed' &&
-            (order.paymentStatus == 'unpaid' ||
-                order.paymentStatus == 'waiting_confirmation')
-        ? 'Belum Lunas'
-        : kasirPaymentStatusLabel(order.paymentStatus);
-    return '${kasirPaymentMethodLabel(order.paymentMethod)} • $status';
+  String get _fulfillmentLabel {
+    return switch (order.fulfillment) {
+      'delivery' => 'Delivery',
+      'pickup' => 'Pickup',
+      _ => order.fulfillment,
+    };
+  }
+
+  String get _paymentStatusLabel {
+    return switch (order.paymentStatus) {
+      'paid' => 'Lunas',
+      'waiting_confirmation' => 'Menunggu konfirmasi',
+      'unpaid' => 'Belum lunas',
+      'refunded' => 'Dikembalikan',
+      _ => kasirPaymentStatusLabel(order.paymentStatus),
+    };
   }
 
   @override
@@ -526,121 +534,225 @@ class _KasirHistoryCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
+    final cancelled = order.status == 'cancelled';
+    final statusColor = cancelled ? scheme.error : context.statusColors.success;
     final code = order.orderNumber.isNotEmpty
         ? '#${order.orderNumber}'
         : '#${order.id}';
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-
-    final codeText = Text(
-      code,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
-    );
-    final totalText = Text(
-      formatRupiah(order.total),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTypography.price.copyWith(
-        color: order.status == 'cancelled'
-            ? scheme.onSurfaceVariant
-            : scheme.primary,
-      ),
-    );
 
     return Container(
-      padding: EdgeInsets.all(spacing.lg),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
         borderRadius: context.radius.lgRadius,
         border: Border.all(color: scheme.outlineVariant),
         boxShadow: context.elevation.card,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (stacked) ...[
-            codeText,
-            SizedBox(height: spacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: KasirOrderStatusPill(order: order),
-            ),
-          ] else
-            Row(
-              children: [
-                Expanded(child: codeText),
-                SizedBox(width: spacing.sm),
-                KasirOrderStatusPill(order: order),
-              ],
-            ),
-          SizedBox(height: spacing.sm),
-          Text(
-            kasirAbsoluteTimeLabel(order.createdAt),
-            style: textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          SizedBox(height: spacing.md),
-          Text(
-            kasirOrderRecipientName(order),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.titleMedium,
-          ),
-          SizedBox(height: spacing.xs),
-          Text(
-            kasirOrderFulfillmentLabel(order),
-            style: textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          SizedBox(height: spacing.xs),
-          Text(
-            _paymentLabel,
-            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: spacing.md),
-          if (stacked) ...[
-            Text(
-              'Total Tagihan',
-              style: textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              label: 'Status pesanan: ${kasirOrderStatusLabel(order)}',
+              child: ExcludeSemantics(
+                child: SizedBox(
+                  key: ValueKey('kasir-history-status-rail-${order.id}'),
+                  width: 5,
+                  child: ColoredBox(color: statusColor),
+                ),
               ),
             ),
-            SizedBox(height: spacing.xs),
-            totalText,
-          ] else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Total Tagihan',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  spacing.md,
+                  spacing.md,
+                  spacing.md,
+                  spacing.md,
                 ),
-                SizedBox(width: spacing.sm),
-                totalText,
-              ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                kasirAbsoluteTimeLabel(order.createdAt),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              SizedBox(height: spacing.xs),
+                              Text(
+                                kasirOrderRecipientName(order),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(height: spacing.xs / 2),
+                              Text(
+                                code,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: spacing.md),
+                        Flexible(
+                          child: Align(
+                            alignment: Alignment.topRight,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  key: ValueKey(
+                                    'kasir-history-status-${order.id}',
+                                  ),
+                                  kasirOrderStatusLabel(order),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.end,
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: spacing.xs),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    key: ValueKey(
+                                      'kasir-history-total-${order.id}',
+                                    ),
+                                    formatRupiah(order.total),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    textAlign: TextAlign.end,
+                                    style: AppTypography.price.copyWith(
+                                      color: cancelled
+                                          ? scheme.onSurfaceVariant
+                                          : scheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: spacing.md),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: scheme.outlineVariant),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.only(top: spacing.sm + 2),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _KasirHistoryMetadataColumn(
+                                label: 'Pengambilan',
+                                value: _fulfillmentLabel,
+                              ),
+                            ),
+                            SizedBox(width: spacing.sm),
+                            Expanded(
+                              child: _KasirHistoryMetadataColumn(
+                                label: 'Pembayaran',
+                                value: kasirPaymentMethodLabel(
+                                  order.paymentMethod,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: spacing.sm),
+                            Expanded(
+                              child: _KasirHistoryMetadataColumn(
+                                label: 'Status bayar',
+                                value: _paymentStatusLabel,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: spacing.md),
+                    SizedBox(
+                      height: 38,
+                      child: AppButton(
+                        label: 'Detail Pesanan',
+                        icon: Icons.visibility_outlined,
+                        variant: AppButtonVariant.secondary,
+                        expand: true,
+                        labelMaxLines: 1,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: spacing.md,
+                          vertical: spacing.xs,
+                        ),
+                        onPressed: onDetail,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          SizedBox(height: spacing.md),
-          AppButton(
-            label: 'Detail Pesanan',
-            icon: Icons.visibility_outlined,
-            variant: AppButtonVariant.neutral,
-            expand: true,
-            labelMaxLines: 1,
-            padding: EdgeInsets.symmetric(
-              horizontal: spacing.md,
-              vertical: spacing.sm,
-            ),
-            onPressed: onDetail,
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _KasirHistoryMetadataColumn extends StatelessWidget {
+  const _KasirHistoryMetadataColumn({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final spacing = context.spacing;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.7,
+          ),
+        ),
+        SizedBox(height: spacing.xs / 2),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
     );
   }
 }

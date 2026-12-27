@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/core/ui/app_category_chip.dart';
+import 'package:lokuak/core/ui/app_button.dart';
 import 'package:lokuak/features/kasir/domain/entities/kasir_pickup_payment.dart';
 import 'package:lokuak/features/kasir/domain/repositories/kasir_repository.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_history_page.dart';
@@ -49,6 +50,7 @@ PlacedOrder _order({
   required String status,
   required String paymentStatus,
   String paymentMethod = 'cash',
+  String fulfillment = 'pickup',
   String customerName = 'Ayu Lestari',
   String itemName = 'Seblak Original',
   int total = 14000,
@@ -64,7 +66,7 @@ PlacedOrder _order({
     status: status,
     paymentStatus: paymentStatus,
     paymentMethod: paymentMethod,
-    fulfillment: 'pickup',
+    fulfillment: fulfillment,
     customerName: customerName,
     subtotal: total,
     deliveryFee: 0,
@@ -218,8 +220,16 @@ void main() {
     expect(find.text('2'), findsWidgets);
     expect(find.text('Rp 22.000'), findsWidgets);
     expect(find.text('Rp 72.000'), findsNothing);
-    expect(find.text('Tunai • Belum Lunas'), findsOneWidget);
-    expect(find.text('QRIS • Sudah Bayar'), findsOneWidget);
+    expect(find.text('PENGAMBILAN'), findsNWidgets(3));
+    expect(find.text('PEMBAYARAN'), findsNWidgets(3));
+    expect(find.text('STATUS BAYAR'), findsNWidgets(3));
+    expect(find.text('Pickup'), findsNWidgets(3));
+    expect(find.text('Tunai'), findsNWidgets(2));
+    expect(find.text('QRIS'), findsOneWidget);
+    expect(find.text('Lunas'), findsNWidgets(2));
+    expect(find.text('Belum lunas'), findsOneWidget);
+    expect(find.textContaining('•'), findsNothing);
+    expect(find.text('Detail Pesanan'), findsNWidgets(3));
     for (final label in [
       'Dashboard',
       'Pesanan',
@@ -229,6 +239,114 @@ void main() {
     ]) {
       expect(find.text(label), findsWidgets);
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'card ledger selesai lunas dan batal belum lunas membuka detail',
+    (tester) async {
+      await _pump(
+        tester,
+        _FakeKasirRepository([
+          _order(
+            id: 'selesai-ledger',
+            status: 'completed',
+            paymentStatus: 'paid',
+            paymentMethod: 'qris',
+            fulfillment: 'delivery',
+            customerName: 'Pelanggan Dengan Nama Yang Sangat Panjang Sekali',
+            total: 123456789,
+            updatedAt: DateTime(2026, 12, 20, 2, 28),
+          ),
+          _order(
+            id: 'batal-ledger',
+            status: 'cancelled',
+            paymentStatus: 'unpaid',
+            updatedAt: DateTime(2026, 12, 19, 22, 38),
+          ),
+        ]),
+        size: const Size(320, 1200),
+      );
+
+      expect(find.text('Selesai'), findsWidgets);
+      expect(find.text('Dibatalkan'), findsWidgets);
+      expect(find.text('Delivery'), findsOneWidget);
+      expect(find.text('Pickup'), findsOneWidget);
+      expect(find.text('QRIS'), findsOneWidget);
+      expect(find.text('Tunai'), findsOneWidget);
+      expect(find.text('Lunas'), findsOneWidget);
+      expect(find.text('Belum lunas'), findsOneWidget);
+      expect(find.textContaining('•'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('kasir-history-status-rail-selesai-ledger')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('kasir-history-status-rail-batal-ledger')),
+        findsOneWidget,
+      );
+
+      final statusFinder = find.byKey(
+        const ValueKey('kasir-history-status-selesai-ledger'),
+      );
+      final totalFinder = find.byKey(
+        const ValueKey('kasir-history-total-selesai-ledger'),
+      );
+      final cancelledTotalFinder = find.byKey(
+        const ValueKey('kasir-history-total-batal-ledger'),
+      );
+      final detailButtonFinder = find.byType(AppButton).first;
+      expect(statusFinder, findsOneWidget);
+      expect(totalFinder, findsOneWidget);
+      expect(cancelledTotalFinder, findsOneWidget);
+      final detailButtonRight = tester.getTopRight(detailButtonFinder).dx;
+      expect(
+        tester.getTopRight(statusFinder).dx,
+        closeTo(detailButtonRight, 0.5),
+      );
+      expect(
+        tester.getTopRight(totalFinder).dx,
+        closeTo(detailButtonRight, 0.5),
+      );
+      expect(
+        tester.widget<Text>(totalFinder).style?.color,
+        AppTheme.light.colorScheme.primary,
+      );
+      expect(
+        tester.widget<Text>(cancelledTotalFinder).style?.color,
+        AppTheme.light.colorScheme.onSurfaceVariant,
+      );
+
+      final detailButtons = find.text('Detail Pesanan');
+      expect(detailButtons, findsNWidgets(2));
+      expect(tester.getSize(detailButtons.first).height, lessThanOrEqualTo(38));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(detailButtons.first);
+      await tester.pumpAndSettle();
+      expect(find.text('Detail selesai-ledger'), findsOneWidget);
+    },
+  );
+
+  testWidgets('card ledger menunggu konfirmasi tanpa dot pemisah', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _FakeKasirRepository([
+        _order(
+          id: 'menunggu-konfirmasi',
+          status: 'completed',
+          paymentStatus: 'waiting_confirmation',
+          paymentMethod: 'qris',
+        ),
+      ]),
+      size: const Size(320, 900),
+    );
+
+    expect(find.text('Menunggu konfirmasi'), findsOneWidget);
+    expect(find.text('Detail Pesanan'), findsOneWidget);
+    expect(find.textContaining('•'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

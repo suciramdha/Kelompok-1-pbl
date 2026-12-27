@@ -130,3 +130,4 @@ tempat.
 | 2026-12-19 | Halaman Bayar Kasir pickup diimplementasikan lokal: route `/kasir/payment`, poster QRIS statis resmi merchant terpasang utuh, tunai dengan kembalian, migrasi RPC pickup belum diterapkan ke dev |
 | 2026-12-20 | Migrasi Bayar `20261219185521_kasir_pickup_payment` diterapkan ke Supabase dev lewat OpenCode MCP dan terverifikasi read-only; tes pembayaran nyata dan HP fisik belum dilakukan |
 | 2026-12-20 | Catatan Waktu Riwayat/detail kasir menampilkan uang diterima dan kembalian untuk pembayaran tunai lunas yang nominalnya tercatat; QRIS dan data lama tanpa nominal tidak menampilkan angka karangan |
+| 2026-12-26 | Card Riwayat Kasir direvisi lokal menjadi ledger berkolom dengan rel status dan tombol Detail Pesanan ramping; halaman kasir lain tidak berubah |
