@@ -18,9 +18,17 @@ const _maxContentWidth = 600.0;
 /// kartu rincian, lalu aksi di aliran gulir — meniru ritme halaman Detail
 /// Pesanan pelanggan.
 class KasirOrderDetailPage extends ConsumerStatefulWidget {
-  const KasirOrderDetailPage({super.key, required this.orderId});
+  const KasirOrderDetailPage({
+    super.key,
+    required this.orderId,
+    this.readOnly = false,
+  });
 
   final String orderId;
+
+  /// Mode laporan owner: detail hanya dibaca, tanpa aksi status,
+  /// pembayaran, atau WhatsApp.
+  final bool readOnly;
 
   @override
   ConsumerState<KasirOrderDetailPage> createState() =>
@@ -58,7 +66,7 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(AppRoutes.kasir);
+      context.go(widget.readOnly ? AppRoutes.ownerReports : AppRoutes.kasir);
     }
   }
 
@@ -216,7 +224,8 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
         order.fulfillment == 'pickup' &&
         !order.isPaid;
     final showActions =
-        nextAction != null || canConfirmPayment || _errorMessage != null;
+        !widget.readOnly &&
+        (nextAction != null || canConfirmPayment || _errorMessage != null);
     final orderCode = order.orderNumber.isNotEmpty
         ? '#${order.orderNumber}'
         : '#${order.id}';
@@ -243,15 +252,24 @@ class _KasirOrderDetailPageState extends ConsumerState<KasirOrderDetailPage> {
                   spacing.xl,
                 ),
                 children: [
-                  KasirOrderStatusSection(order: order),
+                  KasirOrderStatusSection(
+                    order: order,
+                    readOnly: widget.readOnly,
+                  ),
                   SizedBox(height: spacing.lg),
-                  KasirOrderCustomerSection(order: order),
+                  KasirOrderCustomerSection(
+                    order: order,
+                    showWhatsApp: !widget.readOnly,
+                  ),
                   if (hasOrderNote) ...[
                     SizedBox(height: spacing.lg),
                     KasirOrderNoteSection(note: orderNote),
                   ],
                   SizedBox(height: spacing.lg),
-                  KasirOrderSummarySection(order: order),
+                  KasirOrderSummarySection(
+                    order: order,
+                    readOnly: widget.readOnly,
+                  ),
                   if (order.status == 'completed' ||
                       order.status == 'cancelled') ...[
                     SizedBox(height: spacing.lg),

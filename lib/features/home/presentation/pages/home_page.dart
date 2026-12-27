@@ -136,35 +136,31 @@ class _HomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final featured = data.featured;
+    final effectiveSelected = data.categories.contains(selected)
+        ? selected
+        : HomeCategory.all;
+    final showFeatured =
+        featured != null &&
+        (effectiveSelected.isAll ||
+            effectiveSelected.id == featured.category.id);
     final sections = <Widget>[
-      if (featured != null &&
-          (selected == HomeCategory.all ||
-              selected == HomeCategory.seblak)) ...[
+      if (showFeatured) ...[
         _FeaturedSection(dish: featured, onTap: () => onDishTap(featured)),
         SizedBox(height: context.spacing.lg),
       ],
-      if (selected == HomeCategory.all || selected == HomeCategory.food)
-        ..._section(
-          context,
-          category: HomeCategory.food,
-          title: 'Makanan & Menu Pedas',
-          icon: Icons.restaurant_menu_rounded,
-        ),
-      if (selected == HomeCategory.all || selected == HomeCategory.snack)
-        ..._section(
-          context,
-          category: HomeCategory.snack,
-          title: 'Camilan Renyah & Teman Ngedot',
-          icon: Icons.cookie_outlined,
-          layout: MenuSectionLayout.snackGrid,
-        ),
-      if (selected == HomeCategory.all || selected == HomeCategory.drink)
-        ..._section(
-          context,
-          category: HomeCategory.drink,
-          title: 'Pereda Pedas & Minuman Segar',
-          icon: Icons.local_drink_outlined,
-        ),
+      for (final category in data.categories)
+        if (!category.isAll &&
+            (effectiveSelected.isAll || effectiveSelected.id == category.id))
+          ..._section(
+            context,
+            category: category,
+            title: _sectionTitle(category),
+            icon: _sectionIcon(category),
+            layout: category.slug == 'cemilan'
+                ? MenuSectionLayout.snackGrid
+                : MenuSectionLayout.list,
+            excludeDishId: showFeatured ? featured.id : null,
+          ),
     ];
 
     return Column(
@@ -198,7 +194,7 @@ class _HomeContent extends StatelessWidget {
                   SliverToBoxAdapter(
                     child: CategoryFilterBar(
                       categories: data.categories,
-                      selected: selected,
+                      selected: effectiveSelected,
                       onSelected: onFilter,
                     ),
                   ),
@@ -234,14 +230,32 @@ class _HomeContent extends StatelessWidget {
     );
   }
 
+  String _sectionTitle(HomeCategory category) => switch (category.slug) {
+    'makanan' => 'Makanan & Menu Pedas',
+    'cemilan' => 'Camilan Renyah & Teman Ngedot',
+    'minuman' => 'Pereda Pedas & Minuman Segar',
+    _ => category.label,
+  };
+
+  IconData _sectionIcon(HomeCategory category) => switch (category.slug) {
+    'seblak' => Icons.soup_kitchen_rounded,
+    'makanan' => Icons.restaurant_menu_rounded,
+    'cemilan' => Icons.cookie_outlined,
+    'minuman' => Icons.local_drink_outlined,
+    _ => Icons.restaurant_rounded,
+  };
+
   List<Widget> _section(
     BuildContext context, {
     required HomeCategory category,
     required String title,
     required IconData icon,
     MenuSectionLayout layout = MenuSectionLayout.list,
+    String? excludeDishId,
   }) {
-    final dishes = data.dishesByCategory[category] ?? const <DishModel>[];
+    final dishes = (data.dishesByCategory[category] ?? const <DishModel>[])
+        .where((dish) => dish.id != excludeDishId)
+        .toList();
     if (dishes.isEmpty) return const [];
     return [
       MenuSection(

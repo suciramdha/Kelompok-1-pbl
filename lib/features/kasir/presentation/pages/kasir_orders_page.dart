@@ -13,6 +13,7 @@ import '../providers/kasir_providers.dart';
 import '../widgets/kasir_bottom_nav.dart';
 import '../widgets/kasir_failure_message.dart';
 import '../widgets/kasir_order_card.dart';
+import '../widgets/owner_return_banner.dart';
 
 const double _maxContentWidth = 600;
 
@@ -416,6 +417,7 @@ class _KasirOrdersPageState extends ConsumerState<KasirOrdersPage> {
                     ],
                   ),
                 ),
+                const OwnerReturnBanner(),
                 if (data != null) ...[
                   SizedBox(height: spacing.md),
                   _filterBar(searched),

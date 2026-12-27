@@ -176,4 +176,10 @@ const drinkDishes = <DishModel>[
   ),
 ];
 
-const categories = HomeCategory.values;
+const categories = <HomeCategory>[
+  HomeCategory.all,
+  HomeCategory.seblak,
+  HomeCategory.food,
+  HomeCategory.snack,
+  HomeCategory.drink,
+];

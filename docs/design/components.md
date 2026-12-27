@@ -33,19 +33,25 @@ sengaja tidak digunakan.
 | Login | `2be9f4282c89493fb5f8e8ed9a56a96c` | `/login` | active |
 | Register | `c9cd2df561ef42a4bfd2f478c22d3a93` | `/register` | active |
 | Setup konfigurasi Supabase | — (layar turunan) | app start | active |
-| Placeholder Staf | — (layar turunan) | `/staff` | active; placeholder owner |
+| Owner lama | — (route lama) | `/staff` | redirect guard ke `/owner` |
 | Dashboard Kasir POS (Papan Pesanan Kasir) | `0fa193bf69ca4a7190514f0bcadcd088` | `/kasir` | active |
 | Pesanan Kasir | `484fe3f168234d94acfc9cb88338606a` | `/kasir/orders` | active |
 | Riwayat Kasir | — (layar turunan) | `/kasir/history` | active |
 | Detail Pesanan Kasir | — (layar turunan) | `/kasir/:id` | active |
-| Kelola Menu Owner | — (layar turunan) | `/owner` | rencana |
+| Ringkasan Owner | — (layar turunan) | `/owner` | active lokal; drawer dashboard |
+| Menu Owner | — (layar turunan) | `/owner/menu` | active lokal; CRUD + habis/unggulan |
+| Kategori Owner | — (layar turunan) | `/owner/categories` | active lokal; CRUD + urutan |
+| Opsi & Topping Owner | — (layar turunan) | `/owner/options` | active lokal; grup + opsi |
+| Laporan Penjualan Owner | — (layar turunan) | `/owner/reports` | active lokal; detail baca-saja |
+| Pengaturan Outlet Owner | — (layar turunan) | `/owner/outlet` | active lokal; koordinat + delivery/biaya |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
 
 Kelola Alamat adalah layar turunan non-Stitch; referensi layout berasal dari
 screenshot pengguna dan diadaptasi ke token Seblak Lokuak. Dashboard Kasir POS
 memiliki screen Stitch tersendiri dan memakai token Seblak Lokuak. Owner
 adalah layar turunan: bentuknya wajib disetujui sebelum coding, memakai
-token yang ada, dan tidak menambah kosakata visual baru. **Jangan
+token yang ada, dan tidak menambah kosakata visual baru. Owner memakai
+drawer hamburger ala dashboard web tanpa bottom bar. **Jangan
 implementasikan** screen hidden legacy.
 
 ---
@@ -154,7 +160,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | auth | `RegisterPage` | `lib/features/auth/presentation/pages/register_page.dart` | ada; `/register`, password min. 8 + konfirmasi, Google nonaktif |
 | auth | `AuthHeader`, `AuthPasswordField`, `AuthErrorBanner`, `AuthInfoBanner`, `AuthDivider`, `AuthGoogleButton`, `AuthBottomSwitch` | `lib/features/auth/presentation/widgets/auth_form_widgets.dart` | ada; widget form bersama Login/Register + validator/copy auth |
 | setup | `SupabaseSetupPage` | `lib/features/setup/presentation/supabase_setup_page.dart` | ada; tampil saat konfigurasi Supabase kosong |
-| staff | `StaffPlaceholderPage` | `lib/features/staff/presentation/staff_placeholder_page.dart` | ada; placeholder `/staff` untuk `owner` |
+| owner | `OwnerShell` | `lib/features/owner/presentation/widgets/owner_widgets.dart` | ada lokal; app bar hamburger + drawer Operasional/Katalog/Bisnis/Akun, badge Mode Kasir/Menu, tanpa bottom bar |
 | payment | `QrisPaymentPage` | `lib/features/payment/presentation/pages/qris_payment_page.dart` | ada; `/cart/payment`, QR dinamis dari total keranjang + state loading/siap/error/sukses |
 | payment | `QrisSummaryCard` | `lib/features/payment/presentation/widgets/qris_summary_card.dart` | ada; `Total Pembayaran` + nominal primary + penanda nominal otomatis |
 | payment | `QrisCard` | `lib/features/payment/presentation/widgets/qris_card.dart` | ada; QR hitam-putih di bidang putih, quiet zone, 248 dp turun saat text scale besar |
@@ -185,7 +191,13 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | kasir | `KasirOrderSummarySection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; kartu rincian meniru `OrderDetailSummaryCard`: kepala rincian + keadaan bayar kata polos (Sudah Bayar/Menunggu Konfirmasi Pembayaran/Belum Dibayar) + metode, item memakai `OrderItemRow` bersama, blok tagihan dengan panduan pembayaran, rincian biaya sekunder, total menonjol |
 | kasir | `KasirOrderNoteSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; catatan seluruh pesanan sebagai strip `surfaceContainerLow` polos di atas kartu rincian |
 | kasir | `KasirOrderDetailActions` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; aksi di aliran gulir meniru `OrderDetailActions`: langkah status primer, Bayar di Outlet untuk pickup/Konfirmasi Bayar delivery sekunder, Selesai pickup belum lunas nonaktif dengan penjelasan; error aksi inline di atas tombol |
-| owner | `OwnerMenuPage` | `lib/features/owner/presentation/pages/owner_menu_page.dart` | rencana; M7, menunggu design Stitch owner disetujui pengguna |
+| owner | `OwnerSummaryPage` | `lib/features/owner/presentation/pages/owner_summary_page.dart` | ada lokal; omzet lunas hari ini, operasional, katalog/outlet, terlaris, pesanan terbaru, aksi cepat |
+| owner | `OwnerMenuPage`, `OwnerMenuFormPage` | `lib/features/owner/presentation/pages/owner_menu_pages.dart` | ada lokal; cari/filter/urutan, habis/unggulan, form URL gambar + grup/opsi |
+| owner | `OwnerCategoriesPage`, `OwnerCategoryFormPage` | `lib/features/owner/presentation/pages/owner_category_pages.dart` | ada lokal; aktif/nonaktif, naik/turun, hapus hanya kosong |
+| owner | `OwnerOptionsPage`, form grup/opsi | `lib/features/owner/presentation/pages/owner_option_pages.dart` | ada lokal; dua bagian grup dan opsi, validasi min/max/tipe |
+| owner | `OwnerReportsPage`, `OwnerReportDetailPage` | `lib/features/owner/presentation/pages/owner_reports_page.dart` | ada lokal; periode, rincian lunas, terlaris, transaksi, detail baca-saja |
+| owner | `OwnerOutletPage` | `lib/features/owner/presentation/pages/owner_outlet_page.dart` | ada lokal; identitas, peta/koordinat, delivery dan biaya, konfirmasi simpan |
+| kasir | `OwnerReturnBanner` | `lib/features/kasir/presentation/widgets/owner_return_banner.dart` | ada lokal; hanya akun owner di Mode Kasir, tombol Kembali ke Owner |
 
 Catatan: `AddressMapPickerPage` memakai tile raster OSM dengan filter
 desaturasi; tidak ada Google Maps atau API key. Atribusi OSM wajib terlihat.

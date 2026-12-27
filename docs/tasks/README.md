@@ -131,3 +131,4 @@ tempat.
 | 2026-12-20 | Migrasi Bayar `20261219185521_kasir_pickup_payment` diterapkan ke Supabase dev lewat OpenCode MCP dan terverifikasi read-only; tes pembayaran nyata dan HP fisik belum dilakukan |
 | 2026-12-20 | Catatan Waktu Riwayat/detail kasir menampilkan uang diterima dan kembalian untuk pembayaran tunai lunas yang nominalnya tercatat; QRIS dan data lama tanpa nominal tidak menampilkan angka karangan |
 | 2026-12-26 | Card Riwayat Kasir direvisi lokal menjadi ledger berkolom dengan rel status dan tombol Detail Pesanan ramping; halaman kasir lain tidak berubah |
+| 2026-12-26 | Owner diimplementasikan lokal: drawer Ringkasan/Mode Kasir/Menu/Kategori/Opsi & Topping/Laporan/Pengaturan Outlet, CRUD katalog, Beranda kategori dinamis, laporan baca-saja; foto via URL, tanpa akun staf/jam buka/upload, belum commit/push/tes akun owner live/HP fisik |

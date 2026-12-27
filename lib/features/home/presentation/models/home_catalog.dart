@@ -11,36 +11,43 @@ class HomeCatalog {
   });
 
   factory HomeCatalog.fromSnapshot(CatalogSnapshot snapshot) {
-    final categoryBySlug = <String, HomeCategory>{};
-    final categories = <HomeCategory>[HomeCategory.all];
-    for (final category in snapshot.categories) {
-      final mapped = _categoryFor(category.slug);
-      if (mapped == null || categories.contains(mapped)) continue;
-      categories.add(mapped);
-      categoryBySlug[category.id] = mapped;
-    }
+    final sortedCategories = [...snapshot.categories]
+      ..sort((a, b) {
+        final bySort = a.sortOrder.compareTo(b.sortOrder);
+        return bySort != 0 ? bySort : a.name.compareTo(b.name);
+      });
+    final categoryById = <String, HomeCategory>{
+      for (final category in sortedCategories)
+        category.id: HomeCategory(
+          id: category.id,
+          slug: category.slug,
+          label: category.name,
+          sortOrder: category.sortOrder,
+        ),
+    };
 
     final dishesByCategory = <HomeCategory, List<DishModel>>{};
-    for (final entry in snapshot.menusByCategoryId.entries) {
-      final mapped = categoryBySlug[entry.key];
-      if (mapped == null) continue;
-      final dishes = <DishModel>[];
-      for (final summary in entry.value) {
-        final dish = _dish(summary, mapped);
-        if (dish != null) dishes.add(dish);
-      }
-      if (dishes.isNotEmpty) dishesByCategory[mapped] = dishes;
+    for (final category in sortedCategories) {
+      final info = categoryById[category.id]!;
+      final summaries = snapshot.menusByCategoryId[category.id] ?? const [];
+      final dishes = [for (final summary in summaries) _dish(summary, info)];
+      if (dishes.isNotEmpty) dishesByCategory[info] = dishes;
     }
 
     DishModel? featured;
     final featuredSummary = snapshot.featured;
     if (featuredSummary != null) {
-      final mapped = categoryBySlug[featuredSummary.menu.categoryId];
-      if (mapped != null) featured = _dish(featuredSummary, mapped);
+      final info = categoryById[featuredSummary.menu.categoryId];
+      if (info != null) featured = _dish(featuredSummary, info);
     }
 
     return HomeCatalog(
-      categories: categories,
+      categories: [
+        HomeCategory.all,
+        for (final category in sortedCategories)
+          if (dishesByCategory.containsKey(categoryById[category.id]))
+            categoryById[category.id]!,
+      ],
       dishesByCategory: dishesByCategory,
       featured: featured,
     );
@@ -52,15 +59,7 @@ class HomeCatalog {
 
   bool get isEmpty => dishesByCategory.isEmpty && featured == null;
 
-  static HomeCategory? _categoryFor(String slug) => switch (slug) {
-    'seblak' => HomeCategory.seblak,
-    'makanan' => HomeCategory.food,
-    'cemilan' => HomeCategory.snack,
-    'minuman' => HomeCategory.drink,
-    _ => null,
-  };
-
-  static DishModel? _dish(CatalogMenuSummary summary, HomeCategory category) {
+  static DishModel _dish(CatalogMenuSummary summary, HomeCategory category) {
     final menu = summary.menu;
     return DishModel(
       id: menu.slug,

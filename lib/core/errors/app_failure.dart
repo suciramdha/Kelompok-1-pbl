@@ -38,6 +38,18 @@ final class ValidationFailed extends AppFailure {
   const ValidationFailed();
 }
 
+/// Slug/nilai unik sudah dipakai data lain.
+final class SlugConflict extends AppFailure {
+  const SlugConflict();
+}
+
+/// Menu tersimpan, tetapi sebagian tautan opsi belum berhasil disimpan.
+final class OwnerPartialSaveFailure extends AppFailure {
+  const OwnerPartialSaveFailure(this.menuId);
+
+  final String menuId;
+}
+
 /// RLS menolak operasi.
 final class PermissionDenied extends AppFailure {
   const PermissionDenied();

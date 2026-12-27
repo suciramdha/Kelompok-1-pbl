@@ -11,8 +11,25 @@ abstract final class AppRoutes {
   static const profileAddressEdit = '/profile/addresses/:id/edit';
   static const profileAddressPicker = '/profile/addresses/picker';
 
-  /// Halaman placeholder owner sampai layar M6 selesai.
+  /// Route lama owner; diarahkan ke [owner] oleh guard router.
   static const staff = '/staff';
+
+  static const owner = '/owner';
+  static const ownerMenu = '/owner/menu';
+  static const ownerMenuNew = '/owner/menu/new';
+  static const ownerMenuEdit = '/owner/menu/:id/edit';
+  static const ownerCategories = '/owner/categories';
+  static const ownerCategoryNew = '/owner/categories/new';
+  static const ownerCategoryEdit = '/owner/categories/:id/edit';
+  static const ownerOptions = '/owner/options';
+  static const ownerOptionGroupNew = '/owner/options/groups/new';
+  static const ownerOptionGroupEdit = '/owner/options/groups/:id/edit';
+  static const ownerOptionNew = '/owner/options/new';
+  static const ownerOptionEdit = '/owner/options/:id/edit';
+  static const ownerReports = '/owner/reports';
+  static const ownerReportDetail = '/owner/reports/:id';
+  static const ownerOutlet = '/owner/outlet';
+  static const ownerOutletMap = '/owner/outlet/map';
 
   /// Dashboard kasir POS (M6).
   static const kasir = '/kasir';
@@ -45,4 +62,21 @@ abstract final class AppRoutes {
 
   static String addressEditPath(String id) =>
       '/profile/addresses/${Uri.encodeComponent(id)}/edit';
+
+  static String ownerMenuEditPath(String id) =>
+      '/owner/menu/${Uri.encodeComponent(id)}/edit';
+
+  static String ownerMenuSoldOutPath() => '$ownerMenu?status=soldout';
+
+  static String ownerCategoryEditPath(String id) =>
+      '/owner/categories/${Uri.encodeComponent(id)}/edit';
+
+  static String ownerOptionGroupEditPath(String id) =>
+      '/owner/options/groups/${Uri.encodeComponent(id)}/edit';
+
+  static String ownerOptionEditPath(String id) =>
+      '/owner/options/${Uri.encodeComponent(id)}/edit';
+
+  static String ownerReportDetailPath(String id) =>
+      '/owner/reports/${Uri.encodeComponent(id)}';
 }

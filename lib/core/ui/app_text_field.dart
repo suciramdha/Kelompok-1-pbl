@@ -161,11 +161,12 @@ class AppTextField extends StatelessWidget {
               ),
               counterText: maxLength == null ? null : '',
               helperText: helperText,
+              helperMaxLines: 3,
               helperStyle: textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
               errorStyle: textTheme.bodySmall?.copyWith(color: scheme.error),
-              errorMaxLines: 2,
+              errorMaxLines: 3,
               prefixIcon: leadingIcon == null
                   ? null
                   : ExcludeSemantics(

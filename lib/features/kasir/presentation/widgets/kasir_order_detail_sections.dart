@@ -175,9 +175,14 @@ List<AppOrderTimelineStep> kasirOrderTimelineSteps(PlacedOrder order) {
 /// pill status dashboard, kalimat status, langkah berikutnya sebagai teks
 /// biasa, waktu masuk sekunder, lalu timeline proses.
 class KasirOrderStatusSection extends StatelessWidget {
-  const KasirOrderStatusSection({super.key, required this.order});
+  const KasirOrderStatusSection({
+    super.key,
+    required this.order,
+    this.readOnly = false,
+  });
 
   final PlacedOrder order;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +193,9 @@ class KasirOrderStatusSection extends StatelessWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final stacked = width < 340 || textScale > 1.2;
     final headline = kasirOrderHeadlineLabel(order);
-    final nextStep = kasirOrderNextStepText(order);
+    final nextStep = readOnly
+        ? 'Detail laporan owner. Aksi status dan pembayaran dilakukan dari Mode Kasir.'
+        : kasirOrderNextStepText(order);
     final waiting = kasirOrderWaitingLabel(order.createdAt);
 
     final pill = Align(
@@ -368,9 +375,14 @@ String _recipientInitial(String recipientName) {
 /// antar bila ada.
 /// Nomor HP penerima yang sama dengan HP pemesan tidak ditampilkan dua kali.
 class KasirOrderCustomerSection extends StatelessWidget {
-  const KasirOrderCustomerSection({super.key, required this.order});
+  const KasirOrderCustomerSection({
+    super.key,
+    required this.order,
+    this.showWhatsApp = true,
+  });
 
   final PlacedOrder order;
+  final bool showWhatsApp;
 
   @override
   Widget build(BuildContext context) {
@@ -380,7 +392,7 @@ class KasirOrderCustomerSection extends StatelessWidget {
     final recipientName = kasirOrderRecipientName(order);
     final isDelivery = order.fulfillment == 'delivery';
     final customerPhone = _trimmedOrNull(order.customerPhone);
-    final customerWhatsAppUrl = customerPhone == null
+    final customerWhatsAppUrl = !showWhatsApp || customerPhone == null
         ? null
         : kasirWhatsAppUrl(customerPhone);
     final formattedCustomerPhone = customerPhone == null
@@ -707,9 +719,14 @@ class KasirOrderNoteSection extends StatelessWidget {
 /// rincian + keadaan pembayaran, item bersama, lalu blok tagihan dengan
 /// panduan pembayaran, rincian biaya sekunder, dan total menonjol.
 class KasirOrderSummarySection extends StatelessWidget {
-  const KasirOrderSummarySection({super.key, required this.order});
+  const KasirOrderSummarySection({
+    super.key,
+    required this.order,
+    this.readOnly = false,
+  });
 
   final PlacedOrder order;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -837,7 +854,7 @@ class KasirOrderSummarySection extends StatelessWidget {
               ),
             ],
           SizedBox(height: spacing.lg),
-          _BillBlock(order: order),
+          _BillBlock(order: order, readOnly: readOnly),
         ],
       ),
     );
@@ -845,16 +862,17 @@ class KasirOrderSummarySection extends StatelessWidget {
 }
 
 class _BillBlock extends StatelessWidget {
-  const _BillBlock({required this.order});
+  const _BillBlock({required this.order, this.readOnly = false});
 
   final PlacedOrder order;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
-    final guidance = _paymentGuidance(order);
+    final guidance = readOnly ? null : _paymentGuidance(order);
 
     return Container(
       padding: EdgeInsets.all(spacing.md),

@@ -4,7 +4,7 @@
 > [`../../rules/backend.md`](../../rules/backend.md); bentuk tabel dan RLS di
 > [`../../architecture/data-model.md`](../../architecture/data-model.md).
 
-**Status:** M0–M5 selesai; M6 `in-progress` (kasir); M7 `blocked` (owner, menunggu design Stitch disetujui pengguna).
+**Status:** M0–M5 selesai; M6 `in-progress` (kasir); M7 owner terimplementasi lokal pada 2026-12-26, belum commit/push dan belum dites dengan akun owner live.
 **Lingkungan:** `dev` untuk kerja, `prod` hanya dibaca agent.
 
 ---
@@ -20,7 +20,7 @@
 | M4 | Cart & alamat | `done` | M3 |
 | M5 | Checkout, pesanan, realtime | `done` | M4 |
 | M6 | Layar kasir | `in-progress` | M5 + desain |
-| M7 | Layar owner | `blocked` | Design Stitch owner disetujui pengguna |
+| M7 | Layar owner | `in-progress` | Implementasi lokal selesai; verifikasi akun owner live dan HP fisik |
 
 File milestone baru dibuat saat milestone itu mulai dikerjakan, bukan sebagai
 file kosong.
@@ -78,7 +78,7 @@ ditulis di laporan tanpa dijalankan.
 - Login sheet + daftar akun (email + password); konfirmasi email **mati**
   selama pilot.
 - Sesi disimpan, redirect per role: `user` → shell pelanggan, `kasir` →
-  `/kasir` (M6), `owner` → layar staf placeholder sampai M7.
+  `/kasir` (M6), `owner` → `/owner` dan boleh masuk Mode Kasir.
 - Deferred intent: aksi tambah/pesan dilanjutkan setelah login.
 - `ProfileRepository`: baca/ubah `profiles`, email dari sesi.
 - Tidak ada alur lupa password (ditunda); tidak ada self-register staf.
@@ -171,15 +171,33 @@ transisi status ilegal tetap ditolak server.
 
 ## M7 — Layar owner
 
-**Status:** `blocked` — belum ada design Stitch untuk owner dan gambarannya
-belum jelas, sehingga pengerjaan menunggu design Stitch owner disetujui
-pengguna.
+**Status:** `in-progress` — implementasi lokal selesai pada 2026-12-26 atas
+persetujuan pengguna, tanpa migrasi baru. Belum commit/push, belum dites
+dengan akun owner live, dan belum dites di HP fisik.
 
-**Isi:**
+**Isi lokal:**
 
-- CRUD menu/opsi/kategori, tandai habis, ringkasan harian tanpa grafik.
+- Shell drawer tanpa bottom bar: Ringkasan, Mode Kasir, Menu, Kategori,
+  Opsi & Topping, Laporan Penjualan, Pengaturan Outlet, Keluar.
+- CRUD kategori/menu/grup opsi/opsi lewat RLS owner existing, tandai
+  habis/tersedia dan unggulan, slug otomatis yang bisa diubah.
+- Simpan menu menyelaraskan tautan grup/opsi dengan upsert tautan baru
+  sebelum menghapus tautan usang dan mempertahankan override existing;
+  kegagalan sebagian dilaporkan jujur agar bisa dicoba lagi dari form.
+- Beranda pelanggan membaca kategori aktif dinamis urut `sort_order`,
+  menyembunyikan kategori kosong, dan menu seblak non-unggulan tetap tampil.
+- Ringkasan dan laporan memakai definisi terpisah: omzet hanya pesanan
+  lunas, sedangkan pesanan dibuat/selesai/dibatalkan dihitung sendiri.
+  Detail transaksi laporan baca-saja tanpa aksi pembayaran/status/WhatsApp.
+- Pengaturan outlet mengubah identitas, koordinat, delivery, ongkir,
+  biaya layanan, minimum gratis ongkir, dan radius dengan konfirmasi.
+- Foto menu memakai URL + preview. Upload foto, akun staf, jam buka/tutup,
+  stok, promo, refund, dan export belum termasuk karena butuh backend atau
+  keputusan tambahan.
 
-**Acceptance:** owner bisa menambah menu tanpa deploy.
+**Acceptance lokal:** owner dapat mengelola katalog dan outlet dari aplikasi
+tanpa deploy; acceptance live baru terbukti setelah login akun owner dan
+mutasi katalog/outlet nyata diuji dengan persetujuan pengguna.
 
 ---
 

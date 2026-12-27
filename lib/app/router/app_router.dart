@@ -26,8 +26,13 @@ import '../../features/kasir/presentation/pages/kasir_order_board_page.dart';
 import '../../features/kasir/presentation/pages/kasir_order_detail_page.dart';
 import '../../features/kasir/presentation/pages/kasir_orders_page.dart';
 import '../../features/kasir/presentation/pages/kasir_payment_page.dart';
+import '../../features/owner/presentation/pages/owner_category_pages.dart';
+import '../../features/owner/presentation/pages/owner_menu_pages.dart';
+import '../../features/owner/presentation/pages/owner_option_pages.dart';
+import '../../features/owner/presentation/pages/owner_outlet_page.dart';
+import '../../features/owner/presentation/pages/owner_reports_page.dart';
+import '../../features/owner/presentation/pages/owner_summary_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
-import '../../features/staff/presentation/staff_placeholder_page.dart';
 import 'app_routes.dart';
 
 class _RouterRefresh extends ChangeNotifier {
@@ -65,6 +70,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           location == AppRoutes.kasir ||
           location.startsWith('${AppRoutes.kasir}/');
       final onStaffRoute = location == AppRoutes.staff;
+      final onOwnerRoute =
+          location == AppRoutes.owner ||
+          location.startsWith('${AppRoutes.owner}/');
 
       if (session == null) {
         return onAuthRoute ? null : AppRoutes.login;
@@ -72,7 +80,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (onAuthRoute) {
         return switch (session.role) {
           UserRole.kasir => AppRoutes.kasir,
-          UserRole.owner => AppRoutes.staff,
+          UserRole.owner => AppRoutes.owner,
           UserRole.user => AppRoutes.home,
         };
       }
@@ -80,9 +88,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return onKasirRoute ? null : AppRoutes.kasir;
       }
       if (session.role == UserRole.owner) {
-        return onStaffRoute ? null : AppRoutes.staff;
+        if (onStaffRoute) return AppRoutes.owner;
+        return (onOwnerRoute || onKasirRoute) ? null : AppRoutes.owner;
       }
-      return (onKasirRoute || onStaffRoute) ? AppRoutes.home : null;
+      return (onKasirRoute || onStaffRoute || onOwnerRoute)
+          ? AppRoutes.home
+          : null;
     },
     routes: [
       GoRoute(
@@ -93,9 +104,86 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.register,
         builder: (context, state) => const RegisterPage(),
       ),
+      // Route lama owner tetap dikenal agar tautan lama diarahkan guard
+      // ke /owner, bukan jatuh ke halaman tidak ditemukan.
       GoRoute(
         path: AppRoutes.staff,
-        builder: (context, state) => const StaffPlaceholderPage(),
+        builder: (context, state) => const OwnerSummaryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.owner,
+        builder: (context, state) => const OwnerSummaryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerMenuNew,
+        builder: (context, state) => const OwnerMenuFormPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerMenuEdit,
+        builder: (context, state) =>
+            OwnerMenuFormPage(menuId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerMenu,
+        builder: (context, state) =>
+            OwnerMenuPage(initialStatus: state.uri.queryParameters['status']),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerCategoryNew,
+        builder: (context, state) => const OwnerCategoryFormPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerCategoryEdit,
+        builder: (context, state) =>
+            OwnerCategoryFormPage(categoryId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerCategories,
+        builder: (context, state) => const OwnerCategoriesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOptionGroupNew,
+        builder: (context, state) => const OwnerOptionGroupFormPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOptionGroupEdit,
+        builder: (context, state) =>
+            OwnerOptionGroupFormPage(groupId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOptionNew,
+        builder: (context, state) => const OwnerOptionFormPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOptionEdit,
+        builder: (context, state) =>
+            OwnerOptionFormPage(optionId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOptions,
+        builder: (context, state) => const OwnerOptionsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerReportDetail,
+        builder: (context, state) =>
+            OwnerReportDetailPage(orderId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerReports,
+        builder: (context, state) => const OwnerReportsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOutletMap,
+        builder: (context, state) {
+          final extra = state.extra;
+          return AddressMapPickerPage(
+            args: extra is AddressPickerArgs ? extra : null,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.ownerOutlet,
+        builder: (context, state) => const OwnerOutletPage(),
       ),
       GoRoute(
         path: AppRoutes.kasir,

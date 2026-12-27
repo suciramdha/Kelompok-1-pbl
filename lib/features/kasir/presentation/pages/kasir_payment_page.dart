@@ -18,6 +18,7 @@ import '../widgets/kasir_bottom_nav.dart';
 import '../widgets/kasir_failure_message.dart';
 import '../widgets/kasir_order_card.dart';
 import '../widgets/kasir_order_detail_sections.dart';
+import '../widgets/owner_return_banner.dart';
 
 const double _maxContentWidth = 600;
 
@@ -643,6 +644,7 @@ class _KasirPaymentPageState extends ConsumerState<KasirPaymentPage> {
                 : Column(
                     children: [
                       _header(showingDesk: false),
+                      const OwnerReturnBanner(),
                       if (data != null) _filterBar(searched),
                       Expanded(
                         child: _listBody(

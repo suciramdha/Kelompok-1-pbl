@@ -17,7 +17,7 @@
 | `anon` | Baca katalog: kategori, menu, grup opsi, opsi, outlet | Beranda, Detail Menu, Kustomisasi |
 | `user` | Baris miliknya: profil, alamat, cart, order, payment, favorit | Shell pelanggan |
 | `kasir` | Semua order + payment; ubah status | Dashboard Kasir POS (`/kasir`): papan pesanan realtime |
-| `owner` | Semua, termasuk katalog dan ringkasan | Belum ada (pilot: dashboard) |
+| `owner` | Semua, termasuk katalog dan ringkasan | Dashboard owner (`/owner`) + Mode Kasir (`/kasir`) |
 
 `kasir` dan `owner` **tidak** mendaftar sendiri. Akun dibuat manual oleh owner
 lewat dashboard Supabase, lalu `profiles.role` diubah.
@@ -54,11 +54,17 @@ menunggu refresh token, dan tidak ada dua sumber identitas.
 4. Dashboard Supabase tetap dipakai untuk pekerjaan kasir di luar papan
    dashboard ini.
 
-### Owner (pilot)
+### Owner
 
-1. Katalog dikelola lewat dashboard sampai layar owner dibuat.
-2. Ringkasan harian dihitung dari `orders` (jumlah pesanan + omzet pesanan
-   selesai).
+1. Login owner masuk `/owner` dengan drawer Ringkasan, Mode Kasir, Menu,
+   Kategori, Opsi & Topping, Laporan Penjualan, dan Pengaturan Outlet.
+2. Katalog dikelola lewat repository owner dan RLS existing tanpa migrasi
+   baru; Beranda membaca kategori aktif dinamis.
+3. Omzet ringkasan/laporan hanya dari pesanan lunas pada periode terpilih,
+   terpisah dari jumlah pesanan dibuat/selesai/dibatalkan.
+4. Detail transaksi laporan baca-saja; aksi pembayaran/status tetap di
+   Mode Kasir. Foto menu memakai URL, sedangkan upload, akun staf, dan jam
+   buka/tutup belum termasuk.
 
 ---
 

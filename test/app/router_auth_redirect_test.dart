@@ -8,8 +8,10 @@ import 'package:lokuak/features/auth/domain/entities/user_role.dart';
 import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
 import 'package:lokuak/features/kasir/presentation/models/kasir_dashboard_data.dart';
 import 'package:lokuak/features/kasir/presentation/providers/kasir_providers.dart';
+import 'package:lokuak/features/owner/presentation/providers/owner_providers.dart';
 
 import '../helpers/auth_fakes.dart';
+import '../helpers/fake_owner_repository.dart';
 import '../helpers/test_fonts.dart';
 
 Future<ProviderContainer> pumpApp(
@@ -49,6 +51,8 @@ Future<ProviderContainer> pumpApp(
         kasirDashboardProvider.overrideWith(
           (ref) => Stream.value(KasirDashboardData.fromOrders(const [])),
         ),
+        ownerRepositoryProvider.overrideWithValue(FakeOwnerRepository()),
+        ownerOrdersProvider.overrideWith((ref) => Stream.value(const [])),
       ],
       child: const LokuakApp(),
     ),
@@ -61,7 +65,7 @@ Future<ProviderContainer> pumpApp(
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('owner diarahkan ke placeholder staf dan tidak bisa ke shell', (
+  testWidgets('owner diarahkan ke dashboard owner dan tidak bisa ke shell', (
     tester,
   ) async {
     final container = await pumpApp(
@@ -70,14 +74,52 @@ void main() {
       role: UserRole.owner,
     );
 
-    expect(find.text('Dasbor Owner'), findsOneWidget);
+    expect(find.text('Ringkasan'), findsWidgets);
+    expect(find.byTooltip('Buka menu owner'), findsOneWidget);
     expect(find.text('Beranda'), findsNothing);
 
     container.read(appRouterProvider).go('/home');
     await tester.pumpAndSettle();
 
-    expect(find.text('Dasbor Owner'), findsOneWidget);
+    expect(find.text('Ringkasan'), findsWidgets);
     expect(find.text('Beranda'), findsNothing);
+
+    container.read(appRouterProvider).go('/staff');
+    await tester.pumpAndSettle();
+    expect(find.text('Ringkasan'), findsWidgets);
+
+    container.read(appRouterProvider).go('/kasir');
+    await tester.pumpAndSettle();
+    expect(find.text('Kembali ke Owner'), findsOneWidget);
+    expect(find.text('Bayar'), findsOneWidget);
+  });
+
+  testWidgets('kasir tidak bisa masuk owner', (tester) async {
+    final container = await pumpApp(
+      tester,
+      userId: 'uuid-kasir',
+      role: UserRole.kasir,
+    );
+
+    container.read(appRouterProvider).go('/owner/menu');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seblak Lokuak'), findsOneWidget);
+    expect(find.byTooltip('Buka menu owner'), findsNothing);
+  });
+
+  testWidgets('pelanggan tidak bisa masuk owner', (tester) async {
+    final container = await pumpApp(
+      tester,
+      userId: 'uuid-user',
+      role: UserRole.user,
+    );
+
+    container.read(appRouterProvider).go('/owner/reports');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.byTooltip('Buka menu owner'), findsNothing);
   });
 
   testWidgets('kasir diarahkan ke dashboard kasir dan tidak bisa ke shell', (
@@ -202,7 +244,7 @@ void main() {
     expect(find.text('Masuk ke Seblak Lokuak'), findsNothing);
   });
 
-  testWidgets('owner di /login diarahkan ke staff', (tester) async {
+  testWidgets('owner di /login diarahkan ke owner', (tester) async {
     final container = await pumpApp(
       tester,
       userId: 'uuid-owner',
@@ -212,7 +254,7 @@ void main() {
     container.read(appRouterProvider).go('/login');
     await tester.pumpAndSettle();
 
-    expect(find.text('Dasbor Owner'), findsOneWidget);
+    expect(find.text('Ringkasan'), findsWidgets);
     expect(find.text('Masuk ke Seblak Lokuak'), findsNothing);
   });
 

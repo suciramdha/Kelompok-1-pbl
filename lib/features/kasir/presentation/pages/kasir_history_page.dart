@@ -17,6 +17,7 @@ import '../widgets/kasir_bottom_nav.dart';
 import '../widgets/kasir_failure_message.dart';
 import '../widgets/kasir_order_card.dart';
 import '../widgets/kasir_order_detail_sections.dart';
+import '../widgets/owner_return_banner.dart';
 
 const double _maxContentWidth = 600;
 
@@ -400,6 +401,7 @@ class _KasirHistoryPageState extends ConsumerState<KasirHistoryPage> {
                     ],
                   ),
                 ),
+                const OwnerReturnBanner(),
                 if (data != null) _filterBar(searched),
                 Expanded(
                   child: _body(dashboard, source: source, filtered: filtered),

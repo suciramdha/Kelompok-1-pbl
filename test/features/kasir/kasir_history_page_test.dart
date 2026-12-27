@@ -6,6 +6,9 @@ import 'package:lokuak/app/theme/app_theme.dart';
 import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/core/ui/app_category_chip.dart';
 import 'package:lokuak/core/ui/app_button.dart';
+import 'package:lokuak/features/auth/domain/entities/auth_session.dart';
+import 'package:lokuak/features/auth/domain/entities/user_role.dart';
+import 'package:lokuak/features/auth/presentation/providers/auth_providers.dart';
 import 'package:lokuak/features/kasir/domain/entities/kasir_pickup_payment.dart';
 import 'package:lokuak/features/kasir/domain/repositories/kasir_repository.dart';
 import 'package:lokuak/features/kasir/presentation/pages/kasir_history_page.dart';
@@ -126,6 +129,7 @@ Future<void> _pump(
   Size size = const Size(390, 2600),
   double textScale = 1,
   bool settle = true,
+  UserRole role = UserRole.kasir,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -157,12 +161,22 @@ Future<void> _pump(
         path: '/kasir',
         builder: (context, state) => const Scaffold(body: Text('Dashboard')),
       ),
+      GoRoute(
+        path: '/owner',
+        builder: (context, state) =>
+            const Scaffold(body: Text('Ringkasan Owner')),
+      ),
     ],
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [kasirRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        kasirRepositoryProvider.overrideWithValue(repository),
+        sessionProvider.overrideWithValue(
+          AuthSession(id: 'staff-1', email: 'staff@lokuak.dev', role: role),
+        ),
+      ],
       child: MaterialApp.router(
         theme: AppTheme.light,
         routerConfig: router,
@@ -206,6 +220,22 @@ Future<void> _pumpDetail(
 
 void main() {
   setUpAll(loadAppFonts);
+
+  testWidgets('banner kembali ke owner hanya tampil untuk owner', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeKasirRepository(_orders()), role: UserRole.owner);
+    expect(find.text('Mode Kasir Owner'), findsOneWidget);
+    expect(find.text('Kembali ke Owner'), findsOneWidget);
+
+    await tester.tap(find.text('Kembali ke Owner'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ringkasan Owner'), findsOneWidget);
+
+    await _pump(tester, _FakeKasirRepository(_orders()));
+    expect(find.text('Mode Kasir Owner'), findsNothing);
+    expect(find.text('Kembali ke Owner'), findsNothing);
+  });
 
   testWidgets('hanya selesai dan batal, ringkasan tidak menghitung batal', (
     tester,

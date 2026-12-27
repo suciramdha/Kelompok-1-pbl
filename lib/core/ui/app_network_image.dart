@@ -27,7 +27,7 @@ class AppNetworkImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final cacheWidth = width == null
+    final cacheWidth = width == null || !width!.isFinite || width! <= 0
         ? null
         : (width! * MediaQuery.devicePixelRatioOf(context)).round();
 

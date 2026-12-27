@@ -15,6 +15,7 @@ import '../providers/kasir_providers.dart';
 import '../widgets/kasir_bottom_nav.dart';
 import '../widgets/kasir_failure_message.dart';
 import '../widgets/kasir_order_card.dart';
+import '../widgets/owner_return_banner.dart';
 
 const double _maxContentWidth = 600;
 
@@ -329,6 +330,7 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
                   onNotifications: _scrollToOrders,
                   onSignOut: _signOut,
                 ),
+                const OwnerReturnBanner(),
                 Expanded(
                   child: CustomScrollView(
                     controller: _scrollController,
