@@ -304,33 +304,13 @@ class _CategoryRow extends StatelessWidget {
             ],
           ),
           SizedBox(height: context.spacing.md),
-          Wrap(
-            spacing: context.spacing.sm,
-            runSpacing: context.spacing.sm,
-            children: [
-              AppButton(
-                label: 'Ubah',
-                icon: Icons.edit_rounded,
-                variant: AppButtonVariant.secondary,
-                onPressed: busy ? null : onEdit,
-              ),
-              OwnerSortButton(
-                tooltip: 'Naikkan urutan ${category.name}',
-                onPressed: busy || !canMoveUp ? null : onMoveUp,
-                icon: Icons.arrow_upward_rounded,
-              ),
-              OwnerSortButton(
-                tooltip: 'Turunkan urutan ${category.name}',
-                onPressed: busy || !canMoveDown ? null : onMoveDown,
-                icon: Icons.arrow_downward_rounded,
-              ),
-              AppButton(
-                label: 'Hapus',
-                icon: Icons.delete_outline_rounded,
-                variant: AppButtonVariant.dangerTonal,
-                onPressed: busy ? null : onDelete,
-              ),
-            ],
+          OwnerCardActionFooter(
+            itemName: category.name,
+            deleteTooltip: 'Hapus kategori ${category.name}',
+            onEdit: busy ? null : onEdit,
+            onMoveUp: busy || !canMoveUp ? null : onMoveUp,
+            onMoveDown: busy || !canMoveDown ? null : onMoveDown,
+            onDelete: busy ? null : onDelete,
           ),
         ],
       ),

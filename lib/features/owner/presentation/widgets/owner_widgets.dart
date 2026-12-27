@@ -2245,6 +2245,99 @@ class OwnerSortButton extends StatelessWidget {
   }
 }
 
+/// Footer aksi kartu owner pola A: aksi utama Ubah berlabel di kiri,
+/// naik/turun/hapus sebagai ikon ringkas rata kanan sesudah divider.
+/// Dipakai kartu yang struktur aksinya benar-benar sejenis (grup opsi,
+/// item opsi, kategori) agar lebar tombol tidak melebar tak seimbang.
+class OwnerCardActionFooter extends StatelessWidget {
+  const OwnerCardActionFooter({
+    super.key,
+    required this.itemName,
+    required this.deleteTooltip,
+    required this.onEdit,
+    required this.onMoveUp,
+    required this.onMoveDown,
+    required this.onDelete,
+    this.dense = false,
+  });
+
+  final String itemName;
+  final String deleteTooltip;
+  final VoidCallback? onEdit;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+  final VoidCallback? onDelete;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Di lebar sempit / text scale besar, rapatkan jarak dan padding
+        // Ubah agar empat target sentuh 48 tetap muat satu baris.
+        final compact = constraints.maxWidth < 300;
+        final gap = compact ? 4.0 : context.spacing.sm;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 1, color: OwnerPalette.border),
+            SizedBox(height: dense ? context.spacing.xs : context.spacing.sm),
+            Row(
+              children: [
+                AppButton(
+                  label: 'Ubah',
+                  icon: Icons.edit_rounded,
+                  variant: AppButtonVariant.secondary,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 8 : 14,
+                    vertical: 12,
+                  ),
+                  onPressed: onEdit,
+                ),
+                const Spacer(),
+                OwnerSortButton(
+                  tooltip: 'Naikkan urutan $itemName',
+                  onPressed: onMoveUp,
+                  icon: Icons.arrow_upward_rounded,
+                ),
+                SizedBox(width: gap),
+                OwnerSortButton(
+                  tooltip: 'Turunkan urutan $itemName',
+                  onPressed: onMoveDown,
+                  icon: Icons.arrow_downward_rounded,
+                ),
+                SizedBox(width: gap),
+                IconButton.outlined(
+                  tooltip: deleteTooltip,
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  iconSize: 20,
+                  style: IconButton.styleFrom(
+                    backgroundColor: OwnerPalette.chiliSoft,
+                    disabledBackgroundColor: OwnerPalette.surfaceMuted,
+                    foregroundColor: OwnerPalette.chiliDark,
+                    disabledForegroundColor: OwnerPalette.disabledInk,
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.all(12),
+                    side: BorderSide(
+                      color: onDelete == null
+                          ? OwnerPalette.border
+                          : const Color(0xFFF0C4BE),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 // Dipakai agar import AppTextField tetap menjadi komponen form canonical di
 // halaman owner; alias ini menghindari field mentah tersebar di form.
 typedef OwnerTextField = AppTextField;

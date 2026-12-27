@@ -1662,4 +1662,379 @@ void main() {
     expect(find.text('Ringkasan'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('popup titik tiga rapat di bawah tombol dan rata kanan', (
+    tester,
+  ) async {
+    for (final width in [320.0, 390.0, 480.0]) {
+      final repository = FakeOwnerRepository();
+      await _pumpOwner(
+        tester,
+        repository,
+        initialLocation: AppRoutes.ownerMenu,
+        size: Size(width, 1600),
+      );
+      final button = find.byTooltip('Aksi Seblak Original');
+      final buttonRect = tester.getRect(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      final panel = find
+          .ancestor(
+            of: find.byType(MenuItemButton).first,
+            matching: find.byType(Material),
+          )
+          .first;
+      final panelRect = tester.getRect(panel);
+      expect(panelRect.width, 240, reason: 'lebar panel $width');
+      expect(
+        panelRect.top - buttonRect.bottom,
+        inInclusiveRange(0, 12),
+        reason: 'jarak panel dari tombol $width',
+      );
+      expect(
+        panelRect.right,
+        closeTo(buttonRect.right, 0.5),
+        reason: 'tepi kanan panel sejajar tombol $width',
+      );
+      expect(panelRect.left, greaterThanOrEqualTo(0), reason: 'kiri $width');
+      expect(
+        panelRect.right,
+        lessThanOrEqualTo(width),
+        reason: 'kanan di dalam layar $width',
+      );
+      expect(tester.takeException(), isNull, reason: 'popup $width');
+
+      if (width == 390) {
+        await tester.tap(find.text('Tandai habis'));
+        await tester.pumpAndSettle();
+        expect(repository.actions, contains('setMenuAvailable:menu-1:false'));
+      } else {
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.text('Ubah menu'), findsNothing);
+      }
+    }
+  });
+
+  testWidgets('footer kartu grup opsi ringkas dan badge rata kanan', (
+    tester,
+  ) async {
+    for (final (width, textScale) in [
+      (320.0, 1.0),
+      (360.0, 1.0),
+      (390.0, 1.0),
+      (480.0, 1.0),
+      (320.0, 1.6),
+    ]) {
+      final base = fakeOwnerSnapshot();
+      final repository = FakeOwnerRepository(
+        snapshot: OwnerSnapshot(
+          categories: base.categories,
+          menus: base.menus,
+          groups: const [
+            OwnerOptionGroup(
+              id: 'group-pedas',
+              slug: 'level-pedas',
+              name: 'Pilihan Kuah Rempah Sangat Pedas Sekali',
+              type: 'single',
+              isRequired: true,
+              minSelect: 1,
+              maxSelect: 1,
+              sortOrder: 10,
+            ),
+            OwnerOptionGroup(
+              id: 'group-topping',
+              slug: 'topping',
+              name: 'Topping',
+              type: 'multi',
+              isRequired: false,
+              minSelect: 0,
+              sortOrder: 20,
+            ),
+          ],
+          options: base.options,
+          menuGroupLinks: base.menuGroupLinks,
+          menuOptionLinks: base.menuOptionLinks,
+          outlet: base.outlet,
+        ),
+      );
+      await _pumpOwner(
+        tester,
+        repository,
+        initialLocation: AppRoutes.ownerOptions,
+        size: Size(width, 2600),
+        textScale: textScale,
+      );
+
+      final card = find
+          .ancestor(
+            of: find.text('Pilihan Kuah Rempah Sangat Pedas Sekali'),
+            matching: find.byType(OwnerCard),
+          )
+          .first;
+      final cardRect = tester.getRect(card);
+      final badgeRect = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('1 opsi').first,
+              matching: find.byType(OwnerBadge),
+            )
+            .first,
+      );
+      // Padding kartu md = 12; badge jumlah menempel tepi kanan konten.
+      expect(
+        badgeRect.right,
+        closeTo(cardRect.right - 12, 1),
+        reason: 'badge rata kanan $width scale $textScale',
+      );
+
+      final editButton = find
+          .ancestor(
+            of: find.text('Ubah').first,
+            matching: find.byType(OutlinedButton),
+          )
+          .first;
+      final editRect = tester.getRect(editButton);
+      final up = find.byTooltip(
+        'Naikkan urutan Pilihan Kuah Rempah Sangat Pedas Sekali',
+      );
+      final down = find.byTooltip(
+        'Turunkan urutan Pilihan Kuah Rempah Sangat Pedas Sekali',
+      );
+      final delete = find.byTooltip(
+        'Hapus grup Pilihan Kuah Rempah Sangat Pedas Sekali',
+      );
+      Finder iconButtonOf(Finder tooltip) =>
+          find.ancestor(of: tooltip, matching: find.byType(IconButton)).first;
+      final upRect = tester.getRect(iconButtonOf(up));
+      final downRect = tester.getRect(iconButtonOf(down));
+      final deleteRect = tester.getRect(iconButtonOf(delete));
+
+      expect(editRect.left, closeTo(cardRect.left + 12, 1));
+      expect(deleteRect.right, closeTo(cardRect.right - 12, 1));
+      expect(editRect.right, lessThan(upRect.left));
+      expect(upRect.right, lessThanOrEqualTo(downRect.left));
+      expect(downRect.right, lessThanOrEqualTo(deleteRect.left));
+      expect(deleteRect.width, 48, reason: 'hapus tidak melebar');
+      expect(deleteRect.height, greaterThanOrEqualTo(48));
+      expect(upRect.width, greaterThanOrEqualTo(48));
+      expect(downRect.width, greaterThanOrEqualTo(48));
+      expect(find.text('Hapus'), findsNothing);
+      // Grup pertama: naik disabled, turun aktif. Grup terakhir sebaliknya.
+      expect(tester.widget<IconButton>(iconButtonOf(up)).onPressed, isNull);
+      expect(
+        tester.widget<IconButton>(iconButtonOf(down)).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              iconButtonOf(find.byTooltip('Turunkan urutan Topping')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(tester.takeException(), isNull, reason: 'footer $width');
+
+      if (width == 390 && textScale == 1) {
+        await tester.tap(down);
+        await tester.pumpAndSettle();
+        expect(
+          repository.actions,
+          contains('reorderOptionGroups:group-topping,group-pedas'),
+        );
+        await tester.tap(delete);
+        await tester.pumpAndSettle();
+        expect(find.text('Hapus grup opsi?'), findsOneWidget);
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(
+          repository.actions.where((a) => a.startsWith('deleteOptionGroup')),
+          isEmpty,
+        );
+        await tester.tap(editButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Ubah Grup Opsi'), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('footer item opsi dan kategori memakai pola yang sama', (
+    tester,
+  ) async {
+    Finder iconButtonOf(String tooltip) => find
+        .ancestor(
+          of: find.byTooltip(tooltip),
+          matching: find.byType(IconButton),
+        )
+        .first;
+    final repository = FakeOwnerRepository();
+    await _pumpOwner(
+      tester,
+      repository,
+      initialLocation: AppRoutes.ownerOptions,
+      size: const Size(320, 2600),
+      textScale: 1.6,
+    );
+    // Telur satu-satunya opsi aktif tampil di grup topping bersama Keju;
+    // urutan dalam grup: Telur dulu, Keju sesudahnya.
+    expect(
+      tester.widget<IconButton>(iconButtonOf('Naikkan urutan Telur')).onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<IconButton>(iconButtonOf('Turunkan urutan Telur'))
+          .onPressed,
+      isNotNull,
+    );
+    expect(find.byTooltip('Hapus opsi Telur'), findsOneWidget);
+    expect(tester.getRect(iconButtonOf('Hapus opsi Telur')).width, 48);
+    expect(tester.takeException(), isNull);
+
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerCategories,
+      size: const Size(320, 2600),
+      textScale: 1.6,
+    );
+    expect(
+      tester
+          .widget<IconButton>(iconButtonOf('Naikkan urutan Seblak'))
+          .onPressed,
+      isNull,
+    );
+    expect(find.byTooltip('Hapus kategori Seblak'), findsOneWidget);
+    expect(tester.getRect(iconButtonOf('Hapus kategori Seblak')).width, 48);
+    expect(find.text('Hapus'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('judul item opsi rapat dengan metadata', (tester) async {
+    for (final (width, textScale) in [
+      (320.0, 1.0),
+      (360.0, 1.0),
+      (390.0, 1.0),
+      (480.0, 1.0),
+      (320.0, 1.6),
+    ]) {
+      final base = fakeOwnerSnapshot();
+      final repository = FakeOwnerRepository(
+        snapshot: OwnerSnapshot(
+          categories: base.categories,
+          menus: base.menus,
+          groups: const [
+            OwnerOptionGroup(
+              id: 'group-kuah',
+              slug: 'kuah',
+              name: 'Pilihan Kuah',
+              type: 'single',
+              isRequired: true,
+              minSelect: 1,
+              maxSelect: 1,
+              sortOrder: 0,
+            ),
+          ],
+          options: const [
+            OwnerOption(
+              id: 'option-nyemek',
+              groupId: 'group-kuah',
+              slug: 'nyemek',
+              name: 'Kuah Nyemek Gurih',
+              description: '',
+              priceDelta: 0,
+              isRecommended: true,
+              maxQty: 1,
+              sortOrder: 0,
+              isActive: true,
+              tag: 'Favorit',
+            ),
+            OwnerOption(
+              id: 'option-panjang',
+              groupId: 'group-kuah',
+              slug: 'kuah-rempah-sangat-pedas-sekali',
+              name: 'Kuah Rempah Sangat Pedas Sekali',
+              description: '',
+              priceDelta: 3500,
+              isRecommended: false,
+              maxQty: 1,
+              sortOrder: 10,
+              isActive: false,
+            ),
+          ],
+          menuGroupLinks: base.menuGroupLinks,
+          menuOptionLinks: base.menuOptionLinks,
+          outlet: base.outlet,
+        ),
+      );
+      await _pumpOwner(
+        tester,
+        repository,
+        initialLocation: AppRoutes.ownerOptions,
+        size: Size(width, 2600),
+        textScale: textScale,
+      );
+
+      final title = find.text('Kuah Nyemek Gurih');
+      final metadata = find.text('Favorit / Pilihan Kuah /nyemek / urutan 0');
+      final card = find
+          .ancestor(of: title, matching: find.byType(OwnerCard))
+          .first;
+      final cardRect = tester.getRect(card);
+      final titleRect = tester.getRect(title);
+      final metadataRect = tester.getRect(metadata);
+      final switchRect = tester.getRect(
+        find.descendant(of: card, matching: find.byType(Switch)).first,
+      );
+      final badgeRect = tester.getRect(
+        find
+            .ancestor(
+              of: find.descendant(of: card, matching: find.text('Aktif')),
+              matching: find.byType(OwnerBadge),
+            )
+            .first,
+      );
+      final priceRect = tester.getRect(find.text('Tanpa tambahan'));
+
+      // Regresi screenshot: switch tidak boleh lagi mendorong metadata
+      // jauh dari judul; keduanya satu kolom teks bergaris kiri sama.
+      expect(
+        metadataRect.top - titleRect.bottom,
+        inInclusiveRange(0, 6),
+        reason: 'jarak judul-metadata $width scale $textScale',
+      );
+      expect(
+        (metadataRect.left - titleRect.left).abs(),
+        lessThanOrEqualTo(0.5),
+        reason: 'garis kiri judul-metadata $width scale $textScale',
+      );
+      expect(
+        badgeRect.top - metadataRect.bottom,
+        inInclusiveRange(6, 12),
+        reason: 'jarak metadata-badge $width scale $textScale',
+      );
+      expect(badgeRect.left, closeTo(titleRect.left, 0.5));
+      expect(priceRect.right, closeTo(cardRect.right - 12, 1));
+      expect(switchRect.right, closeTo(cardRect.right - 12, 1));
+      expect(titleRect.right, lessThanOrEqualTo(switchRect.left + 0.5));
+      expect(find.byTooltip('Hapus opsi Kuah Nyemek Gurih'), findsOneWidget);
+      expect(find.text('Kuah Rempah Sangat Pedas Sekali'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'kartu opsi $width');
+
+      if (width == 390 && textScale == 1) {
+        // Pola lama sekitar 168dp; blok judul rapat harus lebih pendek.
+        expect(cardRect.height, lessThanOrEqualTo(160));
+        await tester.tap(
+          find.descendant(of: card, matching: find.byType(Switch)).first,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          repository.actions,
+          contains('setOptionActive:option-nyemek:false'),
+        );
+      }
+    }
+  });
 }

@@ -12,6 +12,9 @@ import '../../domain/entities/owner_models.dart';
 import '../providers/owner_providers.dart';
 import '../widgets/owner_widgets.dart';
 
+/// Lebar panel popup aksi titik tiga daftar Menu.
+const double _ownerMenuActionWidth = 240;
+
 enum _MenuStatusFilter { all, available, soldOut, featured }
 
 enum _MenuSort { display, name, priceLow, priceHigh }
@@ -358,9 +361,13 @@ class _OwnerMenuRow extends StatelessWidget {
               MenuAnchor(
                 consumeOutsideTap: true,
                 crossAxisUnconstrained: false,
-                alignmentOffset: const Offset(0, 4),
+                // MenuAnchor menaruh sudut kiri-atas panel di titik asal
+                // bottomEnd tombol dan tidak punya followerAnchor, jadi
+                // offset x negatif selebar panel menyejajarkan tepi kanan
+                // panel dengan tepi kanan tombol, rapat 2 dp di bawahnya.
+                alignmentOffset: const Offset(-_ownerMenuActionWidth, 2),
                 style: ownerMenuStyle(
-                  width: 240,
+                  width: _ownerMenuActionWidth,
                   alignment: AlignmentDirectional.bottomEnd,
                 ),
                 menuChildren: [

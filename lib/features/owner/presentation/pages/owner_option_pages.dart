@@ -95,6 +95,20 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
     );
   }
 
+  bool _optionCanMove(OwnerSnapshot snapshot, OwnerOption option, int delta) {
+    final siblings =
+        snapshot.options
+            .where((item) => item.groupId == option.groupId)
+            .toList()
+          ..sort((a, b) {
+            final bySort = a.sortOrder.compareTo(b.sortOrder);
+            return bySort != 0 ? bySort : a.name.compareTo(b.name);
+          });
+    final index = siblings.indexWhere((item) => item.id == option.id);
+    final target = index + delta;
+    return index >= 0 && target >= 0 && target < siblings.length;
+  }
+
   Future<void> _deleteGroup(
     OwnerSnapshot snapshot,
     OwnerOptionGroup group,
@@ -356,6 +370,8 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
                     groupName:
                         snapshot.groupById(option.groupId)?.name ?? 'Grup',
                     busy: _busyIds.contains(option.id),
+                    canMoveUp: _optionCanMove(snapshot, option, -1),
+                    canMoveDown: _optionCanMove(snapshot, option, 1),
                     onEdit: () =>
                         context.push(AppRoutes.ownerOptionEditPath(option.id)),
                     onActiveChanged: (value) => _run(
@@ -438,7 +454,7 @@ class _GroupRow extends StatelessWidget {
                           ),
                         ),
                         SizedBox(width: context.spacing.sm),
-                        Flexible(child: OwnerBadge(label: '$optionCount opsi')),
+                        OwnerBadge(label: '$optionCount opsi'),
                       ],
                     ),
                     Text(
@@ -475,33 +491,13 @@ class _GroupRow extends StatelessWidget {
             ],
           ),
           SizedBox(height: context.spacing.md),
-          Wrap(
-            spacing: context.spacing.sm,
-            runSpacing: context.spacing.sm,
-            children: [
-              AppButton(
-                label: 'Ubah',
-                icon: Icons.edit_rounded,
-                variant: AppButtonVariant.secondary,
-                onPressed: busy ? null : onEdit,
-              ),
-              OwnerSortButton(
-                tooltip: 'Naikkan urutan ${group.name}',
-                onPressed: busy || !canMoveUp ? null : onMoveUp,
-                icon: Icons.arrow_upward_rounded,
-              ),
-              OwnerSortButton(
-                tooltip: 'Turunkan urutan ${group.name}',
-                onPressed: busy || !canMoveDown ? null : onMoveDown,
-                icon: Icons.arrow_downward_rounded,
-              ),
-              AppButton(
-                label: 'Hapus',
-                icon: Icons.delete_outline_rounded,
-                variant: AppButtonVariant.dangerTonal,
-                onPressed: busy ? null : onDelete,
-              ),
-            ],
+          OwnerCardActionFooter(
+            itemName: group.name,
+            deleteTooltip: 'Hapus grup ${group.name}',
+            onEdit: busy ? null : onEdit,
+            onMoveUp: busy || !canMoveUp ? null : onMoveUp,
+            onMoveDown: busy || !canMoveDown ? null : onMoveDown,
+            onDelete: busy ? null : onDelete,
           ),
         ],
       ),
@@ -514,6 +510,8 @@ class _OptionRow extends StatelessWidget {
     required this.option,
     required this.groupName,
     required this.busy,
+    required this.canMoveUp,
+    required this.canMoveDown,
     required this.onEdit,
     required this.onActiveChanged,
     required this.onMoveUp,
@@ -524,6 +522,8 @@ class _OptionRow extends StatelessWidget {
   final OwnerOption option;
   final String groupName;
   final bool busy;
+  final bool canMoveUp;
+  final bool canMoveDown;
   final VoidCallback onEdit;
   final ValueChanged<bool> onActiveChanged;
   final VoidCallback onMoveUp;
@@ -542,8 +542,10 @@ class _OptionRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Switch adalah saudara kolom teks, bukan bagian baris judul:
+          // tinggi switch tidak lagi mendorong metadata jauh dari judul.
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 36,
@@ -573,28 +575,14 @@ class _OptionRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            option.name,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              height: 1.15,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: context.spacing.xs),
-                        Switch.adaptive(
-                          value: option.isActive,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          onChanged: busy ? null : onActiveChanged,
-                        ),
-                      ],
+                    Text(
+                      option.name,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        height: 1.15,
+                      ),
                     ),
-                    SizedBox(height: context.spacing.xs),
+                    const SizedBox(height: 2),
                     Text(
                       '${option.tag == null || option.tag!.isEmpty ? '' : '${option.tag} / '}'
                       '$groupName /${option.slug} / urutan ${option.sortOrder}',
@@ -605,88 +593,79 @@ class _OptionRow extends StatelessWidget {
                         height: 1.25,
                       ),
                     ),
-                    SizedBox(height: context.spacing.sm),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: context.spacing.sm,
-                            runSpacing: context.spacing.xs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              OwnerBadge(
-                                label: option.isActive ? 'Aktif' : 'Nonaktif',
-                                tone: option.isActive
-                                    ? OwnerBadgeTone.success
-                                    : OwnerBadgeTone.danger,
-                              ),
-                              if (option.isRecommended)
-                                const OwnerBadge(
-                                  label: 'Rekomendasi',
-                                  tone: OwnerBadgeTone.brand,
-                                ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: context.spacing.sm),
-                        Text(
-                          option.priceDelta == 0
-                              ? 'Tanpa tambahan'
-                              : option.priceDelta > 0
-                              ? '+${formatRupiah(option.priceDelta)}'
-                              : '-${formatRupiah(-option.priceDelta)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: textTheme.titleSmall?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
+              ),
+              SizedBox(width: context.spacing.xs),
+              Switch.adaptive(
+                value: option.isActive,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: busy ? null : onActiveChanged,
               ),
             ],
           ),
           SizedBox(height: context.spacing.sm),
-          Wrap(
-            spacing: context.spacing.sm,
-            runSpacing: context.spacing.sm,
-            children: [
-              AppButton(
-                label: 'Ubah',
-                icon: Icons.edit_rounded,
-                variant: AppButtonVariant.secondary,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+          // Badge dan harga sejajar garis kiri kolom judul/metadata,
+          // harga tetap menempel tepi kanan kartu.
+          Padding(
+            padding: EdgeInsets.only(left: 36 + context.spacing.sm),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Wrap(
+                    spacing: context.spacing.sm,
+                    runSpacing: context.spacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OwnerBadge(
+                        label: option.isActive ? 'Aktif' : 'Nonaktif',
+                        tone: option.isActive
+                            ? OwnerBadgeTone.success
+                            : OwnerBadgeTone.danger,
+                      ),
+                      if (option.isRecommended)
+                        const OwnerBadge(
+                          label: 'Rekomendasi',
+                          tone: OwnerBadgeTone.brand,
+                        ),
+                    ],
+                  ),
                 ),
-                onPressed: busy ? null : onEdit,
-              ),
-              OwnerSortButton(
-                tooltip: 'Naikkan urutan ${option.name}',
-                onPressed: busy ? null : onMoveUp,
-                icon: Icons.arrow_upward_rounded,
-              ),
-              OwnerSortButton(
-                tooltip: 'Turunkan urutan ${option.name}',
-                onPressed: busy ? null : onMoveDown,
-                icon: Icons.arrow_downward_rounded,
-              ),
-              AppButton(
-                label: 'Hapus',
-                icon: Icons.delete_outline_rounded,
-                variant: AppButtonVariant.dangerTonal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+                SizedBox(width: context.spacing.sm),
+                Flexible(
+                  flex: 2,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      option.priceDelta == 0
+                          ? 'Tanpa tambahan'
+                          : option.priceDelta > 0
+                          ? '+${formatRupiah(option.priceDelta)}'
+                          : '-${formatRupiah(-option.priceDelta)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                 ),
-                onPressed: busy ? null : onDelete,
-              ),
-            ],
+              ],
+            ),
+          ),
+          SizedBox(height: context.spacing.xs),
+          OwnerCardActionFooter(
+            dense: true,
+            itemName: option.name,
+            deleteTooltip: 'Hapus opsi ${option.name}',
+            onEdit: busy ? null : onEdit,
+            onMoveUp: busy || !canMoveUp ? null : onMoveUp,
+            onMoveDown: busy || !canMoveDown ? null : onMoveDown,
+            onDelete: busy ? null : onDelete,
           ),
         ],
       ),
