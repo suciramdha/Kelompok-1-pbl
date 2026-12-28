@@ -130,6 +130,22 @@ angka tampil 0.
 `icon_key` (text null), `is_recommended`, `max_qty`, `sort_order`,
 `is_active`, `tag` (text null). Unik `(group_id, slug)`.
 
+Slug kategori/menu/grup unik global dan slug opsi unik per grup adalah
+identitas internal, bukan input owner. Migrasi
+`20261228154117_catalog_slug_helpers`,
+`20261228154205_catalog_slug_assign`,
+`20261228154314_catalog_slug_triggers`,
+`20261228154400_catalog_slug_constraints`, dan koreksi
+`20261228154931_catalog_slug_assign_fix` sudah diterapkan ke Supabase dev
+pada 28 Desember 2026. Trigger insert membuat slug dari nama dengan suffix
+unik serta guard update membuat slug immutable saat rename. Slug existing tidak
+diregenerate karena dipakai route menu, presentasi kategori, dan logika
+racikan (`kuah`, `level-pedas`, `suhu`, `topping-*`, `level-N`). Seed/service
+database boleh mempertahankan slug eksplisit; authenticated owner tidak bisa.
+Constraint format slug/nama masih `NOT VALID`; audit existing 28 Desember
+2026 bersih (4 kategori, 19 menu, 7 grup, 30 opsi), validasi constraint
+adalah operasi lanjutan terpisah.
+
 `icon_key` dipetakan ke `IconData` di Flutter; **jangan** menyimpan ikon di DB.
 `tag` menyimpan label pendek desain (`Gurih`, `Favorit`, `Ekstrem`) yang berlaku
 untuk semua menu.
@@ -313,6 +329,8 @@ sendiri.
 | `guard_order_money` | `orders` | Tolak perubahan nominal/identitas oleh non-owner |
 | `log_order_status` | `orders` | Tulis `order_status_history` |
 | `validate_menu_option` | `menu_options` | Pastikan opsi berasal dari grup yang ditautkan ke menu |
+| `*_assign_slug` | `categories`, `menus`, `option_groups`, `options` | Buat slug server-side unik saat insert |
+| `*_guard_slug` | `categories`, `menus`, `option_groups`, `options` | Slug immutable saat update/rename |
 | `addresses_enforce_single_primary` | `addresses` | Before insert/update: alamat pertama jadi utama, primary baru menurunkan primary lain |
 | `addresses_promote_primary` | `addresses` | After delete: promosikan alamat tertua bila tidak ada primary |
 | `set_updated_at` | tabel ber-`updated_at` | Perbarui timestamp |
