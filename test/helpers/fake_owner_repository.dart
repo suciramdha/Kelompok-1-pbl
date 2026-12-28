@@ -252,7 +252,7 @@ List<PlacedOrder> fakeOwnerOrders({DateTime? now}) {
 
 class FakeOwnerRepository implements OwnerRepository {
   FakeOwnerRepository({OwnerSnapshot? snapshot})
-    : snapshot = snapshot ?? fakeOwnerSnapshot();
+    : snapshot = _copySnapshot(snapshot ?? fakeOwnerSnapshot());
 
   OwnerSnapshot snapshot;
   final List<String> actions = [];
@@ -263,6 +263,77 @@ class FakeOwnerRepository implements OwnerRepository {
   OwnerOptionGroupInput? savedGroup;
   OwnerOptionInput? savedOption;
   OwnerOutletInput? savedOutlet;
+  int _nextId = 1;
+
+  static OwnerSnapshot _copySnapshot(OwnerSnapshot source) {
+    return OwnerSnapshot(
+      categories: [...source.categories],
+      menus: [...source.menus],
+      groups: [...source.groups],
+      options: [...source.options],
+      menuGroupLinks: [...source.menuGroupLinks],
+      menuOptionLinks: [...source.menuOptionLinks],
+      outlet: source.outlet,
+    );
+  }
+
+  static const _reservedSlugs = {
+    'all',
+    'new',
+    'edit',
+    'owner',
+    'kasir',
+    'menu',
+    'customize',
+    'admin',
+    'api',
+    'login',
+  };
+
+  String _uniqueSlug({
+    required String name,
+    required String fallback,
+    required Iterable<String> existing,
+    Set<String> protected = const {},
+    bool protectToppingPrefix = false,
+    bool protectLevelSlug = false,
+  }) {
+    var base = generatedOwnerSlugBase(name, fallback: fallback);
+    if (protectToppingPrefix && base.startsWith('topping-')) {
+      base = 'grup-$base';
+    }
+    final taken = existing.map((slug) => slug.toLowerCase()).toSet();
+    bool unavailable(String candidate) =>
+        taken.contains(candidate) ||
+        _reservedSlugs.contains(candidate) ||
+        protected.contains(candidate) ||
+        (protectLevelSlug && RegExp(r'^level-[0-9]+$').hasMatch(candidate));
+
+    var suffix = 1;
+    while (true) {
+      final suffixText = suffix == 1 ? '' : '-$suffix';
+      final maxBaseLength = 80 - suffixText.length;
+      var trimmedBase = base;
+      if (trimmedBase.length > maxBaseLength) {
+        trimmedBase = trimmedBase
+            .substring(0, maxBaseLength)
+            .replaceAll(RegExp(r'-+$'), '');
+      }
+      final candidate = '$trimmedBase$suffixText';
+      if (!unavailable(candidate)) return candidate;
+      suffix++;
+    }
+  }
+
+  int _nextSortOrder(Iterable<int> existing) {
+    var maximum = 0;
+    var hasExisting = false;
+    for (final value in existing) {
+      if (!hasExisting || value > maximum) maximum = value;
+      hasExisting = true;
+    }
+    return hasExisting ? maximum + 10 : 10;
+  }
 
   @override
   Future<OwnerSnapshot> fetchSnapshot() async => snapshot;
@@ -271,7 +342,31 @@ class FakeOwnerRepository implements OwnerRepository {
   Future<String> saveCategory(OwnerCategoryInput input) async {
     actions.add('saveCategory');
     savedCategory = input;
-    return input.id ?? 'cat-new';
+    final id = input.id ?? 'cat-new-${_nextId++}';
+    final existing = snapshot.categoryById(id);
+    final category = OwnerCategory(
+      id: id,
+      // Server membuat slug sekali; rename tidak mengubahnya.
+      slug:
+          existing?.slug ??
+          _uniqueSlug(
+            name: input.name,
+            fallback: 'kategori',
+            existing: snapshot.categories.map((item) => item.slug),
+            protected: const {'seblak', 'makanan', 'cemilan', 'minuman'},
+          ),
+      name: input.name.trim(),
+      sortOrder:
+          existing?.sortOrder ??
+          _nextSortOrder(snapshot.categories.map((item) => item.sortOrder)),
+      isActive: input.isActive,
+    );
+    if (existing == null) {
+      snapshot.categories.add(category);
+    } else {
+      snapshot.categories[snapshot.categories.indexOf(existing)] = category;
+    }
+    return id;
   }
 
   @override
@@ -282,6 +377,19 @@ class FakeOwnerRepository implements OwnerRepository {
   @override
   Future<void> reorderCategories(List<String> orderedIds) async {
     actions.add('reorderCategories:${orderedIds.join(',')}');
+    for (var index = 0; index < orderedIds.length; index++) {
+      final existing = snapshot.categoryById(orderedIds[index]);
+      if (existing == null) continue;
+      snapshot.categories[snapshot.categories.indexOf(
+        existing,
+      )] = OwnerCategory(
+        id: existing.id,
+        slug: existing.slug,
+        name: existing.name,
+        sortOrder: (index + 1) * 10,
+        isActive: existing.isActive,
+      );
+    }
   }
 
   @override
@@ -299,7 +407,50 @@ class FakeOwnerRepository implements OwnerRepository {
     savedMenu = input;
     savedMenuGroupIds = {...groupIds};
     savedMenuOptionIds = {...optionIds};
-    return input.id ?? 'menu-new';
+    final id = input.id ?? 'menu-new-${_nextId++}';
+    final existing = snapshot.menuById(id);
+    final menu = OwnerMenu(
+      id: id,
+      slug:
+          existing?.slug ??
+          _uniqueSlug(
+            name: input.name,
+            fallback: 'menu',
+            existing: snapshot.menus.map((item) => item.slug),
+            protected: const {
+              'seblak-prasmanan-komplit',
+              'seblak-prasmanan',
+              'seblak-komplit',
+            },
+          ),
+      name: input.name.trim(),
+      description: input.description.trim(),
+      categoryId: input.categoryId,
+      basePrice: input.basePrice,
+      compareAtPrice: input.compareAtPrice,
+      imageUrl: input.imageUrl,
+      badge: input.badge,
+      cookTimeMinutes: input.cookTimeMinutes,
+      isAvailable: input.isAvailable,
+      isFeatured: input.isFeatured,
+      sortOrder: input.sortOrder,
+    );
+    if (existing == null) {
+      snapshot.menus.add(menu);
+    } else {
+      snapshot.menus[snapshot.menus.indexOf(existing)] = menu;
+    }
+    snapshot.menuGroupLinks.removeWhere((link) => link.menuId == id);
+    snapshot.menuGroupLinks.addAll([
+      for (final groupId in groupIds)
+        OwnerMenuGroupLink(menuId: id, groupId: groupId, sortOrder: 0),
+    ]);
+    snapshot.menuOptionLinks.removeWhere((link) => link.menuId == id);
+    snapshot.menuOptionLinks.addAll([
+      for (final optionId in optionIds)
+        OwnerMenuOptionLink(menuId: id, optionId: optionId, sortOrder: 0),
+    ]);
+    return id;
   }
 
   @override
@@ -316,12 +467,53 @@ class FakeOwnerRepository implements OwnerRepository {
   Future<String> saveOptionGroup(OwnerOptionGroupInput input) async {
     actions.add('saveOptionGroup');
     savedGroup = input;
-    return input.id ?? 'group-new';
+    final id = input.id ?? 'group-new-${_nextId++}';
+    final existing = snapshot.groupById(id);
+    final group = OwnerOptionGroup(
+      id: id,
+      slug:
+          existing?.slug ??
+          _uniqueSlug(
+            name: input.name,
+            fallback: 'grup-opsi',
+            existing: snapshot.groups.map((item) => item.slug),
+            protected: const {'kuah', 'level-pedas', 'suhu', 'topping'},
+            protectToppingPrefix: true,
+          ),
+      name: input.name.trim(),
+      type: input.type,
+      isRequired: input.isRequired,
+      minSelect: input.minSelect,
+      maxSelect: input.maxSelect,
+      sortOrder:
+          existing?.sortOrder ??
+          _nextSortOrder(snapshot.groups.map((item) => item.sortOrder)),
+    );
+    if (existing == null) {
+      snapshot.groups.add(group);
+    } else {
+      snapshot.groups[snapshot.groups.indexOf(existing)] = group;
+    }
+    return id;
   }
 
   @override
   Future<void> reorderOptionGroups(List<String> orderedIds) async {
     actions.add('reorderOptionGroups:${orderedIds.join(',')}');
+    for (var index = 0; index < orderedIds.length; index++) {
+      final existing = snapshot.groupById(orderedIds[index]);
+      if (existing == null) continue;
+      snapshot.groups[snapshot.groups.indexOf(existing)] = OwnerOptionGroup(
+        id: existing.id,
+        slug: existing.slug,
+        name: existing.name,
+        type: existing.type,
+        isRequired: existing.isRequired,
+        minSelect: existing.minSelect,
+        maxSelect: existing.maxSelect,
+        sortOrder: (index + 1) * 10,
+      );
+    }
   }
 
   @override
@@ -333,7 +525,47 @@ class FakeOwnerRepository implements OwnerRepository {
   Future<String> saveOption(OwnerOptionInput input) async {
     actions.add('saveOption');
     savedOption = input;
-    return input.id ?? 'option-new';
+    final id = input.id ?? 'option-new-${_nextId++}';
+    OwnerOption? existing;
+    for (final option in snapshot.options) {
+      if (option.id == id) existing = option;
+    }
+    final parentGroup = snapshot.groupById(input.groupId);
+    final option = OwnerOption(
+      id: id,
+      groupId: input.groupId,
+      slug:
+          existing?.slug ??
+          _uniqueSlug(
+            name: input.name,
+            fallback: 'opsi',
+            existing: snapshot.options
+                .where((item) => item.groupId == input.groupId)
+                .map((item) => item.slug),
+            protectLevelSlug: parentGroup?.slug != 'level-pedas',
+          ),
+      name: input.name.trim(),
+      description: input.description.trim(),
+      priceDelta: input.priceDelta,
+      iconKey: input.iconKey,
+      isRecommended: input.isRecommended,
+      maxQty: input.maxQty,
+      sortOrder:
+          existing?.sortOrder ??
+          _nextSortOrder(
+            snapshot.options
+                .where((item) => item.groupId == input.groupId)
+                .map((item) => item.sortOrder),
+          ),
+      isActive: input.isActive,
+      tag: input.tag,
+    );
+    if (existing == null) {
+      snapshot.options.add(option);
+    } else {
+      snapshot.options[snapshot.options.indexOf(existing)] = option;
+    }
+    return id;
   }
 
   @override
@@ -344,6 +576,27 @@ class FakeOwnerRepository implements OwnerRepository {
   @override
   Future<void> reorderOptions(List<String> orderedIds) async {
     actions.add('reorderOptions:${orderedIds.join(',')}');
+    for (var index = 0; index < orderedIds.length; index++) {
+      OwnerOption? existing;
+      for (final option in snapshot.options) {
+        if (option.id == orderedIds[index]) existing = option;
+      }
+      if (existing == null) continue;
+      snapshot.options[snapshot.options.indexOf(existing)] = OwnerOption(
+        id: existing.id,
+        groupId: existing.groupId,
+        slug: existing.slug,
+        name: existing.name,
+        description: existing.description,
+        priceDelta: existing.priceDelta,
+        iconKey: existing.iconKey,
+        isRecommended: existing.isRecommended,
+        maxQty: existing.maxQty,
+        sortOrder: (index + 1) * 10,
+        isActive: existing.isActive,
+        tag: existing.tag,
+      );
+    }
   }
 
   @override

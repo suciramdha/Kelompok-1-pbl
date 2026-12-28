@@ -157,6 +157,32 @@ Future<GoRouter> _pumpOwner(
   return router;
 }
 
+/// Rect border yang benar-benar dicat [InputDecorator].
+///
+/// Tinggi widget [TextField]/[TextFormField] dapat lebih besar daripada
+/// bordernya karena `minHeight` dan helper/error ikut dihitung di kotak
+/// layout. `_BorderContainer` adalah render object privat Flutter yang
+/// ukurannya persis container border, jadi test geometri memakai rect ini.
+Rect _inputBorderRect(WidgetTester tester, Finder finder) {
+  Rect? borderRect;
+
+  void visit(Element element) {
+    if (borderRect == null &&
+        element.widget.runtimeType.toString() == '_BorderContainer') {
+      final renderObject = element.renderObject;
+      if (renderObject is RenderBox && renderObject.hasSize) {
+        borderRect =
+            renderObject.localToGlobal(Offset.zero) & renderObject.size;
+      }
+    }
+    element.visitChildren(visit);
+  }
+
+  visit(tester.element(finder));
+  expect(borderRect, isNotNull, reason: 'border InputDecorator tidak ada');
+  return borderRect!;
+}
+
 void _expectOwnerChipContrast(
   WidgetTester tester,
   String label, {
@@ -282,11 +308,209 @@ void _expectStacked(WidgetTester tester, String first, String second) {
 void main() {
   setUpAll(loadAppFonts);
 
-  test('slug owner otomatis dan tervalidasi', () {
-    expect(slugifyOwnerName('Paket Hemat 2 Orang!'), 'paket-hemat-2-orang');
-    expect(isValidOwnerSlug('paket-hemat'), isTrue);
-    expect(isValidOwnerSlug('Paket Hemat'), isFalse);
-    expect(isValidOwnerSlug('-paket'), isFalse);
+  test('slug server ditiru fake dan nama katalog divalidasi', () {
+    expect(
+      generatedOwnerSlugBase('Paket Hemat 2 Orang!', fallback: 'menu'),
+      'paket-hemat-2-orang',
+    );
+    expect(
+      generatedOwnerSlugBase('Café Crème Brûlée', fallback: 'menu'),
+      'cafe-creme-brulee',
+    );
+    expect(generatedOwnerSlugBase('🍜🍜', fallback: 'opsi'), 'opsi');
+    expect(hasOwnerCatalogNameContent('Seblak 2'), isTrue);
+    expect(hasOwnerCatalogNameContent('🍜 !!!'), isFalse);
+    expect(
+      ownerCatalogNameValidator('🍜', 'Nama menu'),
+      'Nama menu harus mengandung huruf atau angka.',
+    );
+  });
+
+  test('fake owner membuat slug unik dan rename tidak mengubahnya', () async {
+    final repository = FakeOwnerRepository();
+
+    final firstCategoryId = await repository.saveCategory(
+      const OwnerCategoryInput(name: 'Paket Hemat', isActive: true),
+    );
+    final secondCategoryId = await repository.saveCategory(
+      const OwnerCategoryInput(name: 'Paket Hemat', isActive: true),
+    );
+    expect(
+      repository.snapshot.categoryById(firstCategoryId)?.slug,
+      'paket-hemat-2',
+    );
+    expect(
+      repository.snapshot.categoryById(secondCategoryId)?.slug,
+      'paket-hemat-3',
+    );
+    // Kategori existing maksimum 30: dua kategori baru masuk bawah berurutan.
+    expect(repository.snapshot.categoryById(firstCategoryId)?.sortOrder, 40);
+    expect(repository.snapshot.categoryById(secondCategoryId)?.sortOrder, 50);
+
+    await repository.saveCategory(
+      OwnerCategoryInput(
+        id: firstCategoryId,
+        name: 'Paket Keluarga',
+        isActive: true,
+      ),
+    );
+    expect(
+      repository.snapshot.categoryById(firstCategoryId)?.slug,
+      'paket-hemat-2',
+    );
+    // Edit mempertahankan urutan existing persis.
+    expect(repository.snapshot.categoryById(firstCategoryId)?.sortOrder, 40);
+
+    final groupId = await repository.saveOptionGroup(
+      const OwnerOptionGroupInput(
+        name: 'Topping Frozen',
+        type: 'multi',
+        isRequired: false,
+        minSelect: 0,
+      ),
+    );
+    expect(repository.snapshot.groupById(groupId)?.slug, 'grup-topping-frozen');
+    // Grup existing maksimum 20: grup baru masuk paling bawah.
+    expect(repository.snapshot.groupById(groupId)?.sortOrder, 30);
+
+    final optionId = await repository.saveOption(
+      OwnerOptionInput(
+        groupId: groupId,
+        name: 'Level 9',
+        description: '',
+        priceDelta: 0,
+        isRecommended: false,
+        maxQty: 1,
+        isActive: true,
+      ),
+    );
+    expect(
+      repository.snapshot.options
+          .singleWhere((option) => option.id == optionId)
+          .slug,
+      'level-9-2',
+    );
+    // Scope opsi per grup: grup baru masih kosong, jadi mulai 10 walau
+    // grup lain sudah punya opsi berurutan 20.
+    expect(
+      repository.snapshot.options
+          .singleWhere((option) => option.id == optionId)
+          .sortOrder,
+      10,
+    );
+
+    final toppingOptionId = await repository.saveOption(
+      const OwnerOptionInput(
+        groupId: 'group-topping',
+        name: 'Sosis',
+        description: '',
+        priceDelta: 3000,
+        isRecommended: false,
+        maxQty: 2,
+        isActive: true,
+      ),
+    );
+    expect(
+      repository.snapshot.options
+          .singleWhere((option) => option.id == toppingOptionId)
+          .sortOrder,
+      30,
+      reason: 'opsi baru masuk bawah grup topping (maksimum existing 20)',
+    );
+    await repository.saveOption(
+      OwnerOptionInput(
+        id: toppingOptionId,
+        groupId: 'group-topping',
+        name: 'Sosis Bakar',
+        description: '',
+        priceDelta: 3500,
+        isRecommended: true,
+        maxQty: 2,
+        isActive: true,
+      ),
+    );
+    expect(
+      repository.snapshot.options
+          .singleWhere((option) => option.id == toppingOptionId)
+          .sortOrder,
+      30,
+      reason: 'edit opsi mempertahankan urutan existing',
+    );
+
+    await repository.saveOptionGroup(
+      OwnerOptionGroupInput(
+        id: groupId,
+        name: 'Topping Frozen Premium',
+        type: 'multi',
+        isRequired: false,
+        minSelect: 0,
+      ),
+    );
+    expect(repository.snapshot.groupById(groupId)?.sortOrder, 30);
+
+    await repository.reorderCategories([
+      secondCategoryId,
+      firstCategoryId,
+      'cat-seblak',
+    ]);
+    expect(repository.snapshot.categoryById(secondCategoryId)?.sortOrder, 10);
+    expect(repository.snapshot.categoryById(firstCategoryId)?.sortOrder, 20);
+    expect(repository.snapshot.categoryById('cat-seblak')?.sortOrder, 30);
+  });
+
+  testWidgets('empat form katalog owner tanpa input slug', (tester) async {
+    for (final route in [
+      AppRoutes.ownerCategoryNew,
+      AppRoutes.ownerMenuNew,
+      AppRoutes.ownerOptionGroupNew,
+      AppRoutes.ownerOptionNew,
+    ]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: route,
+        size: const Size(390, 3000),
+      );
+      expect(find.text('Slug'), findsNothing, reason: route);
+      expect(find.textContaining('slug'), findsNothing, reason: route);
+      expect(tester.takeException(), isNull, reason: route);
+    }
+  });
+
+  testWidgets('form kategori grup opsi tanpa Urutan tampil, menu tetap ada', (
+    tester,
+  ) async {
+    for (final route in [
+      AppRoutes.ownerCategoryNew,
+      AppRoutes.ownerCategoryEditPath('cat-seblak'),
+      AppRoutes.ownerOptionGroupNew,
+      AppRoutes.ownerOptionGroupEditPath('group-pedas'),
+      AppRoutes.ownerOptionNew,
+      AppRoutes.ownerOptionEditPath('option-telur'),
+    ]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: route,
+        size: const Size(390, 3000),
+      );
+      expect(find.text('Urutan tampil'), findsNothing, reason: route);
+      expect(tester.takeException(), isNull, reason: route);
+    }
+
+    for (final route in [
+      AppRoutes.ownerMenuNew,
+      AppRoutes.ownerMenuEditPath('menu-1'),
+    ]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: route,
+        size: const Size(390, 4200),
+      );
+      expect(find.text('Urutan tampil'), findsOneWidget, reason: route);
+      expect(tester.takeException(), isNull, reason: route);
+    }
   });
 
   test('statistik laporan memisahkan omzet lunas dari pesanan masuk', () {
@@ -488,8 +712,8 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Menu Uji');
-    await tester.enterText(find.byType(TextFormField).at(3), '10000');
-    await tester.enterText(find.byType(TextFormField).at(4), '9000');
+    await tester.enterText(find.byType(TextFormField).at(2), '10000');
+    await tester.enterText(find.byType(TextFormField).at(3), '9000');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
@@ -510,7 +734,8 @@ void main() {
     );
 
     expect(find.text('Paket Hemat'), findsOneWidget);
-    expect(find.textContaining('1 menu'), findsWidgets);
+    expect(find.text('1 menu'), findsWidgets);
+    expect(find.textContaining('urutan'), findsNothing);
     expect(find.text('Nonaktif'), findsWidgets);
     expect(find.text('Tambah Kategori'), findsOneWidget);
   });
@@ -530,7 +755,9 @@ void main() {
     expect(find.text('Telur'), findsOneWidget);
     expect(find.text('Keju'), findsOneWidget);
     expect(find.text('Nonaktif'), findsWidgets);
-    expect(find.text('/level-pedas / urutan 10'), findsOneWidget);
+    expect(find.textContaining('Urutan '), findsNothing);
+    expect(find.textContaining('urutan '), findsNothing);
+    expect(find.textContaining('/level-pedas'), findsNothing);
     expect(find.textContaining(r'${group.slug}'), findsNothing);
   });
 
@@ -647,8 +874,8 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Grup Uji');
-    await tester.enterText(find.byType(TextFormField).at(2), '3');
-    await tester.enterText(find.byType(TextFormField).at(3), '2');
+    await tester.enterText(find.byType(TextFormField).at(1), '3');
+    await tester.enterText(find.byType(TextFormField).at(2), '2');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
@@ -1069,7 +1296,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&
-            widget.decoration?.hintText == 'Cari nama atau slug menu',
+            widget.decoration?.hintText == 'Cari nama menu',
       ),
     );
     expect(search.decoration?.fillColor, OwnerPalette.surface);
@@ -1474,12 +1701,17 @@ void main() {
           .first,
     );
     expect(buttonRadius(sortButton.style), BorderRadius.circular(12));
+    // Visual tombol urutan 40 di dalam target OwnerSortButton 48.
     expect(
       sortButton.style?.backgroundColor?.resolve(<WidgetState>{}),
-      OwnerPalette.surface,
+      Colors.transparent,
     );
     expect(
       sortButton.style?.minimumSize?.resolve(<WidgetState>{}),
+      const Size(40, 40),
+    );
+    expect(
+      tester.getSize(find.byType(OwnerSortButton).first),
       const Size(48, 48),
     );
     expect(tester.takeException(), isNull);
@@ -1507,10 +1739,16 @@ void main() {
     );
     expect(field.decoration?.fillColor, OwnerPalette.surface);
     final fieldBorder = field.decoration?.border! as OutlineInputBorder;
-    expect(fieldBorder.borderRadius, BorderRadius.circular(12));
+    expect(
+      fieldBorder.borderRadius,
+      BorderRadius.circular(OwnerControlSize.formFieldRadius),
+    );
     final focusedBorder =
         field.decoration?.focusedBorder! as OutlineInputBorder;
-    expect(focusedBorder.borderRadius, BorderRadius.circular(12));
+    expect(
+      focusedBorder.borderRadius,
+      BorderRadius.circular(OwnerControlSize.formFieldRadius),
+    );
     expect(focusedBorder.borderSide.color, OwnerPalette.ink);
     final switchTile = tester.widget<SwitchListTile>(
       find.byType(SwitchListTile).first,
@@ -1816,10 +2054,20 @@ void main() {
       expect(editRect.right, lessThan(upRect.left));
       expect(upRect.right, lessThanOrEqualTo(downRect.left));
       expect(downRect.right, lessThanOrEqualTo(deleteRect.left));
-      expect(deleteRect.width, 48, reason: 'hapus tidak melebar');
-      expect(deleteRect.height, greaterThanOrEqualTo(48));
-      expect(upRect.width, greaterThanOrEqualTo(48));
-      expect(downRect.width, greaterThanOrEqualTo(48));
+      // Visual ikon footer 40, target sentuhnya tetap 48.
+      expect(deleteRect.width, 40, reason: 'hapus visual ringkas');
+      expect(deleteRect.height, 40);
+      expect(upRect.width, 40);
+      expect(downRect.width, 40);
+      expect(downRect.left - upRect.right, closeTo(8, 0.5));
+      expect(deleteRect.left - downRect.right, closeTo(8, 0.5));
+      for (final target in [up, down, delete]) {
+        final targetRect = tester.getRect(
+          find.ancestor(of: target, matching: find.byType(OwnerSortButton)),
+        );
+        expect(targetRect.width, 48, reason: 'target footer 48');
+        expect(targetRect.height, 48, reason: 'target footer 48');
+      }
       expect(find.text('Hapus'), findsNothing);
       // Grup pertama: naik disabled, turun aktif. Grup terakhir sebaliknya.
       expect(tester.widget<IconButton>(iconButtonOf(up)).onPressed, isNull);
@@ -1890,7 +2138,18 @@ void main() {
       isNotNull,
     );
     expect(find.byTooltip('Hapus opsi Telur'), findsOneWidget);
-    expect(tester.getRect(iconButtonOf('Hapus opsi Telur')).width, 48);
+    expect(tester.getRect(iconButtonOf('Hapus opsi Telur')).width, 40);
+    expect(
+      tester
+          .getRect(
+            find.ancestor(
+              of: find.byTooltip('Hapus opsi Telur'),
+              matching: find.byType(OwnerSortButton),
+            ),
+          )
+          .width,
+      48,
+    );
     expect(tester.takeException(), isNull);
 
     await _pumpOwner(
@@ -1907,7 +2166,7 @@ void main() {
       isNull,
     );
     expect(find.byTooltip('Hapus kategori Seblak'), findsOneWidget);
-    expect(tester.getRect(iconButtonOf('Hapus kategori Seblak')).width, 48);
+    expect(tester.getRect(iconButtonOf('Hapus kategori Seblak')).width, 40);
     expect(find.text('Hapus'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -1978,7 +2237,7 @@ void main() {
       );
 
       final title = find.text('Kuah Nyemek Gurih');
-      final metadata = find.text('Favorit / Pilihan Kuah /nyemek / urutan 0');
+      final metadata = find.text('Favorit / Pilihan Kuah');
       final card = find
           .ancestor(of: title, matching: find.byType(OwnerCard))
           .first;
@@ -2036,5 +2295,258 @@ void main() {
         );
       }
     }
+  });
+  testWidgets('kontrol owner ringkas visual kecil target tetap 48', (
+    tester,
+  ) async {
+    for (final width in [320.0, 360.0, 390.0, 480.0]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: AppRoutes.ownerOptions,
+        size: Size(width, 3000),
+      );
+
+      // Search dan dropdown filter visual 46. Search diukur dari border
+      // yang dicat, bukan tinggi widget TextField.
+      final searchBorderRect = _inputBorderRect(
+        tester,
+        find.byType(TextField).first,
+      );
+      expect(searchBorderRect.height, 46, reason: 'border search $width');
+      final searchDecoration = tester
+          .widget<TextField>(find.byType(TextField).first)
+          .decoration!;
+      expect(searchDecoration.contentPadding, OwnerControlSize.fieldPadding);
+      expect(
+        (searchDecoration.border! as OutlineInputBorder).borderRadius,
+        BorderRadius.circular(OwnerControlSize.searchRadius),
+      );
+      final dropdownText = find.text('Semua grup');
+      final dropdownMaterial = find
+          .ancestor(of: dropdownText, matching: find.byType(Material))
+          .first;
+      expect(
+        tester.getSize(dropdownMaterial).height,
+        46,
+        reason: 'dropdown ringkas $width',
+      );
+
+      // Chip visual pill 40, layout/target 48, tap di area transparan
+      // atas pill tetap memilih.
+      final chip = find.widgetWithText(OwnerChoiceChip, 'Opsi aktif');
+      final chipRect = tester.getRect(chip);
+      final chipMaterial = find
+          .descendant(of: chip, matching: find.byType(Material))
+          .first;
+      expect(chipRect.height, 48, reason: 'target chip $width');
+      expect(
+        tester.getSize(chipMaterial).height,
+        40,
+        reason: 'visual chip $width',
+      );
+      await tester.tapAt(Offset(chipRect.center.dx, chipRect.top + 2));
+      await tester.pumpAndSettle();
+      _expectOwnerChipContrast(tester, 'Opsi aktif', selected: true);
+      expect(tester.takeException(), isNull, reason: 'kontrol $width');
+    }
+
+    // Tombol hapus pencarian target 48 di dalam field visual 46.
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerOptions,
+      size: const Size(390, 3000),
+    );
+    await tester.enterText(find.byType(TextField).first, 'keju');
+    await tester.pumpAndSettle();
+    final clearButton = find.ancestor(
+      of: find.byTooltip('Hapus pencarian'),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.getSize(clearButton), const Size(48, 48));
+    expect(
+      _inputBorderRect(tester, find.byType(TextField).first).height,
+      46,
+      reason: 'border search dengan tombol hapus',
+    );
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller?.text,
+      isEmpty,
+    );
+
+    // Item panel dropdown visual 44, layout/target 48.
+    await tester.tap(find.text('Semua grup'));
+    await tester.pumpAndSettle();
+    final item = tester.widget<MenuItemButton>(
+      find.byType(MenuItemButton).first,
+    );
+    expect(
+      item.style?.minimumSize?.resolve(<WidgetState>{})?.height,
+      OwnerControlSize.menuItemVisualHeight,
+    );
+    expect(
+      tester.getSize(find.byType(MenuItemButton).first).height,
+      greaterThanOrEqualTo(48),
+    );
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+
+    // Field form owner lebih lega dari search/dropdown. Yang diukur adalah
+    // rect _BorderContainer yang dicat InputDecorator, bukan token atau
+    // tinggi total TextFormField yang dapat menyembunyikan ruang kosong dan
+    // helper/error di bawah border.
+    for (final width in [320.0, 360.0, 390.0, 480.0]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: AppRoutes.ownerOptionGroupNew,
+        size: Size(width, 3000),
+      );
+
+      final nameField = find.widgetWithText(OwnerTextField, 'Nama grup');
+      final nameBorderRect = _inputBorderRect(tester, nameField);
+      expect(
+        nameBorderRect.height,
+        closeTo(50, 0.01),
+        reason: 'border Nama grup $width',
+      );
+      final editableRect = tester.getRect(
+        find.descendant(of: nameField, matching: find.byType(EditableText)),
+      );
+      expect(
+        editableRect.center.dy,
+        closeTo(nameBorderRect.center.dy, 0.01),
+        reason: 'teks Nama grup tengah $width',
+      );
+      expect(
+        tester.getRect(find.text('Contoh: Level Pedas')).left -
+            nameBorderRect.left,
+        closeTo(16, 0.01),
+        reason: 'padding kiri Nama grup $width',
+      );
+
+      // Helper berada di bawah border dan tidak boleh memakan tinggi border.
+      final maximumField = find.widgetWithText(
+        OwnerTextField,
+        'Maksimum dipilih (opsional)',
+      );
+      final maximumBorderRect = _inputBorderRect(tester, maximumField);
+      expect(
+        maximumBorderRect.height,
+        closeTo(50, 0.01),
+        reason: 'border field ber-helper $width',
+      );
+      final helperRect = tester.getRect(
+        find.text('Kosongkan bila tidak dibatasi.'),
+      );
+      expect(
+        helperRect.top,
+        greaterThanOrEqualTo(maximumBorderRect.bottom),
+        reason: 'helper tidak overlap border $width',
+      );
+      expect(
+        helperRect.left - maximumBorderRect.left,
+        closeTo(16, 0.01),
+        reason: 'inset helper $width',
+      );
+      expect(tester.takeException(), isNull, reason: 'form grup $width');
+    }
+
+    // Error validasi juga di bawah border; border satu baris tetap 50.
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerOptionGroupNew,
+      size: const Size(390, 3000),
+    );
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final errorNameField = find.widgetWithText(OwnerTextField, 'Nama grup');
+    final errorBorderRect = _inputBorderRect(tester, errorNameField);
+    expect(
+      errorBorderRect.height,
+      closeTo(50, 0.01),
+      reason: 'border Nama grup saat error',
+    );
+    final errorRect = tester.getRect(find.text('Nama grup wajib diisi.'));
+    expect(errorRect.top, greaterThanOrEqualTo(errorBorderRect.bottom));
+
+    // Dekorasi form: contentPadding horizontal 12 + inputGap Flutter 4
+    // menghasilkan inset visual 16; radius 14 pada semua state.
+    final formDecoration = tester
+        .widget<TextField>(
+          find
+              .descendant(of: errorNameField, matching: find.byType(TextField))
+              .first,
+        )
+        .decoration!;
+    expect(
+      formDecoration.contentPadding,
+      const EdgeInsets.only(left: 12, right: 12, top: 15, bottom: 15),
+    );
+    for (final border in [
+      formDecoration.border,
+      formDecoration.enabledBorder,
+      formDecoration.focusedBorder,
+      formDecoration.errorBorder,
+      formDecoration.focusedErrorBorder,
+      formDecoration.disabledBorder,
+    ]) {
+      expect(
+        (border! as OutlineInputBorder).borderRadius,
+        BorderRadius.circular(14),
+      );
+    }
+    final saveRect = tester.getRect(
+      find.ancestor(
+        of: find.text('Simpan'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(saveRect.height, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
+
+    // Multiline tumbuh di atas 50, tidak dikunci setinggi satu baris.
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerMenuNew,
+      size: const Size(390, 4200),
+    );
+    final descriptionField = find.widgetWithText(OwnerTextField, 'Deskripsi');
+    expect(
+      _inputBorderRect(tester, descriptionField).height,
+      greaterThan(50),
+      reason: 'border multiline tumbuh',
+    );
+    expect(tester.takeException(), isNull);
+
+    // Text scale besar boleh menumbuhkan border agar teks tidak terpotong,
+    // tetapi helper tetap di bawah dan tidak ada overflow.
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerOptionGroupNew,
+      size: const Size(320, 3600),
+      textScale: 1.6,
+    );
+    final scaledNameBorderRect = _inputBorderRect(
+      tester,
+      find.widgetWithText(OwnerTextField, 'Nama grup'),
+    );
+    expect(scaledNameBorderRect.height, greaterThanOrEqualTo(50));
+    final scaledMaximumBorderRect = _inputBorderRect(
+      tester,
+      find.widgetWithText(OwnerTextField, 'Maksimum dipilih (opsional)'),
+    );
+    expect(scaledMaximumBorderRect.height, greaterThanOrEqualTo(50));
+    expect(
+      tester.getRect(find.text('Kosongkan bila tidak dibatasi.')).top,
+      greaterThanOrEqualTo(scaledMaximumBorderRect.bottom),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

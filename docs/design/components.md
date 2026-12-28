@@ -40,8 +40,8 @@ sengaja tidak digunakan.
 | Detail Pesanan Kasir | — (layar turunan) | `/kasir/:id` | active |
 | Ringkasan Owner | — (layar turunan) | `/owner` | active lokal; drawer dashboard |
 | Menu Owner | — (layar turunan) | `/owner/menu` | active lokal; CRUD + habis/unggulan |
-| Kategori Owner | — (layar turunan) | `/owner/categories` | active lokal; CRUD + urutan |
-| Opsi & Topping Owner | — (layar turunan) | `/owner/options` | active lokal; grup + opsi |
+| Kategori Owner | — (layar turunan) | `/owner/categories` | active lokal; CRUD, urutan hanya naik/turun kartu |
+| Opsi & Topping Owner | — (layar turunan) | `/owner/options` | active lokal; grup + opsi, urutan hanya naik/turun kartu |
 | Laporan Penjualan Owner | — (layar turunan) | `/owner/reports` | active lokal; detail baca-saja |
 | Pengaturan Outlet Owner | — (layar turunan) | `/owner/outlet` | active lokal; koordinat + delivery/biaya |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
@@ -192,9 +192,9 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | kasir | `KasirOrderNoteSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; catatan seluruh pesanan sebagai strip `surfaceContainerLow` polos di atas kartu rincian |
 | kasir | `KasirOrderDetailActions` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; aksi di aliran gulir meniru `OrderDetailActions`: langkah status primer, Bayar di Outlet untuk pickup/Konfirmasi Bayar delivery sekunder, Selesai pickup belum lunas nonaktif dengan penjelasan; error aksi inline di atas tombol |
 | owner | `OwnerSummaryPage` | `lib/features/owner/presentation/pages/owner_summary_page.dart` | ada lokal; omzet lunas hari ini, operasional, katalog/outlet, terlaris, pesanan terbaru, aksi cepat |
-| owner | `OwnerMenuPage`, `OwnerMenuFormPage` | `lib/features/owner/presentation/pages/owner_menu_pages.dart` | ada lokal; cari/filter/urutan, habis/unggulan, form URL gambar + grup/opsi |
-| owner | `OwnerCategoriesPage`, `OwnerCategoryFormPage` | `lib/features/owner/presentation/pages/owner_category_pages.dart` | ada lokal; aktif/nonaktif, naik/turun, hapus hanya kosong |
-| owner | `OwnerOptionsPage`, form grup/opsi | `lib/features/owner/presentation/pages/owner_option_pages.dart` | ada lokal; dua bagian grup dan opsi, validasi min/max/tipe |
+| owner | `OwnerMenuPage`, `OwnerMenuFormPage` | `lib/features/owner/presentation/pages/owner_menu_pages.dart` | ada lokal; cari nama/filter/urutan, habis/unggulan, form tanpa input slug, URL gambar + grup/opsi |
+| owner | `OwnerCategoriesPage`, `OwnerCategoryFormPage` | `lib/features/owner/presentation/pages/owner_category_pages.dart` | ada lokal; cari nama, aktif/nonaktif, naik/turun, hapus hanya kosong, tanpa input/metadata slug dan tanpa input/metadata urutan; kategori baru masuk paling bawah |
+| owner | `OwnerOptionsPage`, form grup/opsi | `lib/features/owner/presentation/pages/owner_option_pages.dart` | ada lokal; cari nama, dua bagian grup dan opsi, validasi min/max/tipe, tanpa input/metadata slug dan tanpa input/metadata urutan; grup/opsi baru masuk paling bawah dalam scope-nya |
 | owner | `OwnerReportsPage`, `OwnerReportDetailPage` | `lib/features/owner/presentation/pages/owner_reports_page.dart` | ada lokal; periode, rincian lunas, terlaris, transaksi, detail baca-saja |
 | owner | `OwnerOutletPage` | `lib/features/owner/presentation/pages/owner_outlet_page.dart` | ada lokal; identitas, peta/koordinat, delivery dan biaya, konfirmasi simpan |
 | kasir | `OwnerReturnBanner` | `lib/features/kasir/presentation/widgets/owner_return_banner.dart` | ada lokal; hanya akun owner di Mode Kasir, tombol Kembali ke Owner |

@@ -24,8 +24,8 @@ final ownerOrdersProvider = StreamProvider.autoDispose<List<PlacedOrder>>((
 
 String ownerFailureMessage(Object error) {
   return switch (error) {
-    SlugConflict() =>
-      'Slug sudah dipakai data lain. Ganti slug lalu coba lagi.',
+    ConcurrentDataConflict() =>
+      'Data berubah bersamaan. Muat ulang lalu coba simpan lagi.',
     OwnerPartialSaveFailure() =>
       'Menu sudah tersimpan, tetapi pilihan grup/opsi belum semuanya '
           'tersimpan. Tekan Simpan lagi untuk menyelesaikan.',

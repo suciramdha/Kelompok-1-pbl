@@ -108,8 +108,7 @@ class _OwnerCategoriesPageState extends ConsumerState<OwnerCategoriesPage> {
               snapshot.categories.where((category) {
                 final matchesQuery =
                     query.isEmpty ||
-                    category.name.toLowerCase().contains(query) ||
-                    category.slug.toLowerCase().contains(query);
+                    category.name.toLowerCase().contains(query);
                 final matchesFilter = switch (_filter) {
                   _CategoryFilter.all => true,
                   _CategoryFilter.active => category.isActive,
@@ -161,7 +160,7 @@ class _OwnerCategoriesPageState extends ConsumerState<OwnerCategoriesPage> {
               SizedBox(height: context.spacing.md),
               OwnerSearchField(
                 controller: _searchController,
-                hint: 'Cari nama atau slug kategori',
+                hint: 'Cari nama kategori',
                 onChanged: (value) => setState(() => _query = value),
               ),
               SizedBox(height: context.spacing.md),
@@ -282,7 +281,7 @@ class _CategoryRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '/${category.slug} · $menuCount menu · urutan ${category.sortOrder}',
+                      '$menuCount menu',
                       style: textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -331,18 +330,13 @@ class OwnerCategoryFormPage extends ConsumerStatefulWidget {
 class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _slug = TextEditingController();
-  final _sortOrder = TextEditingController(text: '0');
   bool _active = true;
-  bool _slugTouched = false;
   bool _initialized = false;
   bool _saving = false;
 
   @override
   void dispose() {
     _name.dispose();
-    _slug.dispose();
-    _sortOrder.dispose();
     super.dispose();
   }
 
@@ -354,29 +348,12 @@ class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
         : snapshot.categoryById(widget.categoryId!);
     if (category != null) {
       _name.text = category.name;
-      _slug.text = category.slug;
-      _slugTouched = true;
-      _sortOrder.text = '${category.sortOrder}';
       _active = category.isActive;
-    } else {
-      _sortOrder.text = '${(snapshot.categories.length + 1) * 10}';
     }
   }
 
   Future<void> _save(OwnerSnapshot snapshot) async {
     if (_saving || !_formKey.currentState!.validate()) return;
-    final slug = _slug.text.trim().toLowerCase();
-    if (snapshot.categories.any(
-      (category) =>
-          category.id != widget.categoryId &&
-          category.slug.toLowerCase() == slug,
-    )) {
-      showOwnerMessage(
-        context,
-        'Slug sudah dipakai kategori lain. Ganti slug lalu coba lagi.',
-      );
-      return;
-    }
     setState(() => _saving = true);
     try {
       await ref
@@ -384,9 +361,7 @@ class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
           .saveCategory(
             OwnerCategoryInput(
               id: widget.categoryId,
-              slug: slug,
               name: _name.text.trim(),
-              sortOrder: parseOwnerInt(_sortOrder.text) ?? 0,
               isActive: _active,
             ),
           );
@@ -444,28 +419,7 @@ class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
                       hintText: 'Contoh: Seblak',
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                          ownerRequiredValidator(value, 'Nama kategori'),
-                      onChanged: (value) {
-                        if (!_slugTouched) _slug.text = slugifyOwnerName(value);
-                      },
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _slug,
-                      label: 'Slug',
-                      hintText: 'seblak',
-                      validator: ownerSlugValidator,
-                      onChanged: (_) => _slugTouched = true,
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _sortOrder,
-                      label: 'Urutan tampil',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        signed: true,
-                      ),
-                      validator: (value) =>
-                          ownerIntValidator(value, label: 'Urutan tampil'),
+                          ownerCatalogNameValidator(value, 'Nama kategori'),
                     ),
                     SizedBox(height: context.spacing.sm),
                     OwnerSwitchTile(

@@ -221,26 +221,26 @@ class OwnerSnapshot {
   int get soldOutMenuCount => menus.where((menu) => !menu.isAvailable).length;
 }
 
+/// Draft kategori owner.
+///
+/// Urutan tampil sengaja bukan bagian draft: data baru masuk paling bawah
+/// dan edit mempertahankan urutan existing. Pindah posisi hanya lewat
+/// tombol naik/turun di kartu kategori.
 class OwnerCategoryInput {
   const OwnerCategoryInput({
     this.id,
-    required this.slug,
     required this.name,
-    required this.sortOrder,
     required this.isActive,
   });
 
   final String? id;
-  final String slug;
   final String name;
-  final int sortOrder;
   final bool isActive;
 }
 
 class OwnerMenuInput {
   const OwnerMenuInput({
     this.id,
-    required this.slug,
     required this.name,
     required this.description,
     required this.categoryId,
@@ -255,7 +255,6 @@ class OwnerMenuInput {
   });
 
   final String? id;
-  final String slug;
   final String name;
   final String description;
   final String categoryId;
@@ -269,39 +268,43 @@ class OwnerMenuInput {
   final int sortOrder;
 }
 
+/// Draft grup opsi owner.
+///
+/// Urutan tampil sengaja bukan bagian draft: grup baru masuk paling bawah
+/// dan edit mempertahankan urutan existing. Pindah posisi hanya lewat
+/// tombol naik/turun di kartu grup.
 class OwnerOptionGroupInput {
   const OwnerOptionGroupInput({
     this.id,
-    required this.slug,
     required this.name,
     required this.type,
     required this.isRequired,
     required this.minSelect,
-    required this.sortOrder,
     this.maxSelect,
   });
 
   final String? id;
-  final String slug;
   final String name;
   final String type;
   final bool isRequired;
   final int minSelect;
   final int? maxSelect;
-  final int sortOrder;
 }
 
+/// Draft item opsi owner.
+///
+/// Urutan tampil sengaja bukan bagian draft: opsi baru masuk paling bawah
+/// dalam grupnya dan edit mempertahankan urutan existing. Pindah posisi
+/// hanya lewat tombol naik/turun di kartu opsi.
 class OwnerOptionInput {
   const OwnerOptionInput({
     this.id,
     required this.groupId,
-    required this.slug,
     required this.name,
     required this.description,
     required this.priceDelta,
     required this.isRecommended,
     required this.maxQty,
-    required this.sortOrder,
     required this.isActive,
     this.iconKey,
     this.tag,
@@ -309,14 +312,12 @@ class OwnerOptionInput {
 
   final String? id;
   final String groupId;
-  final String slug;
   final String name;
   final String description;
   final int priceDelta;
   final String? iconKey;
   final bool isRecommended;
   final int maxQty;
-  final int sortOrder;
   final bool isActive;
   final String? tag;
 }
@@ -349,16 +350,55 @@ class OwnerOutletInput {
   final double? maxDeliveryKm;
 }
 
-final ownerSlugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
+/// Nama katalog harus punya huruf/angka agar server bisa membuat slug
+/// internal yang bermakna. Slug sendiri bukan input owner.
+bool hasOwnerCatalogNameContent(String value) =>
+    RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(value);
 
-bool isValidOwnerSlug(String value) => ownerSlugPattern.hasMatch(value.trim());
-
-String slugifyOwnerName(String name) {
-  final normalized = name
-      .trim()
-      .toLowerCase()
+/// Cerminan kecil aturan slug server untuk fake repository/test.
+///
+/// UI owner tidak memakai fungsi ini; slug asli dibuat dan dikunci backend.
+String generatedOwnerSlugBase(String name, {required String fallback}) {
+  const replacements = {
+    'ß': 'ss',
+    'æ': 'ae',
+    'œ': 'oe',
+    'ø': 'o',
+    'đ': 'd',
+    'ð': 'd',
+    'ł': 'l',
+    'þ': 'th',
+  };
+  var normalized = name.trim().toLowerCase();
+  replacements.forEach((from, to) {
+    normalized = normalized.replaceAll(from, to);
+  });
+  normalized = normalized
+      .replaceAll(RegExp(r'[àáâãäåāăąǎȁȃạảấầẩẫậắằẳẵặ]'), 'a')
+      .replaceAll(RegExp(r'[çćĉċč]'), 'c')
+      .replaceAll(RegExp(r'[ď]'), 'd')
+      .replaceAll(RegExp(r'[èéêëēĕėęěȅȇẹẻẽếềểễệ]'), 'e')
+      .replaceAll(RegExp(r'[ĝğġģ]'), 'g')
+      .replaceAll(RegExp(r'[ĥħ]'), 'h')
+      .replaceAll(RegExp(r'[ìíîïĩīĭįıǐȉȋịỉ]'), 'i')
+      .replaceAll(RegExp(r'[ĵ]'), 'j')
+      .replaceAll(RegExp(r'[ķ]'), 'k')
+      .replaceAll(RegExp(r'[ĺļľŀ]'), 'l')
+      .replaceAll(RegExp(r'[ñńņň]'), 'n')
+      .replaceAll(RegExp(r'[òóôõöōŏőǒȍȏọỏốồổỗộớờởỡợ]'), 'o')
+      .replaceAll(RegExp(r'[ŕŗř]'), 'r')
+      .replaceAll(RegExp(r'[śŝşšș]'), 's')
+      .replaceAll(RegExp(r'[ţťŧț]'), 't')
+      .replaceAll(RegExp(r'[ùúûüũūŭůűųǔȕȗụủứừửữự]'), 'u')
+      .replaceAll(RegExp(r'[ýÿŷ]'), 'y')
+      .replaceAll(RegExp(r'[źżž]'), 'z')
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '')
-      .replaceAll(RegExp(r'-{2,}'), '-');
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  if (normalized.isEmpty) normalized = fallback;
+  if (normalized.length > 80) {
+    normalized = normalized.substring(0, 80).replaceAll(RegExp(r'-+$'), '');
+    final lastHyphen = normalized.lastIndexOf('-');
+    if (lastHyphen >= 40) normalized = normalized.substring(0, lastHyphen);
+  }
   return normalized;
 }

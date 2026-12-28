@@ -38,9 +38,12 @@ final class ValidationFailed extends AppFailure {
   const ValidationFailed();
 }
 
-/// Slug/nilai unik sudah dipakai data lain.
-final class SlugConflict extends AppFailure {
-  const SlugConflict();
+/// Nilai unik berubah bersamaan dengan operasi lain.
+///
+/// Slug katalog dibuat server, jadi konflik unik tidak lagi berarti owner
+/// harus mengganti slug manual.
+final class ConcurrentDataConflict extends AppFailure {
+  const ConcurrentDataConflict();
 }
 
 /// Menu tersimpan, tetapi sebagian tautan opsi belum berhasil disimpan.

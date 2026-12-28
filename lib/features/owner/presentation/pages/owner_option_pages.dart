@@ -171,10 +171,8 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
         onRetry: () => ref.invalidate(ownerSnapshotProvider),
         builder: (snapshot) {
           final query = _query.trim().toLowerCase();
-          bool matchesText(String name, String slug) =>
-              query.isEmpty ||
-              name.toLowerCase().contains(query) ||
-              slug.toLowerCase().contains(query);
+          bool matchesText(String name) =>
+              query.isEmpty || name.toLowerCase().contains(query);
           final options =
               snapshot.options.where((option) {
                 final group = snapshot.groupById(option.groupId);
@@ -184,8 +182,8 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
                   _OptionActiveFilter.inactive => !option.isActive,
                 };
                 final matchesSearch =
-                    matchesText(option.name, option.slug) ||
-                    (group != null && matchesText(group.name, group.slug));
+                    matchesText(option.name) ||
+                    (group != null && matchesText(group.name));
                 return matchesSearch &&
                     (_groupId == null || option.groupId == _groupId) &&
                     (_type == null || group?.type == _type) &&
@@ -216,7 +214,7 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
                 if (_activeFilter != _OptionActiveFilter.all) {
                   return visibleOptionGroupIds.contains(group.id);
                 }
-                return matchesText(group.name, group.slug) ||
+                return matchesText(group.name) ||
                     visibleOptionGroupIds.contains(group.id);
               }).toList()..sort((a, b) {
                 final bySort = a.sortOrder.compareTo(b.sortOrder);
@@ -252,7 +250,7 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
               SizedBox(height: context.spacing.lg),
               OwnerSearchField(
                 controller: _searchController,
-                hint: 'Cari grup atau opsi',
+                hint: 'Cari nama grup atau opsi',
                 onChanged: (value) => setState(() => _query = value),
               ),
               SizedBox(height: context.spacing.md),
@@ -419,7 +417,6 @@ class _GroupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return OwnerCard(
       padding: EdgeInsets.all(context.spacing.md),
       child: Column(
@@ -456,11 +453,6 @@ class _GroupRow extends StatelessWidget {
                         SizedBox(width: context.spacing.sm),
                         OwnerBadge(label: '$optionCount opsi'),
                       ],
-                    ),
-                    Text(
-                      '/${group.slug} / urutan ${group.sortOrder}',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                     SizedBox(height: context.spacing.sm),
                     Wrap(
@@ -585,7 +577,7 @@ class _OptionRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${option.tag == null || option.tag!.isEmpty ? '' : '${option.tag} / '}'
-                      '$groupName /${option.slug} / urutan ${option.sortOrder}',
+                      '$groupName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
@@ -687,25 +679,16 @@ class _OwnerOptionGroupFormPageState
     extends ConsumerState<OwnerOptionGroupFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _slug = TextEditingController();
   final _minSelect = TextEditingController(text: '0');
   final _maxSelect = TextEditingController();
-  final _sortOrder = TextEditingController(text: '0');
   String _type = 'multi';
   bool _required = false;
-  bool _slugTouched = false;
   bool _initialized = false;
   bool _saving = false;
 
   @override
   void dispose() {
-    for (final controller in [
-      _name,
-      _slug,
-      _minSelect,
-      _maxSelect,
-      _sortOrder,
-    ]) {
+    for (final controller in [_name, _minSelect, _maxSelect]) {
       controller.dispose();
     }
     super.dispose();
@@ -719,30 +702,15 @@ class _OwnerOptionGroupFormPageState
         : snapshot.groupById(widget.groupId!);
     if (group != null) {
       _name.text = group.name;
-      _slug.text = group.slug;
-      _slugTouched = true;
       _type = group.type;
       _required = group.isRequired;
       _minSelect.text = '${group.minSelect}';
       _maxSelect.text = group.maxSelect?.toString() ?? '';
-      _sortOrder.text = '${group.sortOrder}';
-    } else {
-      _sortOrder.text = '${(snapshot.groups.length + 1) * 10}';
     }
   }
 
   Future<void> _save(OwnerSnapshot snapshot) async {
     if (_saving || !_formKey.currentState!.validate()) return;
-    final slug = _slug.text.trim().toLowerCase();
-    if (snapshot.groups.any(
-      (group) => group.id != widget.groupId && group.slug.toLowerCase() == slug,
-    )) {
-      showOwnerMessage(
-        context,
-        'Slug sudah dipakai grup lain. Ganti slug lalu coba lagi.',
-      );
-      return;
-    }
     setState(() => _saving = true);
     try {
       await ref
@@ -750,13 +718,11 @@ class _OwnerOptionGroupFormPageState
           .saveOptionGroup(
             OwnerOptionGroupInput(
               id: widget.groupId,
-              slug: slug,
               name: _name.text.trim(),
               type: _type,
               isRequired: _required,
               minSelect: parseOwnerInt(_minSelect.text) ?? 0,
               maxSelect: parseOwnerInt(_maxSelect.text),
-              sortOrder: parseOwnerInt(_sortOrder.text) ?? 0,
             ),
           );
       invalidateOwnerData(ref);
@@ -813,18 +779,7 @@ class _OwnerOptionGroupFormPageState
                       hintText: 'Contoh: Level Pedas',
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                          ownerRequiredValidator(value, 'Nama grup'),
-                      onChanged: (value) {
-                        if (!_slugTouched) _slug.text = slugifyOwnerName(value);
-                      },
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _slug,
-                      label: 'Slug',
-                      hintText: 'level-pedas',
-                      validator: ownerSlugValidator,
-                      onChanged: (_) => _slugTouched = true,
+                          ownerCatalogNameValidator(value, 'Nama grup'),
                     ),
                     ownerFieldGap(context),
                     OwnerDropdownField<String>(
@@ -901,16 +856,6 @@ class _OwnerOptionGroupFormPageState
                         },
                       ),
                     ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _sortOrder,
-                      label: 'Urutan tampil',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        signed: true,
-                      ),
-                      validator: (value) =>
-                          ownerIntValidator(value, label: 'Urutan tampil'),
-                    ),
                   ],
                 ),
               ],
@@ -935,17 +880,14 @@ class OwnerOptionFormPage extends ConsumerStatefulWidget {
 class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _slug = TextEditingController();
   final _description = TextEditingController();
   final _priceDelta = TextEditingController(text: '0');
   final _maxQty = TextEditingController(text: '1');
   final _tag = TextEditingController();
   final _iconKey = TextEditingController();
-  final _sortOrder = TextEditingController(text: '0');
   String? _groupId;
   bool _recommended = false;
   bool _active = true;
-  bool _slugTouched = false;
   bool _initialized = false;
   bool _saving = false;
 
@@ -953,13 +895,11 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
   void dispose() {
     for (final controller in [
       _name,
-      _slug,
       _description,
       _priceDelta,
       _maxQty,
       _tag,
       _iconKey,
-      _sortOrder,
     ]) {
       controller.dispose();
     }
@@ -978,19 +918,15 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
     if (option != null) {
       _groupId = option.groupId;
       _name.text = option.name;
-      _slug.text = option.slug;
-      _slugTouched = true;
       _description.text = option.description;
       _priceDelta.text = '${option.priceDelta}';
       _maxQty.text = '${option.maxQty}';
       _tag.text = option.tag ?? '';
       _iconKey.text = option.iconKey ?? '';
-      _sortOrder.text = '${option.sortOrder}';
       _recommended = option.isRecommended;
       _active = option.isActive;
     } else if (snapshot.groups.isNotEmpty) {
       _groupId = snapshot.groups.first.id;
-      _sortOrder.text = '${(snapshot.options.length + 1) * 10}';
     }
   }
 
@@ -998,19 +934,6 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
     if (_saving || !_formKey.currentState!.validate()) return;
     if (_groupId == null) {
       showOwnerMessage(context, 'Pilih grup opsi terlebih dahulu.');
-      return;
-    }
-    final slug = _slug.text.trim().toLowerCase();
-    if (snapshot.options.any(
-      (option) =>
-          option.id != widget.optionId &&
-          option.groupId == _groupId &&
-          option.slug.toLowerCase() == slug,
-    )) {
-      showOwnerMessage(
-        context,
-        'Slug sudah dipakai opsi lain di grup ini. Ganti slug lalu coba lagi.',
-      );
       return;
     }
     setState(() => _saving = true);
@@ -1021,14 +944,12 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
             OwnerOptionInput(
               id: widget.optionId,
               groupId: _groupId!,
-              slug: slug,
               name: _name.text.trim(),
               description: _description.text.trim(),
               priceDelta: parseOwnerInt(_priceDelta.text) ?? 0,
               maxQty: parseOwnerInt(_maxQty.text) ?? 1,
               tag: _tag.text.trim(),
               iconKey: _iconKey.text.trim(),
-              sortOrder: parseOwnerInt(_sortOrder.text) ?? 0,
               isRecommended: _recommended,
               isActive: _active,
             ),
@@ -1108,19 +1029,7 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
                       hintText: 'Contoh: Telur',
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                          ownerRequiredValidator(value, 'Nama opsi'),
-                      onChanged: (value) {
-                        if (!_slugTouched) _slug.text = slugifyOwnerName(value);
-                      },
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _slug,
-                      label: 'Slug',
-                      hintText: 'telur',
-                      helperText: 'Unik di dalam grup yang sama.',
-                      validator: ownerSlugValidator,
-                      onChanged: (_) => _slugTouched = true,
+                          ownerCatalogNameValidator(value, 'Nama opsi'),
                     ),
                     ownerFieldGap(context),
                     OwnerTextField(
@@ -1169,16 +1078,6 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
                         label: 'Icon key (opsional)',
                         hintText: 'egg',
                       ),
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _sortOrder,
-                      label: 'Urutan tampil',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        signed: true,
-                      ),
-                      validator: (value) =>
-                          ownerIntValidator(value, label: 'Urutan tampil'),
                     ),
                     SizedBox(height: context.spacing.sm),
                     OwnerSwitchTile(

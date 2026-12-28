@@ -31,6 +31,11 @@ class AppTextField extends StatelessWidget {
     this.autovalidateMode,
     this.minLines,
     this.maxLines = 1,
+    this.minHeight = 48,
+    this.horizontalPadding,
+    this.verticalPadding,
+    this.borderRadius,
+    this.isDense = false,
   });
 
   final TextEditingController controller;
@@ -74,6 +79,19 @@ class AppTextField extends StatelessWidget {
   /// Jumlah baris maksimum; nilai 1 mempertahankan perilaku field satu baris.
   final int maxLines;
 
+  /// Tinggi minimum input. Bawaan 48; owner dapat memakai ukuran khusus.
+  final double minHeight;
+
+  /// Padding isi horizontal/vertikal. Null memakai token spacing bawaan.
+  final double? horizontalPadding;
+  final double? verticalPadding;
+
+  /// Radius border khusus. Null memakai radius tema bersama.
+  final double? borderRadius;
+
+  /// Dekorasi rapat; owner memakainya agar tinggi field sesuai tokennya.
+  final bool isDense;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -113,8 +131,11 @@ class AppTextField extends StatelessWidget {
       );
     }
 
+    final effectiveBorderRadius = borderRadius == null
+        ? radius.baseRadius
+        : BorderRadius.circular(borderRadius!);
     final border = OutlineInputBorder(
-      borderRadius: radius.baseRadius,
+      borderRadius: effectiveBorderRadius,
       borderSide: BorderSide(color: scheme.outlineVariant),
     );
 
@@ -125,7 +146,7 @@ class AppTextField extends StatelessWidget {
         labelRow,
         SizedBox(height: spacing.xs),
         ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: BoxConstraints(minHeight: minHeight),
           child: TextFormField(
             controller: controller,
             focusNode: focusNode,
@@ -147,6 +168,8 @@ class AppTextField extends StatelessWidget {
             maxLines: maxLines,
             style: textTheme.bodyMedium?.copyWith(color: effectiveForeground),
             decoration: InputDecoration(
+              isDense: isDense,
+              constraints: BoxConstraints(minHeight: minHeight),
               hintText: hintText,
               hintStyle: textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -154,10 +177,10 @@ class AppTextField extends StatelessWidget {
               filled: true,
               fillColor: scheme.surfaceContainerLow,
               contentPadding: EdgeInsets.only(
-                left: leadingIcon == null ? spacing.lg : 0,
-                right: spacing.lg,
-                top: spacing.md,
-                bottom: spacing.md,
+                left: leadingIcon == null ? horizontalPadding ?? spacing.lg : 0,
+                right: horizontalPadding ?? spacing.lg,
+                top: verticalPadding ?? spacing.md,
+                bottom: verticalPadding ?? spacing.md,
               ),
               counterText: maxLength == null ? null : '',
               helperText: helperText,
@@ -179,9 +202,9 @@ class AppTextField extends StatelessWidget {
                         ),
                       ),
                     ),
-              prefixIconConstraints: const BoxConstraints(
+              prefixIconConstraints: BoxConstraints(
                 minWidth: 40,
-                minHeight: 48,
+                minHeight: minHeight,
               ),
               suffixIcon: suffix,
               suffixIconConstraints: suffix == null
@@ -190,22 +213,22 @@ class AppTextField extends StatelessWidget {
               border: border,
               enabledBorder: border,
               focusedBorder: OutlineInputBorder(
-                borderRadius: radius.baseRadius,
+                borderRadius: effectiveBorderRadius,
                 borderSide: BorderSide(
                   color: scheme.secondaryContainer,
                   width: 2,
                 ),
               ),
               errorBorder: OutlineInputBorder(
-                borderRadius: radius.baseRadius,
+                borderRadius: effectiveBorderRadius,
                 borderSide: BorderSide(color: scheme.error),
               ),
               focusedErrorBorder: OutlineInputBorder(
-                borderRadius: radius.baseRadius,
+                borderRadius: effectiveBorderRadius,
                 borderSide: BorderSide(color: scheme.error, width: 2),
               ),
               disabledBorder: OutlineInputBorder(
-                borderRadius: radius.baseRadius,
+                borderRadius: effectiveBorderRadius,
                 borderSide: BorderSide(
                   color: scheme.outlineVariant.withValues(alpha: 0.5),
                 ),

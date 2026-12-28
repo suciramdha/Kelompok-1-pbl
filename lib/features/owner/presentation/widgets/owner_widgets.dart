@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -49,6 +50,48 @@ abstract final class OwnerPalette {
   static const drawerPressed = Color(0xFF452A24);
   static const success = Color(0xFF047857);
   static const successSoft = Color(0xFFBFE8D5);
+}
+
+/// Token ukuran kontrol owner ringkas.
+///
+/// Visual kontrol filter/form dibuat lebih kecil agar terasa dashboard,
+/// tetapi target sentuh chip, footer, dan tombol hapus pencarian tetap
+/// minimum 48 dp. AppButton utama sengaja tidak memakai token ini karena
+/// visualnya sudah 38 dp dengan target 48 dp.
+abstract final class OwnerControlSize {
+  static const fieldHeight = 46.0;
+  static const fieldPadding = EdgeInsets.symmetric(
+    horizontal: 14,
+    vertical: 10,
+  );
+
+  /// Input teks form lebih lega dari search/dropdown: border visual 50,
+  /// radius 14, dan inset teks visual 16. Search/dropdown tetap
+  /// [fieldHeight]/[fieldPadding].
+  ///
+  /// Padding vertikal 15 disengaja: border [InputDecorator] dihitung dari
+  /// line-height teks satu baris (20) + padding vertikal, bukan dari
+  /// `minHeight`. Padding vertikal 12 menghasilkan border 44 walaupun kotak
+  /// layout field dipaksa minimum 50. Multiline dan text scale besar tetap
+  /// tumbuh di atas 50 karena isi teksnya lebih tinggi.
+  ///
+  /// `contentPadding` horizontal 12 menghasilkan inset visual 16 karena
+  /// [InputDecorator] menambah `inputGap` 4 dp di sisi teks/helper.
+  static const formFieldHeight = 50.0;
+  static const formFieldPadding = EdgeInsets.symmetric(
+    horizontal: 12,
+    vertical: 15,
+  );
+  static const formFieldRadius = 14.0;
+  static const searchRadius = 14.0;
+  static const chipVisualHeight = 40.0;
+  static const chipPadding = EdgeInsets.symmetric(horizontal: 15, vertical: 8);
+  static const touchTarget = 48.0;
+  static const footerVisualSize = 40.0;
+  static const menuItemVisualHeight = 44.0;
+  static const iconSize = 20.0;
+  static const searchIconSize = 22.0;
+  static const radius = 12.0;
 }
 
 class OwnerThemeScope extends StatelessWidget {
@@ -194,15 +237,12 @@ class OwnerThemeScope extends StatelessWidget {
             color: Colors.white,
             fontWeight: FontWeight.w800,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: OwnerControlSize.chipPadding,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: OwnerPalette.surface,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
+          contentPadding: OwnerControlSize.fieldPadding,
           hintStyle: textTheme.bodyMedium?.copyWith(
             color: OwnerPalette.disabledInk,
           ),
@@ -487,9 +527,12 @@ ButtonStyle ownerMenuItemStyle(
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     elevation: const WidgetStatePropertyAll(0),
     padding: const WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     ),
-    minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+    minimumSize: const WidgetStatePropertyAll(
+      Size(0, OwnerControlSize.menuItemVisualHeight),
+    ),
+    tapTargetSize: MaterialTapTargetSize.padded,
     maximumSize: const WidgetStatePropertyAll(
       Size(double.infinity, double.infinity),
     ),
@@ -1485,39 +1528,73 @@ class OwnerSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(OwnerControlSize.searchRadius),
+      borderSide: BorderSide(
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
+    );
     return TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
+      style: textTheme.bodyMedium?.copyWith(color: OwnerPalette.ink),
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: const Icon(Icons.search_rounded),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: OwnerPalette.disabledInk,
+        ),
+        isDense: true,
+        constraints: const BoxConstraints(
+          minHeight: OwnerControlSize.fieldHeight,
+        ),
+        contentPadding: OwnerControlSize.fieldPadding,
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          size: OwnerControlSize.searchIconSize,
+        ),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 44,
+          minHeight: OwnerControlSize.fieldHeight,
+        ),
         suffixIcon: controller.text.isEmpty
             ? null
-            : IconButton(
-                tooltip: 'Hapus pencarian',
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () {
-                  controller.clear();
-                  onChanged('');
-                },
+            : SizedBox(
+                width: OwnerControlSize.touchTarget,
+                height: OwnerControlSize.fieldHeight,
+                child: OverflowBox(
+                  minHeight: OwnerControlSize.touchTarget,
+                  maxHeight: OwnerControlSize.touchTarget,
+                  child: IconButton(
+                    tooltip: 'Hapus pencarian',
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: OwnerControlSize.iconSize,
+                    ),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(
+                        OwnerControlSize.touchTarget,
+                      ),
+                      padding: EdgeInsets.zero,
+                    ),
+                    onPressed: () {
+                      controller.clear();
+                      onChanged('');
+                    },
+                  ),
+                ),
               ),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: OwnerControlSize.touchTarget,
+          minHeight: OwnerControlSize.fieldHeight,
+        ),
         filled: true,
         fillColor: OwnerPalette.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
+        border: border,
+        enabledBorder: border,
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(OwnerControlSize.searchRadius),
           borderSide: const BorderSide(color: OwnerPalette.ink, width: 1.5),
         ),
       ),
@@ -1531,7 +1608,7 @@ class OwnerSearchField extends StatelessWidget {
 /// berubah, sedangkan labelStyle berubah seketika. Kombinasi itu membuat
 /// teks putih sempat tampil di latar putih/terang. Komponen ini mengganti
 /// latar dan teks pada frame yang sama tanpa animasi warna.
-class OwnerChoiceChip extends StatelessWidget {
+class OwnerChoiceChip extends StatefulWidget {
   const OwnerChoiceChip({
     super.key,
     required this.label,
@@ -1544,53 +1621,100 @@ class OwnerChoiceChip extends StatelessWidget {
   final VoidCallback onSelected;
 
   @override
+  State<OwnerChoiceChip> createState() => _OwnerChoiceChipState();
+}
+
+class _OwnerChoiceChipState extends State<OwnerChoiceChip> {
+  final _focusNode = FocusNode();
+  bool _hovered = false;
+  bool _focused = false;
+  bool _pressed = false;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final background = selected ? OwnerPalette.ink : OwnerPalette.surface;
+    final selected = widget.selected;
+    final baseBackground = selected ? OwnerPalette.ink : OwnerPalette.surface;
     final foreground = selected ? Colors.white : OwnerPalette.ink;
+    final overlay = _pressed || _hovered || _focused
+        ? (selected
+              ? Colors.white.withValues(alpha: 0.14)
+              : OwnerPalette.chili.withValues(alpha: 0.08))
+        : Colors.transparent;
+    final background = Color.alphaBlend(overlay, baseBackground);
     final shape = StadiumBorder(
       side: BorderSide(
-        color: selected ? OwnerPalette.ink : OwnerPalette.border,
+        color: _focused
+            ? OwnerPalette.chili
+            : selected
+            ? OwnerPalette.ink
+            : OwnerPalette.border,
+        width: _focused ? 1.5 : 1,
       ),
     );
     return Semantics(
       container: true,
       button: true,
       selected: selected,
-      label: label,
-      onTap: onSelected,
+      label: widget.label,
+      onTap: widget.onSelected,
       child: ExcludeSemantics(
-        child: Material(
-          color: background,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: shape,
-            onTap: onSelected,
-            overlayColor: WidgetStateProperty.resolveWith((states) {
-              if (!states.contains(WidgetState.pressed) &&
-                  !states.contains(WidgetState.hovered) &&
-                  !states.contains(WidgetState.focused)) {
-                return Colors.transparent;
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: OwnerControlSize.touchTarget,
+          ),
+          child: Focus(
+            focusNode: _focusNode,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            onKeyEvent: (node, event) {
+              if (event is KeyDownEvent &&
+                  (event.logicalKey == LogicalKeyboardKey.enter ||
+                      event.logicalKey == LogicalKeyboardKey.space)) {
+                widget.onSelected();
+                return KeyEventResult.handled;
               }
-              return selected
-                  ? Colors.white.withValues(alpha: 0.14)
-                  : OwnerPalette.chili.withValues(alpha: 0.08);
-            }),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
+              return KeyEventResult.ignored;
+            },
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onEnter: (_) => setState(() => _hovered = true),
+              onExit: (_) => setState(() => _hovered = false),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onSelected,
+                onTapDown: (_) => setState(() => _pressed = true),
+                onTapUp: (_) => setState(() => _pressed = false),
+                onTapCancel: () => setState(() => _pressed = false),
                 child: Center(
                   widthFactor: 1,
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w800,
+                  child: Material(
+                    color: background,
+                    shape: shape,
+                    clipBehavior: Clip.antiAlias,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: OwnerControlSize.chipVisualHeight,
+                      ),
+                      child: Padding(
+                        padding: OwnerControlSize.chipPadding,
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            widget.label,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: foreground,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1619,9 +1743,13 @@ class OwnerChoiceChips<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     return Wrap(
       spacing: context.spacing.sm,
-      runSpacing: context.spacing.sm,
+      // Layout chip 48 (target sentuh), visual pill 40 di tengahnya, jadi
+      // tanpa runSpacing jarak visual antar-baris tetap 8. Pada text scale
+      // besar pill ikut membesar, jarak baris dikembalikan.
+      runSpacing: textScale > 1.3 ? context.spacing.sm : 0,
       children: [
         for (final value in values)
           OwnerChoiceChip(
@@ -2038,13 +2166,10 @@ class _OwnerDropdownFieldState<T> extends State<OwnerDropdownField<T>> {
                                           : controller.open(),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
-                                    minHeight: 52,
+                                    minHeight: OwnerControlSize.fieldHeight,
                                   ),
                                   child: Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: spacing.lg,
-                                      vertical: spacing.md,
-                                    ),
+                                    padding: OwnerControlSize.fieldPadding,
                                     child: Row(
                                       children: [
                                         Expanded(
@@ -2070,7 +2195,7 @@ class _OwnerDropdownFieldState<T> extends State<OwnerDropdownField<T>> {
                                           ),
                                           child: Icon(
                                             Icons.expand_more_rounded,
-                                            size: 22,
+                                            size: OwnerControlSize.iconSize,
                                             color: enabled
                                                 ? OwnerPalette.inkMuted
                                                 : OwnerPalette.disabledInk,
@@ -2090,7 +2215,7 @@ class _OwnerDropdownFieldState<T> extends State<OwnerDropdownField<T>> {
                 ),
                 if (hasError || widget.helperText != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
                     child: Text(
                       hasError ? field.errorText! : widget.helperText!,
                       maxLines: 3,
@@ -2117,11 +2242,12 @@ String? ownerRequiredValidator(String? value, String label) {
   return null;
 }
 
-String? ownerSlugValidator(String? value) {
-  final slug = value?.trim() ?? '';
-  if (slug.isEmpty) return 'Slug wajib diisi.';
-  if (!isValidOwnerSlug(slug)) {
-    return 'Slug hanya huruf kecil, angka, dan tanda hubung.';
+String? ownerCatalogNameValidator(String? value, String label) {
+  final name = value?.trim() ?? '';
+  if (name.isEmpty) return '$label wajib diisi.';
+  if (name.length > 120) return '$label maksimal 120 karakter.';
+  if (!hasOwnerCatalogNameContent(name)) {
+    return '$label harus mengandung huruf atau angka.';
   }
   return null;
 }
@@ -2216,30 +2342,65 @@ class OwnerSortButton extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     required this.onPressed,
+    this.backgroundColor = OwnerPalette.surface,
+    this.foregroundColor = OwnerPalette.ink,
+    this.borderColor,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton.outlined(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon),
-      iconSize: 20,
-      style: IconButton.styleFrom(
-        backgroundColor: OwnerPalette.surface,
-        disabledBackgroundColor: OwnerPalette.surfaceMuted,
-        foregroundColor: OwnerPalette.ink,
-        disabledForegroundColor: OwnerPalette.disabledInk,
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.all(12),
-        side: BorderSide(
-          color: onPressed == null ? OwnerPalette.border : OwnerPalette.outline,
+    final enabled = onPressed != null;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(OwnerControlSize.radius),
+      side: BorderSide(
+        color: enabled
+            ? borderColor ?? OwnerPalette.outline
+            : OwnerPalette.border,
+      ),
+    );
+    return SizedBox.square(
+      dimension: OwnerControlSize.touchTarget,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Center(
+          child: Material(
+            color: enabled ? backgroundColor : OwnerPalette.surfaceMuted,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox.square(
+              dimension: OwnerControlSize.footerVisualSize,
+              child: IconButton(
+                tooltip: tooltip,
+                onPressed: onPressed,
+                icon: Icon(icon),
+                iconSize: OwnerControlSize.iconSize,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  disabledBackgroundColor: Colors.transparent,
+                  foregroundColor: foregroundColor,
+                  disabledForegroundColor: OwnerPalette.disabledInk,
+                  minimumSize: const Size.square(
+                    OwnerControlSize.footerVisualSize,
+                  ),
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      OwnerControlSize.radius,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -2276,12 +2437,11 @@ class OwnerCardActionFooter extends StatelessWidget {
         // Di lebar sempit / text scale besar, rapatkan jarak dan padding
         // Ubah agar empat target sentuh 48 tetap muat satu baris.
         final compact = constraints.maxWidth < 300;
-        final gap = compact ? 4.0 : context.spacing.sm;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Divider(height: 1, color: OwnerPalette.border),
-            SizedBox(height: dense ? context.spacing.xs : context.spacing.sm),
+            SizedBox(height: dense ? 4 : 6),
             Row(
               children: [
                 AppButton(
@@ -2290,43 +2450,38 @@ class OwnerCardActionFooter extends StatelessWidget {
                   variant: AppButtonVariant.secondary,
                   padding: EdgeInsets.symmetric(
                     horizontal: compact ? 8 : 14,
-                    vertical: 12,
+                    vertical: 11,
                   ),
                   onPressed: onEdit,
                 ),
                 const Spacer(),
-                OwnerSortButton(
-                  tooltip: 'Naikkan urutan $itemName',
-                  onPressed: onMoveUp,
-                  icon: Icons.arrow_upward_rounded,
-                ),
-                SizedBox(width: gap),
-                OwnerSortButton(
-                  tooltip: 'Turunkan urutan $itemName',
-                  onPressed: onMoveDown,
-                  icon: Icons.arrow_downward_rounded,
-                ),
-                SizedBox(width: gap),
-                IconButton.outlined(
-                  tooltip: deleteTooltip,
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  iconSize: 20,
-                  style: IconButton.styleFrom(
-                    backgroundColor: OwnerPalette.chiliSoft,
-                    disabledBackgroundColor: OwnerPalette.surfaceMuted,
-                    foregroundColor: OwnerPalette.chiliDark,
-                    disabledForegroundColor: OwnerPalette.disabledInk,
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.all(12),
-                    side: BorderSide(
-                      color: onDelete == null
-                          ? OwnerPalette.border
-                          : const Color(0xFFF0C4BE),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                // Target ikon 48x48 berdempetan, visual 40 di tengahnya
+                // sehingga jarak visual antar-ikon 8. Geser 4 agar tepi
+                // visual ikon terakhir sejajar padding kanan kartu.
+                Transform.translate(
+                  offset: const Offset(4, 0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OwnerSortButton(
+                        tooltip: 'Naikkan urutan $itemName',
+                        onPressed: onMoveUp,
+                        icon: Icons.arrow_upward_rounded,
+                      ),
+                      OwnerSortButton(
+                        tooltip: 'Turunkan urutan $itemName',
+                        onPressed: onMoveDown,
+                        icon: Icons.arrow_downward_rounded,
+                      ),
+                      OwnerSortButton(
+                        tooltip: deleteTooltip,
+                        onPressed: onDelete,
+                        icon: Icons.delete_outline_rounded,
+                        backgroundColor: OwnerPalette.chiliSoft,
+                        foregroundColor: OwnerPalette.chiliDark,
+                        borderColor: const Color(0xFFF0C4BE),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -2338,6 +2493,90 @@ class OwnerCardActionFooter extends StatelessWidget {
   }
 }
 
-// Dipakai agar import AppTextField tetap menjadi komponen form canonical di
-// halaman owner; alias ini menghindari field mentah tersebar di form.
-typedef OwnerTextField = AppTextField;
+/// Field form owner: AppTextField bersama dengan ukuran khusus owner.
+///
+/// Komponen bersama tetap 48 dp untuk kasir/pelanggan; hanya owner yang
+/// memakai field form 50 dp lewat wrapper ini.
+class OwnerTextField extends StatelessWidget {
+  const OwnerTextField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.hintText,
+    this.leadingIcon,
+    this.suffix,
+    this.labelTrailing,
+    this.keyboardType,
+    this.textInputAction,
+    this.autofillHints,
+    this.validator,
+    this.onChanged,
+    this.readOnly = false,
+    this.enabled = true,
+    this.textCapitalization = TextCapitalization.none,
+    this.obscureText = false,
+    this.maxLength,
+    this.helperText,
+    this.focusNode,
+    this.onFieldSubmitted,
+    this.autovalidateMode,
+    this.minLines,
+    this.maxLines = 1,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String? hintText;
+  final IconData? leadingIcon;
+  final Widget? suffix;
+  final Widget? labelTrailing;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
+  final bool readOnly;
+  final bool enabled;
+  final TextCapitalization textCapitalization;
+  final bool obscureText;
+  final int? maxLength;
+  final String? helperText;
+  final FocusNode? focusNode;
+  final VoidCallback? onFieldSubmitted;
+  final AutovalidateMode? autovalidateMode;
+  final int? minLines;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppTextField(
+      controller: controller,
+      label: label,
+      hintText: hintText,
+      leadingIcon: leadingIcon,
+      suffix: suffix,
+      labelTrailing: labelTrailing,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      autofillHints: autofillHints,
+      validator: validator,
+      onChanged: onChanged,
+      readOnly: readOnly,
+      enabled: enabled,
+      textCapitalization: textCapitalization,
+      obscureText: obscureText,
+      maxLength: maxLength,
+      helperText: helperText,
+      focusNode: focusNode,
+      onFieldSubmitted: onFieldSubmitted,
+      autovalidateMode: autovalidateMode,
+      minLines: minLines,
+      maxLines: maxLines,
+      minHeight: OwnerControlSize.formFieldHeight,
+      horizontalPadding: OwnerControlSize.formFieldPadding.left,
+      verticalPadding: OwnerControlSize.formFieldPadding.top,
+      borderRadius: OwnerControlSize.formFieldRadius,
+      isDense: true,
+    );
+  }
+}

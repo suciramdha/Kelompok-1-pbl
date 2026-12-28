@@ -132,3 +132,4 @@ tempat.
 | 2026-12-20 | Catatan Waktu Riwayat/detail kasir menampilkan uang diterima dan kembalian untuk pembayaran tunai lunas yang nominalnya tercatat; QRIS dan data lama tanpa nominal tidak menampilkan angka karangan |
 | 2026-12-26 | Card Riwayat Kasir direvisi lokal menjadi ledger berkolom dengan rel status dan tombol Detail Pesanan ramping; halaman kasir lain tidak berubah |
 | 2026-12-26 | Owner diimplementasikan lokal: drawer Ringkasan/Mode Kasir/Menu/Kategori/Opsi & Topping/Laporan/Pengaturan Outlet, CRUD katalog, Beranda kategori dinamis, laporan baca-saja; foto via URL, tanpa akun staf/jam buka/upload, belum commit/push/tes akun owner live/HP fisik |
+| 2026-12-28 | Paket slug katalog aman: input/metadata slug owner dihapus lokal; migrasi trigger server helpers/assign/triggers/constraints/assign_fix diterapkan ke Supabase dev, audit existing bersih, test rollback lulus tanpa data tertinggal; belum commit/push |

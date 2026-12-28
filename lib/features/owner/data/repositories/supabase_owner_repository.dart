@@ -82,13 +82,14 @@ class SupabaseOwnerRepository implements OwnerRepository {
   @override
   Future<String> saveCategory(OwnerCategoryInput input) {
     return _guard(() async {
-      final values = {
-        'slug': input.slug.trim().toLowerCase(),
+      final values = <String, dynamic>{
         'name': input.name.trim(),
-        'sort_order': input.sortOrder,
         'is_active': input.isActive,
       };
       if (input.id == null) {
+        // Kategori baru selalu paling bawah. Nilai diambil segar dari
+        // database, bukan snapshot form yang bisa basi.
+        values['sort_order'] = await _nextSortOrder('categories');
         final row = await supabaseClient
             .from('categories')
             .insert(values)
@@ -145,7 +146,6 @@ class SupabaseOwnerRepository implements OwnerRepository {
   }) async {
     final menuId = await _guard(() async {
       final values = {
-        'slug': input.slug.trim().toLowerCase(),
         'name': input.name.trim(),
         'description': _nullIfEmpty(input.description),
         'category_id': input.categoryId,
@@ -321,16 +321,17 @@ class SupabaseOwnerRepository implements OwnerRepository {
   @override
   Future<String> saveOptionGroup(OwnerOptionGroupInput input) {
     return _guard(() async {
-      final values = {
-        'slug': input.slug.trim().toLowerCase(),
+      final values = <String, dynamic>{
         'name': input.name.trim(),
         'type': input.type,
         'is_required': input.isRequired,
         'min_select': input.minSelect,
         'max_select': input.maxSelect,
-        'sort_order': input.sortOrder,
       };
       if (input.id == null) {
+        // Grup baru selalu paling bawah; edit tidak mengirim sort_order
+        // sehingga urutan existing dipertahankan persis.
+        values['sort_order'] = await _nextSortOrder('option_groups');
         final row = await supabaseClient
             .from('option_groups')
             .insert(values)
@@ -363,20 +364,24 @@ class SupabaseOwnerRepository implements OwnerRepository {
   @override
   Future<String> saveOption(OwnerOptionInput input) {
     return _guard(() async {
-      final values = {
+      final values = <String, dynamic>{
         'group_id': input.groupId,
-        'slug': input.slug.trim().toLowerCase(),
         'name': input.name.trim(),
         'description': _nullIfEmpty(input.description),
         'price_delta': input.priceDelta,
         'icon_key': _nullIfEmpty(input.iconKey),
         'is_recommended': input.isRecommended,
         'max_qty': input.maxQty,
-        'sort_order': input.sortOrder,
         'is_active': input.isActive,
         'tag': _nullIfEmpty(input.tag),
       };
       if (input.id == null) {
+        // Opsi baru selalu paling bawah dalam grupnya. Edit tidak mengirim
+        // sort_order sehingga urutan existing dipertahankan persis.
+        values['sort_order'] = await _nextSortOrder(
+          'options',
+          groupId: input.groupId,
+        );
         final row = await supabaseClient
             .from('options')
             .insert(values)
@@ -441,6 +446,24 @@ class SupabaseOwnerRepository implements OwnerRepository {
           .maybeSingle();
       if (row == null) throw const NotFound();
     });
+  }
+
+  /// Urutan berikutnya untuk data baru: maksimum scope saat ini + 10.
+  ///
+  /// Pola +10 sama dengan [_reorder]. Scope opsi dibatasi [groupId];
+  /// kategori dan grup global. Query dilakukan tepat sebelum insert agar
+  /// snapshot form lama tidak membuat data baru menyalip data lain.
+  Future<int> _nextSortOrder(String table, {String? groupId}) async {
+    var query = supabaseClient.from(table).select('sort_order');
+    if (groupId != null) {
+      query = query.eq('group_id', groupId);
+    }
+    final row = await query
+        .order('sort_order', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (row == null) return 10;
+    return _asInt(row['sort_order']) + 10;
   }
 
   Future<void> _reorder(String table, List<String> orderedIds) {
@@ -558,7 +581,7 @@ class SupabaseOwnerRepository implements OwnerRepository {
     } on PostgrestException catch (error) {
       throw switch (error.code) {
         '42501' => const PermissionDenied(),
-        '23505' => const SlugConflict(),
+        '23505' => const ConcurrentDataConflict(),
         '23503' || '23514' || '22P02' => const ValidationFailed(),
         'PGRST116' => const NotFound(),
         _ => const UnknownFailure(),

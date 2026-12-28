@@ -180,7 +180,17 @@ dengan akun owner live, dan belum dites di HP fisik.
 - Shell drawer tanpa bottom bar: Ringkasan, Mode Kasir, Menu, Kategori,
   Opsi & Topping, Laporan Penjualan, Pengaturan Outlet, Keluar.
 - CRUD kategori/menu/grup opsi/opsi lewat RLS owner existing, tandai
-  habis/tersedia dan unggulan, slug otomatis yang bisa diubah.
+  habis/tersedia dan unggulan. Slug katalog adalah identitas internal:
+  input/metadata slug owner dihapus lokal dan migrasi slug server
+  (`20261228154117` helpers, `20261228154205` assign, `20261228154314`
+  triggers, `20261228154400` constraints, `20261228154931` assign fix)
+  sudah diterapkan ke Supabase dev pada 28 Desember 2026 agar server
+  membuat slug sekali saat insert, memberi suffix unik, dan menguncinya
+  immutable. Audit existing bersih dan script rollback
+  `supabase/tests/catalog_slug_server_test.sql` lulus tanpa data tertinggal.
+  Column privilege slug adalah lanjutan sesudah aplikasi baru terpasang. Grup semantik baru seperti kuah/topping
+  belum otomatis dikenali hanya dari nama karena jenis grup masih ditebak
+  dari slug existing.
 - Simpan menu menyelaraskan tautan grup/opsi dengan upsert tautan baru
   sebelum menghapus tautan usang dan mempertahankan override existing;
   kegagalan sebagian dilaporkan jujur agar bisa dicoba lagi dari form.

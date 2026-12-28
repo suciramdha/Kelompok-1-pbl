@@ -109,9 +109,7 @@ class _OwnerMenuPageState extends ConsumerState<OwnerMenuPage> {
           final menus =
               snapshot.menus.where((menu) {
                 final matchesQuery =
-                    query.isEmpty ||
-                    menu.name.toLowerCase().contains(query) ||
-                    menu.slug.toLowerCase().contains(query);
+                    query.isEmpty || menu.name.toLowerCase().contains(query);
                 final matchesCategory =
                     _categoryId == null || menu.categoryId == _categoryId;
                 final matchesStatus = switch (_status) {
@@ -178,7 +176,7 @@ class _OwnerMenuPageState extends ConsumerState<OwnerMenuPage> {
               SizedBox(height: context.spacing.md),
               OwnerSearchField(
                 controller: _searchController,
-                hint: 'Cari nama atau slug menu',
+                hint: 'Cari nama menu',
                 onChanged: (value) => setState(() => _query = value),
               ),
               SizedBox(height: context.spacing.md),
@@ -314,7 +312,7 @@ class _OwnerMenuRow extends StatelessWidget {
                 ),
                 SizedBox(height: spacing.xs),
                 Text(
-                  '$categoryName /${menu.slug}',
+                  categoryName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
@@ -449,7 +447,6 @@ class OwnerMenuFormPage extends ConsumerStatefulWidget {
 class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _slug = TextEditingController();
   final _description = TextEditingController();
   final _basePrice = TextEditingController();
   final _compareAtPrice = TextEditingController();
@@ -462,7 +459,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   String? _categoryId;
   bool _available = true;
   bool _featured = false;
-  bool _slugTouched = false;
   bool _initialized = false;
   bool _saving = false;
   final _selectedGroupIds = <String>{};
@@ -484,7 +480,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
     _imageUrl.removeListener(_onImageChanged);
     for (final controller in [
       _name,
-      _slug,
       _description,
       _basePrice,
       _compareAtPrice,
@@ -504,8 +499,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
     final menu = _menuId == null ? null : snapshot.menuById(_menuId!);
     if (menu != null) {
       _name.text = menu.name;
-      _slug.text = menu.slug;
-      _slugTouched = true;
       _description.text = menu.description;
       _categoryId = menu.categoryId;
       _basePrice.text = '${menu.basePrice}';
@@ -540,17 +533,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
 
   Future<void> _save(OwnerSnapshot snapshot) async {
     if (_saving || !_formKey.currentState!.validate()) return;
-    final slug = _slug.text.trim().toLowerCase();
-    final duplicate = snapshot.menus.any(
-      (menu) => menu.id != _menuId && menu.slug.toLowerCase() == slug,
-    );
-    if (duplicate) {
-      showOwnerMessage(
-        context,
-        'Slug sudah dipakai menu lain. Ganti slug lalu coba lagi.',
-      );
-      return;
-    }
     if (_categoryId == null) {
       showOwnerMessage(context, 'Pilih kategori menu terlebih dahulu.');
       return;
@@ -563,7 +545,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
           .saveMenu(
             OwnerMenuInput(
               id: _menuId,
-              slug: slug,
               name: _name.text.trim(),
               description: _description.text.trim(),
               categoryId: _categoryId!,
@@ -640,21 +621,7 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
                       hintText: 'Contoh: Seblak Original',
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                          ownerRequiredValidator(value, 'Nama menu'),
-                      onChanged: (value) {
-                        if (!_slugTouched) {
-                          _slug.text = slugifyOwnerName(value);
-                        }
-                      },
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _slug,
-                      label: 'Slug',
-                      hintText: 'seblak-original',
-                      helperText: 'Dipakai pada alamat menu pelanggan.',
-                      validator: ownerSlugValidator,
-                      onChanged: (_) => _slugTouched = true,
+                          ownerCatalogNameValidator(value, 'Nama menu'),
                     ),
                     ownerFieldGap(context),
                     if (data.categories.isEmpty)
