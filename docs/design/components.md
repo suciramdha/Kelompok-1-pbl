@@ -39,7 +39,7 @@ sengaja tidak digunakan.
 | Riwayat Kasir | — (layar turunan) | `/kasir/history` | active |
 | Detail Pesanan Kasir | — (layar turunan) | `/kasir/:id` | active |
 | Ringkasan Owner | — (layar turunan) | `/owner` | active lokal; drawer dashboard |
-| Menu Owner | — (layar turunan) | `/owner/menu` | active lokal; CRUD + habis/unggulan |
+| Menu Owner | — (layar turunan) | `/owner/menu` | active lokal; CRUD + habis/unggulan, urutan dalam kategori hanya naik/turun kartu |
 | Kategori Owner | — (layar turunan) | `/owner/categories` | active lokal; CRUD, urutan hanya naik/turun kartu |
 | Opsi & Topping Owner | — (layar turunan) | `/owner/options` | active lokal; grup + opsi, urutan hanya naik/turun kartu |
 | Laporan Penjualan Owner | — (layar turunan) | `/owner/reports` | active lokal; detail baca-saja |
@@ -192,7 +192,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | kasir | `KasirOrderNoteSection` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; catatan seluruh pesanan sebagai strip `surfaceContainerLow` polos di atas kartu rincian |
 | kasir | `KasirOrderDetailActions` | `lib/features/kasir/presentation/widgets/kasir_order_detail_sections.dart` | ada; aksi di aliran gulir meniru `OrderDetailActions`: langkah status primer, Bayar di Outlet untuk pickup/Konfirmasi Bayar delivery sekunder, Selesai pickup belum lunas nonaktif dengan penjelasan; error aksi inline di atas tombol |
 | owner | `OwnerSummaryPage` | `lib/features/owner/presentation/pages/owner_summary_page.dart` | ada lokal; omzet lunas hari ini, operasional, katalog/outlet, terlaris, pesanan terbaru, aksi cepat |
-| owner | `OwnerMenuPage`, `OwnerMenuFormPage` | `lib/features/owner/presentation/pages/owner_menu_pages.dart` | ada lokal; cari nama/filter/urutan, habis/unggulan, form tanpa input slug, URL gambar + grup/opsi |
+| owner | `OwnerMenuPage`, `OwnerMenuFormPage` | `lib/features/owner/presentation/pages/owner_menu_pages.dart` | ada lokal; cari nama/filter/urutan menu, habis/unggulan, naik/turun dalam kategori, form tanpa input slug dan tanpa input/metadata urutan; menu baru/pindah kategori masuk paling bawah, URL gambar + grup/opsi |
 | owner | `OwnerCategoriesPage`, `OwnerCategoryFormPage` | `lib/features/owner/presentation/pages/owner_category_pages.dart` | ada lokal; cari nama, aktif/nonaktif, naik/turun, hapus hanya kosong, tanpa input/metadata slug dan tanpa input/metadata urutan; kategori baru masuk paling bawah |
 | owner | `OwnerOptionsPage`, form grup/opsi | `lib/features/owner/presentation/pages/owner_option_pages.dart` | ada lokal; cari nama, dua bagian grup dan opsi, validasi min/max/tipe, tanpa input/metadata slug dan tanpa input/metadata urutan; grup/opsi baru masuk paling bawah dalam scope-nya |
 | owner | `OwnerReportsPage`, `OwnerReportDetailPage` | `lib/features/owner/presentation/pages/owner_reports_page.dart` | ada lokal; periode, rincian lunas, terlaris, transaksi, detail baca-saja |

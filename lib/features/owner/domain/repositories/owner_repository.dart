@@ -20,6 +20,9 @@ abstract interface class OwnerRepository {
   Future<void> setMenuAvailable(String id, bool isAvailable);
   Future<void> setMenuFeatured(String id, bool isFeatured);
 
+  /// Menormalkan urutan menu dalam satu kategori mengikuti [orderedIds].
+  Future<void> reorderMenus(List<String> orderedIds);
+
   Future<String> saveOptionGroup(OwnerOptionGroupInput input);
   Future<void> reorderOptionGroups(List<String> orderedIds);
   Future<void> deleteOptionGroup(String id);

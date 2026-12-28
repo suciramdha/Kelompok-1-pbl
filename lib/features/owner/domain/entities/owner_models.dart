@@ -238,6 +238,12 @@ class OwnerCategoryInput {
   final bool isActive;
 }
 
+/// Draft menu owner.
+///
+/// Urutan tampil sengaja bukan bagian draft: menu baru masuk paling bawah
+/// dalam kategorinya, edit mempertahankan urutan, dan pindah kategori
+/// masuk paling bawah kategori tujuan. Pindah posisi hanya lewat tombol
+/// naik/turun di kartu menu.
 class OwnerMenuInput {
   const OwnerMenuInput({
     this.id,
@@ -247,7 +253,6 @@ class OwnerMenuInput {
     required this.basePrice,
     required this.isAvailable,
     required this.isFeatured,
-    required this.sortOrder,
     this.compareAtPrice,
     this.imageUrl,
     this.badge,
@@ -265,7 +270,6 @@ class OwnerMenuInput {
   final int? cookTimeMinutes;
   final bool isAvailable;
   final bool isFeatured;
-  final int sortOrder;
 }
 
 /// Draft grup opsi owner.

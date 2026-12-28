@@ -433,7 +433,17 @@ class FakeOwnerRepository implements OwnerRepository {
       cookTimeMinutes: input.cookTimeMinutes,
       isAvailable: input.isAvailable,
       isFeatured: input.isFeatured,
-      sortOrder: input.sortOrder,
+      sortOrder: existing != null && existing.categoryId == input.categoryId
+          ? existing.sortOrder
+          : _nextSortOrder(
+              snapshot.menus
+                  .where(
+                    (item) =>
+                        item.categoryId == input.categoryId &&
+                        item.id != input.id,
+                  )
+                  .map((item) => item.sortOrder),
+            ),
     );
     if (existing == null) {
       snapshot.menus.add(menu);
@@ -461,6 +471,30 @@ class FakeOwnerRepository implements OwnerRepository {
   @override
   Future<void> setMenuFeatured(String id, bool isFeatured) async {
     actions.add('setMenuFeatured:$id:$isFeatured');
+  }
+
+  @override
+  Future<void> reorderMenus(List<String> orderedIds) async {
+    actions.add('reorderMenus:${orderedIds.join(',')}');
+    for (var index = 0; index < orderedIds.length; index++) {
+      final existing = snapshot.menuById(orderedIds[index]);
+      if (existing == null) continue;
+      snapshot.menus[snapshot.menus.indexOf(existing)] = OwnerMenu(
+        id: existing.id,
+        slug: existing.slug,
+        name: existing.name,
+        description: existing.description,
+        categoryId: existing.categoryId,
+        basePrice: existing.basePrice,
+        compareAtPrice: existing.compareAtPrice,
+        imageUrl: existing.imageUrl,
+        badge: existing.badge,
+        cookTimeMinutes: existing.cookTimeMinutes,
+        isAvailable: existing.isAvailable,
+        isFeatured: existing.isFeatured,
+        sortOrder: (index + 1) * 10,
+      );
+    }
   }
 
   @override

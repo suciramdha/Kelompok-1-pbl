@@ -94,6 +94,49 @@ class _OwnerMenuPageState extends ConsumerState<OwnerMenuPage> {
     }
   }
 
+  List<OwnerMenu> _categoryMenus(OwnerSnapshot snapshot, String categoryId) {
+    return snapshot.menus
+        .where((menu) => menu.categoryId == categoryId)
+        .toList()
+      ..sort((a, b) {
+        final bySort = a.sortOrder.compareTo(b.sortOrder);
+        return bySort != 0 ? bySort : a.name.compareTo(b.name);
+      });
+  }
+
+  Future<void> _moveMenu(
+    OwnerSnapshot snapshot,
+    OwnerMenu menu,
+    int delta,
+  ) async {
+    // Tetangga selalu dari kategori penuh, bukan hasil search/filter.
+    final ordered = _categoryMenus(snapshot, menu.categoryId);
+    final index = ordered.indexWhere((item) => item.id == menu.id);
+    final target = index + delta;
+    if (index < 0 || target < 0 || target >= ordered.length) return;
+    final neighbor = ordered[target];
+    if (_busyIds.contains(menu.id) || _busyIds.contains(neighbor.id)) return;
+
+    final moved = ordered.removeAt(index);
+    ordered.insert(target, moved);
+    setState(() {
+      _sort = _MenuSort.display;
+      _busyIds.addAll([menu.id, neighbor.id]);
+    });
+    try {
+      await ref.read(ownerRepositoryProvider).reorderMenus([
+        for (final item in ordered) item.id,
+      ]);
+      invalidateOwnerData(ref);
+    } catch (error) {
+      if (mounted) showOwnerMessage(context, ownerFailureMessage(error));
+    } finally {
+      if (mounted) {
+        setState(() => _busyIds.removeAll([menu.id, neighbor.id]));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final snapshotAsync = ref.watch(ownerSnapshotProvider);
@@ -121,10 +164,16 @@ class _OwnerMenuPageState extends ConsumerState<OwnerMenuPage> {
                 return matchesQuery && matchesCategory && matchesStatus;
               }).toList()..sort((a, b) {
                 return switch (_sort) {
-                  _MenuSort.display =>
-                    a.sortOrder != b.sortOrder
-                        ? a.sortOrder.compareTo(b.sortOrder)
-                        : a.name.compareTo(b.name),
+                  _MenuSort.display => () {
+                    final categoryA =
+                        snapshot.categoryById(a.categoryId)?.sortOrder ?? 0;
+                    final categoryB =
+                        snapshot.categoryById(b.categoryId)?.sortOrder ?? 0;
+                    final byCategory = categoryA.compareTo(categoryB);
+                    if (byCategory != 0) return byCategory;
+                    final bySort = a.sortOrder.compareTo(b.sortOrder);
+                    return bySort != 0 ? bySort : a.name.compareTo(b.name);
+                  }(),
                   _MenuSort.name => a.name.compareTo(b.name),
                   _MenuSort.priceLow => a.basePrice.compareTo(b.basePrice),
                   _MenuSort.priceHigh => b.basePrice.compareTo(a.basePrice),
@@ -207,7 +256,7 @@ class _OwnerMenuPageState extends ConsumerState<OwnerMenuPage> {
                   value: _sort,
                   items: _MenuSort.values,
                   labelFor: (value) => switch (value) {
-                    _MenuSort.display => 'Urutan tampil',
+                    _MenuSort.display => 'Urutan menu',
                     _MenuSort.name => 'Nama A–Z',
                     _MenuSort.priceLow => 'Harga terendah',
                     _MenuSort.priceHigh => 'Harga tertinggi',
@@ -232,16 +281,42 @@ class _OwnerMenuPageState extends ConsumerState<OwnerMenuPage> {
                 )
               else
                 for (final menu in menus) ...[
-                  _OwnerMenuRow(
-                    menu: menu,
-                    categoryName:
-                        snapshot.categoryById(menu.categoryId)?.name ??
-                        'Tanpa kategori',
-                    busy: _busyIds.contains(menu.id),
-                    onEdit: () =>
-                        context.push(AppRoutes.ownerMenuEditPath(menu.id)),
-                    onToggleAvailable: () => _toggleAvailable(menu),
-                    onToggleFeatured: () => _toggleFeatured(menu),
+                  Builder(
+                    builder: (context) {
+                      final categoryMenus = _categoryMenus(
+                        snapshot,
+                        menu.categoryId,
+                      );
+                      final index = categoryMenus.indexWhere(
+                        (item) => item.id == menu.id,
+                      );
+                      final busy = _busyIds.contains(menu.id);
+                      final neighborBusy =
+                          (index > 0 &&
+                              _busyIds.contains(categoryMenus[index - 1].id)) ||
+                          (index >= 0 &&
+                              index < categoryMenus.length - 1 &&
+                              _busyIds.contains(categoryMenus[index + 1].id));
+                      return _OwnerMenuRow(
+                        menu: menu,
+                        categoryName:
+                            snapshot.categoryById(menu.categoryId)?.name ??
+                            'Tanpa kategori',
+                        busy: busy,
+                        canMoveUp: index > 0 && !busy && !neighborBusy,
+                        canMoveDown:
+                            index >= 0 &&
+                            index < categoryMenus.length - 1 &&
+                            !busy &&
+                            !neighborBusy,
+                        onEdit: () =>
+                            context.push(AppRoutes.ownerMenuEditPath(menu.id)),
+                        onToggleAvailable: () => _toggleAvailable(menu),
+                        onToggleFeatured: () => _toggleFeatured(menu),
+                        onMoveUp: () => _moveMenu(snapshot, menu, -1),
+                        onMoveDown: () => _moveMenu(snapshot, menu, 1),
+                      );
+                    },
                   ),
                   SizedBox(height: context.spacing.md),
                 ],
@@ -258,17 +333,25 @@ class _OwnerMenuRow extends StatelessWidget {
     required this.menu,
     required this.categoryName,
     required this.busy,
+    required this.canMoveUp,
+    required this.canMoveDown,
     required this.onEdit,
     required this.onToggleAvailable,
     required this.onToggleFeatured,
+    required this.onMoveUp,
+    required this.onMoveDown,
   });
 
   final OwnerMenu menu;
   final String categoryName;
   final bool busy;
+  final bool canMoveUp;
+  final bool canMoveDown;
   final VoidCallback onEdit;
   final VoidCallback onToggleAvailable;
   final VoidCallback onToggleFeatured;
+  final VoidCallback onMoveUp;
+  final VoidCallback onMoveDown;
 
   @override
   Widget build(BuildContext context) {
@@ -278,153 +361,194 @@ class _OwnerMenuRow extends StatelessWidget {
     final imageUrl = menu.imageUrl?.trim();
     return OwnerCard(
       padding: EdgeInsets.all(spacing.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: context.radius.mdRadius,
-            child: imageUrl == null || imageUrl.isEmpty
-                ? Container(
-                    width: 64,
-                    height: 64,
-                    color: OwnerPalette.surfaceMuted,
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.restaurant_rounded,
-                      color: OwnerPalette.chiliDark,
-                    ),
-                  )
-                : AppNetworkImage(url: imageUrl, width: 64, height: 64),
-          ),
-          SizedBox(width: spacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  menu.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    height: 1.15,
-                  ),
-                ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  categoryName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: spacing.sm),
-                Wrap(
-                  spacing: spacing.sm,
-                  runSpacing: spacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: context.radius.mdRadius,
+                child: imageUrl == null || imageUrl.isEmpty
+                    ? Container(
+                        width: 64,
+                        height: 64,
+                        color: OwnerPalette.surfaceMuted,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.restaurant_rounded,
+                          color: OwnerPalette.chiliDark,
+                        ),
+                      )
+                    : AppNetworkImage(url: imageUrl, width: 64, height: 64),
+              ),
+              SizedBox(width: spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    OwnerBadge(
-                      label: menu.isAvailable ? 'Tersedia' : 'Habis',
-                      tone: menu.isAvailable
-                          ? OwnerBadgeTone.success
-                          : OwnerBadgeTone.danger,
-                    ),
-                    if (menu.isFeatured)
-                      const OwnerBadge(
-                        label: 'Unggulan',
-                        tone: OwnerBadgeTone.brand,
+                    Text(
+                      menu.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
                       ),
+                    ),
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      categoryName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(height: spacing.sm),
+                    Wrap(
+                      spacing: spacing.sm,
+                      runSpacing: spacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        OwnerBadge(
+                          label: menu.isAvailable ? 'Tersedia' : 'Habis',
+                          tone: menu.isAvailable
+                              ? OwnerBadgeTone.success
+                              : OwnerBadgeTone.danger,
+                        ),
+                        if (menu.isFeatured)
+                          const OwnerBadge(
+                            label: 'Unggulan',
+                            tone: OwnerBadgeTone.brand,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          SizedBox(width: spacing.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(top: spacing.xs),
-                child: Text(
-                  formatRupiah(menu.basePrice),
-                  textAlign: TextAlign.end,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
               ),
-              MenuAnchor(
-                consumeOutsideTap: true,
-                crossAxisUnconstrained: false,
-                // MenuAnchor menaruh sudut kiri-atas panel di titik asal
-                // bottomEnd tombol dan tidak punya followerAnchor, jadi
-                // offset x negatif selebar panel menyejajarkan tepi kanan
-                // panel dengan tepi kanan tombol, rapat 2 dp di bawahnya.
-                alignmentOffset: const Offset(-_ownerMenuActionWidth, 2),
-                style: ownerMenuStyle(
-                  width: _ownerMenuActionWidth,
-                  alignment: AlignmentDirectional.bottomEnd,
-                ),
-                menuChildren: [
-                  MenuItemButton(
-                    onPressed: busy ? null : onEdit,
-                    style: ownerMenuItemStyle(context),
-                    leadingIcon: const Icon(Icons.edit_outlined, size: 20),
-                    child: const Text('Ubah menu'),
-                  ),
-                  MenuItemButton(
-                    onPressed: busy ? null : onToggleAvailable,
-                    style: ownerMenuItemStyle(
-                      context,
-                      foreground: menu.isAvailable
-                          ? OwnerPalette.chiliDark
-                          : OwnerPalette.success,
-                    ),
-                    leadingIcon: Icon(
-                      menu.isAvailable
-                          ? Icons.remove_circle_outline_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: 20,
-                    ),
+              SizedBox(width: spacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: spacing.xs),
                     child: Text(
-                      menu.isAvailable ? 'Tandai habis' : 'Tandai tersedia',
+                      formatRupiah(menu.basePrice),
+                      textAlign: TextAlign.end,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
-                  MenuItemButton(
-                    onPressed: busy ? null : onToggleFeatured,
-                    style: ownerMenuItemStyle(
-                      context,
-                      foreground: menu.isFeatured
-                          ? OwnerPalette.inkMuted
-                          : OwnerPalette.chiliDark,
+                  MenuAnchor(
+                    consumeOutsideTap: true,
+                    crossAxisUnconstrained: false,
+                    // MenuAnchor menaruh sudut kiri-atas panel di titik asal
+                    // bottomEnd tombol dan tidak punya followerAnchor, jadi
+                    // offset x negatif selebar panel menyejajarkan tepi kanan
+                    // panel dengan tepi kanan tombol, rapat 2 dp di bawahnya.
+                    alignmentOffset: const Offset(-_ownerMenuActionWidth, 2),
+                    style: ownerMenuStyle(
+                      width: _ownerMenuActionWidth,
+                      alignment: AlignmentDirectional.bottomEnd,
                     ),
-                    leadingIcon: Icon(
-                      menu.isFeatured
-                          ? Icons.star_border_rounded
-                          : Icons.star_rounded,
-                      size: 20,
-                    ),
-                    child: Text(
-                      menu.isFeatured
-                          ? 'Batalkan unggulan'
-                          : 'Jadikan unggulan',
+                    menuChildren: [
+                      MenuItemButton(
+                        onPressed: busy ? null : onEdit,
+                        style: ownerMenuItemStyle(context),
+                        leadingIcon: const Icon(Icons.edit_outlined, size: 20),
+                        child: const Text('Ubah menu'),
+                      ),
+                      MenuItemButton(
+                        onPressed: busy ? null : onToggleAvailable,
+                        style: ownerMenuItemStyle(
+                          context,
+                          foreground: menu.isAvailable
+                              ? OwnerPalette.chiliDark
+                              : OwnerPalette.success,
+                        ),
+                        leadingIcon: Icon(
+                          menu.isAvailable
+                              ? Icons.remove_circle_outline_rounded
+                              : Icons.check_circle_outline_rounded,
+                          size: 20,
+                        ),
+                        child: Text(
+                          menu.isAvailable ? 'Tandai habis' : 'Tandai tersedia',
+                        ),
+                      ),
+                      MenuItemButton(
+                        onPressed: busy ? null : onToggleFeatured,
+                        style: ownerMenuItemStyle(
+                          context,
+                          foreground: menu.isFeatured
+                              ? OwnerPalette.inkMuted
+                              : OwnerPalette.chiliDark,
+                        ),
+                        leadingIcon: Icon(
+                          menu.isFeatured
+                              ? Icons.star_border_rounded
+                              : Icons.star_rounded,
+                          size: 20,
+                        ),
+                        child: Text(
+                          menu.isFeatured
+                              ? 'Batalkan unggulan'
+                              : 'Jadikan unggulan',
+                        ),
+                      ),
+                    ],
+                    builder: (context, controller, child) => IconButton(
+                      tooltip: 'Aksi ${menu.name}',
+                      style: IconButton.styleFrom(
+                        disabledForegroundColor: OwnerPalette.disabledInk,
+                      ),
+                      onPressed: busy
+                          ? null
+                          : () => controller.isOpen
+                                ? controller.close()
+                                : controller.open(),
+                      icon: const Icon(Icons.more_vert_rounded),
                     ),
                   ),
                 ],
-                builder: (context, controller, child) => IconButton(
-                  tooltip: 'Aksi ${menu.name}',
-                  style: IconButton.styleFrom(
-                    disabledForegroundColor: OwnerPalette.disabledInk,
-                  ),
-                  onPressed: busy
-                      ? null
-                      : () => controller.isOpen
-                            ? controller.close()
-                            : controller.open(),
-                  icon: const Icon(Icons.more_vert_rounded),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.sm),
+          const Divider(height: 1, color: OwnerPalette.border),
+          SizedBox(height: 6),
+          Row(
+            children: [
+              AppButton(
+                label: 'Ubah',
+                icon: Icons.edit_rounded,
+                variant: AppButtonVariant.secondary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                onPressed: busy ? null : onEdit,
+              ),
+              const Spacer(),
+              Transform.translate(
+                offset: const Offset(4, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OwnerSortButton(
+                      tooltip: 'Naikkan urutan ${menu.name}',
+                      onPressed: canMoveUp ? onMoveUp : null,
+                      icon: Icons.arrow_upward_rounded,
+                    ),
+                    OwnerSortButton(
+                      tooltip: 'Turunkan urutan ${menu.name}',
+                      onPressed: canMoveDown ? onMoveDown : null,
+                      icon: Icons.arrow_downward_rounded,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -453,7 +577,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   final _imageUrl = TextEditingController();
   final _badge = TextEditingController();
   final _cookTime = TextEditingController();
-  final _sortOrder = TextEditingController(text: '0');
 
   String? _menuId;
   String? _categoryId;
@@ -486,7 +609,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       _imageUrl,
       _badge,
       _cookTime,
-      _sortOrder,
     ]) {
       controller.dispose();
     }
@@ -506,7 +628,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       _imageUrl.text = menu.imageUrl ?? '';
       _badge.text = menu.badge ?? '';
       _cookTime.text = menu.cookTimeMinutes?.toString() ?? '';
-      _sortOrder.text = '${menu.sortOrder}';
       _available = menu.isAvailable;
       _featured = menu.isFeatured;
       _selectedGroupIds.addAll(
@@ -527,7 +648,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       }
     } else if (snapshot.categories.isNotEmpty) {
       _categoryId = snapshot.categories.first.id;
-      _sortOrder.text = '${(snapshot.menus.length + 1) * 10}';
     }
   }
 
@@ -555,7 +675,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
               cookTimeMinutes: parseOwnerInt(_cookTime.text),
               isAvailable: _available,
               isFeatured: _featured,
-              sortOrder: parseOwnerInt(_sortOrder.text) ?? 0,
             ),
             groupIds: {..._selectedGroupIds},
             optionIds: {..._selectedOptionIds},
@@ -744,16 +863,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
                           min: 0,
                         ),
                       ),
-                    ),
-                    ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _sortOrder,
-                      label: 'Urutan tampil',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        signed: true,
-                      ),
-                      validator: (value) =>
-                          ownerIntValidator(value, label: 'Urutan tampil'),
                     ),
                     SizedBox(height: context.spacing.sm),
                     OwnerSwitchTile(

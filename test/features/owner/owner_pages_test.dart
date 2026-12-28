@@ -448,6 +448,63 @@ void main() {
     );
     expect(repository.snapshot.groupById(groupId)?.sortOrder, 30);
 
+    final newMenuId = await repository.saveMenu(
+      const OwnerMenuInput(
+        name: 'Seblak Baru',
+        description: '',
+        categoryId: 'cat-seblak',
+        basePrice: 16000,
+        isAvailable: true,
+        isFeatured: false,
+      ),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(
+      repository.snapshot.menuById(newMenuId)?.sortOrder,
+      30,
+      reason: 'menu baru masuk bawah kategorinya (maksimum existing 20)',
+    );
+    await repository.saveMenu(
+      OwnerMenuInput(
+        id: newMenuId,
+        name: 'Seblak Baru Premium',
+        description: '',
+        categoryId: 'cat-seblak',
+        basePrice: 18000,
+        isAvailable: true,
+        isFeatured: false,
+      ),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(
+      repository.snapshot.menuById(newMenuId)?.sortOrder,
+      30,
+      reason: 'edit kategori sama mempertahankan urutan',
+    );
+    await repository.saveMenu(
+      OwnerMenuInput(
+        id: newMenuId,
+        name: 'Seblak Baru Premium',
+        description: '',
+        categoryId: 'cat-paket',
+        basePrice: 18000,
+        isAvailable: true,
+        isFeatured: false,
+      ),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(
+      repository.snapshot.menuById(newMenuId)?.sortOrder,
+      20,
+      reason: 'pindah kategori masuk bawah tujuan (maksimum existing 10)',
+    );
+    await repository.reorderMenus([newMenuId, 'menu-3']);
+    expect(repository.snapshot.menuById(newMenuId)?.sortOrder, 10);
+    expect(repository.snapshot.menuById('menu-3')?.sortOrder, 20);
+
     await repository.reorderCategories([
       secondCategoryId,
       firstCategoryId,
@@ -477,12 +534,14 @@ void main() {
     }
   });
 
-  testWidgets('form kategori grup opsi tanpa Urutan tampil, menu tetap ada', (
+  testWidgets('form kategori menu grup opsi tanpa Urutan tampil', (
     tester,
   ) async {
     for (final route in [
       AppRoutes.ownerCategoryNew,
       AppRoutes.ownerCategoryEditPath('cat-seblak'),
+      AppRoutes.ownerMenuNew,
+      AppRoutes.ownerMenuEditPath('menu-1'),
       AppRoutes.ownerOptionGroupNew,
       AppRoutes.ownerOptionGroupEditPath('group-pedas'),
       AppRoutes.ownerOptionNew,
@@ -495,20 +554,6 @@ void main() {
         size: const Size(390, 3000),
       );
       expect(find.text('Urutan tampil'), findsNothing, reason: route);
-      expect(tester.takeException(), isNull, reason: route);
-    }
-
-    for (final route in [
-      AppRoutes.ownerMenuNew,
-      AppRoutes.ownerMenuEditPath('menu-1'),
-    ]) {
-      await _pumpOwner(
-        tester,
-        FakeOwnerRepository(),
-        initialLocation: route,
-        size: const Size(390, 4200),
-      );
-      expect(find.text('Urutan tampil'), findsOneWidget, reason: route);
       expect(tester.takeException(), isNull, reason: route);
     }
   });
@@ -1210,7 +1255,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.text('Urutan tampil'), findsOneWidget);
+    expect(find.text('Urutan tampil'), findsNothing);
     expect(find.text('Tersedia'), findsOneWidget);
     expect(find.text('Menu unggulan'), findsOneWidget);
     expect(find.text('Level Pedas'), findsOneWidget);
@@ -1391,7 +1436,8 @@ void main() {
           matching: find.byType(OwnerCard),
         )
         .first;
-    expect(tester.getSize(menuCard).height, lessThanOrEqualTo(112));
+    // Kartu menu kini punya footer Ubah + naik/turun target 48.
+    expect(tester.getSize(menuCard).height, lessThanOrEqualTo(168));
     final availableBadge = tester.widget<OwnerBadge>(
       find
           .descendant(
@@ -1460,7 +1506,7 @@ void main() {
           size: Size(width, 2600),
         );
 
-        final fieldText = find.text('Urutan tampil');
+        final fieldText = find.text('Urutan menu');
         expect(fieldText, findsOneWidget, reason: 'field Urutan $width');
         final fieldBottom = tester.getBottomLeft(fieldText).dy;
         await tester.tap(fieldText);
@@ -1469,7 +1515,7 @@ void main() {
         // Semua pilihan tampil, yang terpilih bercheck cabai dan berlatar
         // merah sangat muda, bukan blok abu default.
         for (final label in [
-          'Urutan tampil',
+          'Urutan menu',
           'Nama A–Z',
           'Harga terendah',
           'Harga tertinggi',
@@ -1479,7 +1525,7 @@ void main() {
         expect(find.byIcon(Icons.check_rounded), findsOneWidget);
         final selectedItem = tester.widget<MenuItemButton>(
           find.ancestor(
-            of: find.text('Urutan tampil').last,
+            of: find.text('Urutan menu').last,
             matching: find.byType(MenuItemButton),
           ),
         );
@@ -2169,6 +2215,105 @@ void main() {
     expect(tester.getRect(iconButtonOf('Hapus kategori Seblak')).width, 40);
     expect(find.text('Hapus'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('footer menu naik turun dalam kategori dan filter aman', (
+    tester,
+  ) async {
+    Finder iconButtonOf(String tooltip) => find
+        .ancestor(
+          of: find.byTooltip(tooltip),
+          matching: find.byType(IconButton),
+        )
+        .first;
+
+    for (final (width, textScale) in [
+      (320.0, 1.0),
+      (360.0, 1.0),
+      (390.0, 1.0),
+      (480.0, 1.0),
+      (320.0, 1.6),
+    ]) {
+      await _pumpOwner(
+        tester,
+        FakeOwnerRepository(),
+        initialLocation: AppRoutes.ownerMenu,
+        size: Size(width, 3200),
+        textScale: textScale,
+      );
+      expect(
+        tester
+            .widget<IconButton>(iconButtonOf('Naikkan urutan Seblak Original'))
+            .onPressed,
+        isNull,
+        reason: 'menu pertama kategori $width scale $textScale',
+      );
+      expect(
+        tester
+            .widget<IconButton>(iconButtonOf('Turunkan urutan Seblak Telur'))
+            .onPressed,
+        isNull,
+        reason: 'menu terakhir kategori $width scale $textScale',
+      );
+      expect(
+        tester
+            .widget<IconButton>(iconButtonOf('Naikkan urutan Paket Berdua'))
+            .onPressed,
+        isNull,
+        reason: 'satu-satunya menu kategori $width scale $textScale',
+      );
+      final target = tester.getRect(
+        find.ancestor(
+          of: find.byTooltip('Turunkan urutan Seblak Original'),
+          matching: find.byType(OwnerSortButton),
+        ),
+      );
+      expect(target.width, 48);
+      expect(target.height, 48);
+      expect(tester.takeException(), isNull, reason: 'menu $width');
+    }
+
+    final repository = FakeOwnerRepository();
+    await _pumpOwner(
+      tester,
+      repository,
+      initialLocation: AppRoutes.ownerMenu,
+      size: const Size(390, 3200),
+    );
+    await tester.tap(find.byTooltip('Turunkan urutan Seblak Original'));
+    await tester.pumpAndSettle();
+    expect(repository.actions, contains('reorderMenus:menu-2,menu-1'));
+    expect(repository.snapshot.menuById('menu-2')?.sortOrder, 10);
+    expect(repository.snapshot.menuById('menu-1')?.sortOrder, 20);
+
+    // Search hanya menampilkan Telur; tetangga naiknya tetap Original dari
+    // kategori penuh, bukan hasil filter.
+    final filteredRepository = FakeOwnerRepository();
+    await _pumpOwner(
+      tester,
+      filteredRepository,
+      initialLocation: AppRoutes.ownerMenu,
+      size: const Size(390, 3200),
+    );
+    await tester.enterText(find.byType(TextField).first, 'Telur');
+    await tester.pumpAndSettle();
+    expect(find.text('Seblak Original'), findsNothing);
+    expect(
+      tester
+          .widget<IconButton>(iconButtonOf('Naikkan urutan Seblak Telur'))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.byTooltip('Naikkan urutan Seblak Telur'));
+    await tester.pumpAndSettle();
+    expect(filteredRepository.actions, contains('reorderMenus:menu-2,menu-1'));
+
+    // Popup titik tiga tetap membuka aksi existing.
+    await tester.tap(find.byTooltip('Aksi Seblak Telur'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ubah menu'), findsOneWidget);
+    expect(find.text('Tandai tersedia'), findsOneWidget);
+    expect(find.text('Jadikan unggulan'), findsOneWidget);
   });
 
   testWidgets('judul item opsi rapat dengan metadata', (tester) async {

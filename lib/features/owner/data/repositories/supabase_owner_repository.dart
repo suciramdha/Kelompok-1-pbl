@@ -145,7 +145,7 @@ class SupabaseOwnerRepository implements OwnerRepository {
     required Set<String> optionIds,
   }) async {
     final menuId = await _guard(() async {
-      final values = {
+      final values = <String, dynamic>{
         'name': input.name.trim(),
         'description': _nullIfEmpty(input.description),
         'category_id': input.categoryId,
@@ -156,15 +156,35 @@ class SupabaseOwnerRepository implements OwnerRepository {
         'cook_time_minutes': input.cookTimeMinutes,
         'is_available': input.isAvailable,
         'is_featured': input.isFeatured,
-        'sort_order': input.sortOrder,
       };
       if (input.id == null) {
+        // Menu baru selalu paling bawah dalam kategorinya.
+        values['sort_order'] = await _nextSortOrder(
+          'menus',
+          scopeColumn: 'category_id',
+          scopeId: input.categoryId,
+        );
         final row = await supabaseClient
             .from('menus')
             .insert(values)
             .select('id')
             .single();
         return row['id'] as String;
+      }
+      final existing = await supabaseClient
+          .from('menus')
+          .select('category_id')
+          .eq('id', input.id!)
+          .maybeSingle();
+      if (existing == null) throw const NotFound();
+      if (existing['category_id'] != input.categoryId) {
+        // Pindah kategori masuk paling bawah tujuan. Edit kategori sama
+        // tidak mengirim sort_order sehingga urutan dipertahankan persis.
+        values['sort_order'] = await _nextSortOrder(
+          'menus',
+          scopeColumn: 'category_id',
+          scopeId: input.categoryId,
+        );
       }
       final row = await supabaseClient
           .from('menus')
@@ -306,6 +326,10 @@ class SupabaseOwnerRepository implements OwnerRepository {
   Future<void> setMenuFeatured(String id, bool isFeatured) =>
       _updateMenuFlag(id, 'is_featured', isFeatured);
 
+  @override
+  Future<void> reorderMenus(List<String> orderedIds) =>
+      _reorder('menus', orderedIds);
+
   Future<void> _updateMenuFlag(String id, String column, bool value) {
     return _guard(() async {
       final row = await supabaseClient
@@ -380,7 +404,8 @@ class SupabaseOwnerRepository implements OwnerRepository {
         // sort_order sehingga urutan existing dipertahankan persis.
         values['sort_order'] = await _nextSortOrder(
           'options',
-          groupId: input.groupId,
+          scopeColumn: 'group_id',
+          scopeId: input.groupId,
         );
         final row = await supabaseClient
             .from('options')
@@ -450,13 +475,18 @@ class SupabaseOwnerRepository implements OwnerRepository {
 
   /// Urutan berikutnya untuk data baru: maksimum scope saat ini + 10.
   ///
-  /// Pola +10 sama dengan [_reorder]. Scope opsi dibatasi [groupId];
-  /// kategori dan grup global. Query dilakukan tepat sebelum insert agar
-  /// snapshot form lama tidak membuat data baru menyalip data lain.
-  Future<int> _nextSortOrder(String table, {String? groupId}) async {
+  /// Pola +10 sama dengan [_reorder]. Scope menu dibatasi kategori dan
+  /// opsi dibatasi grup; kategori dan grup global. Query dilakukan tepat
+  /// sebelum insert/update agar snapshot form lama tidak membuat data
+  /// baru menyalip data lain.
+  Future<int> _nextSortOrder(
+    String table, {
+    String? scopeColumn,
+    String? scopeId,
+  }) async {
     var query = supabaseClient.from(table).select('sort_order');
-    if (groupId != null) {
-      query = query.eq('group_id', groupId);
+    if (scopeColumn != null && scopeId != null) {
+      query = query.eq(scopeColumn, scopeId);
     }
     final row = await query
         .order('sort_order', ascending: false)
