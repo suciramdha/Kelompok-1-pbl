@@ -59,6 +59,21 @@ class HomeCatalog {
 
   bool get isEmpty => dishesByCategory.isEmpty && featured == null;
 
+  /// Menu satu kategori yang lolos filter pencarian Beranda.
+  ///
+  /// Kategori dipilih lewat chip, kata kunci dicocokkan ke nama dan
+  /// deskripsi menu. Keduanya berjalan bersamaan.
+  List<DishModel> dishesFor(
+    HomeCategory category, {
+    String query = '',
+    String? excludeDishId,
+  }) {
+    return (dishesByCategory[category] ?? const <DishModel>[])
+        .where((dish) => dish.id != excludeDishId)
+        .where((dish) => dishMatchesSearchQuery(dish, query))
+        .toList();
+  }
+
   static DishModel _dish(CatalogMenuSummary summary, HomeCategory category) {
     final menu = summary.menu;
     return DishModel(
@@ -83,4 +98,13 @@ String? spiceLabelFor(List<int> levels) {
   final min = levels.first;
   final max = levels.last;
   return min == max ? 'Lvl $min' : 'Lvl $min–$max';
+}
+
+/// Kata kunci kosong cocok dengan semua menu. Selain itu nama dan
+/// deskripsi dicocokkan tanpa membedakan huruf besar/kecil.
+bool dishMatchesSearchQuery(DishModel dish, String query) {
+  final keyword = query.trim().toLowerCase();
+  if (keyword.isEmpty) return true;
+  return dish.name.toLowerCase().contains(keyword) ||
+      dish.description.toLowerCase().contains(keyword);
 }
