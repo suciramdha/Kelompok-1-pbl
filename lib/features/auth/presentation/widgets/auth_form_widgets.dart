@@ -130,7 +130,6 @@ class AuthPasswordField extends StatefulWidget {
     this.hintText,
     this.focusNode,
     this.textInputAction,
-    this.autofillHints,
     this.validator,
     this.onChanged,
     this.onFieldSubmitted,
@@ -142,7 +141,6 @@ class AuthPasswordField extends StatefulWidget {
   final String? hintText;
   final FocusNode? focusNode;
   final TextInputAction? textInputAction;
-  final Iterable<String>? autofillHints;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onFieldSubmitted;
@@ -155,6 +153,15 @@ class AuthPasswordField extends StatefulWidget {
 class _AuthPasswordFieldState extends State<AuthPasswordField> {
   bool _obscured = true;
 
+  void _toggleObscured() {
+    setState(() => _obscured = !_obscured);
+    // IconButton mengambil fokus saat diketuk; kembalikan ke field supaya
+    // pengguna bisa langsung lanjut mengetik tanpa mengetuk field lagi.
+    widget.focusNode?.requestFocus();
+    final text = widget.controller.text;
+    widget.controller.selection = TextSelection.collapsed(offset: text.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -166,16 +173,20 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
       hintText: widget.hintText,
       leadingIcon: Icons.lock_outline_rounded,
       obscureText: _obscured,
+      // visiblePassword: tanpa ini field kata sandi di web bisa kehilangan
+      // koneksi input sesudah validasi, ketikan tidak masuk.
+      keyboardType: TextInputType.visiblePassword,
       textInputAction: widget.textInputAction,
-      autofillHints: widget.autofillHints,
+      // Tanpa autofillHints password/newPassword: di web hint itu membuat
+      // DOM password input/password manager memutus koneksi input sesudah
+      // validasi, ketikan tidak masuk. Trade-off: password manager tidak
+      // lagi ditawari mengisi/menyimpan kata sandi dari field ini.
       validator: widget.validator,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onFieldSubmitted,
       enabled: widget.enabled,
       suffix: IconButton(
-        onPressed: widget.enabled
-            ? () => setState(() => _obscured = !_obscured)
-            : null,
+        onPressed: widget.enabled ? _toggleObscured : null,
         tooltip: _obscured ? 'Lihat kata sandi' : 'Sembunyikan kata sandi',
         icon: Icon(
           _obscured ? Icons.visibility_off_rounded : Icons.visibility_rounded,

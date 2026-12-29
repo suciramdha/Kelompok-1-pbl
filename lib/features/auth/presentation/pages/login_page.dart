@@ -27,6 +27,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordFocus = FocusNode();
 
   bool _submitting = false;
+  bool _submitAttempted = false;
   String? _errorMessage;
 
   @override
@@ -45,6 +46,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _submit() async {
     if (_submitting) return;
+    if (!_submitAttempted) {
+      setState(() => _submitAttempted = true);
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     FocusScope.of(context).unfocus();
@@ -105,6 +109,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         child: AutofillGroup(
                           child: Form(
                             key: _formKey,
+                            // Error baru tampil sesudah klik Masuk
+                            // pertama; sesudah itu validasi live saat
+                            // memperbaiki. Fokus tidak dipindah
+                            // programatik sesudah validasi gagal karena
+                            // itu memutus editing input web.
+                            autovalidateMode: _submitAttempted
+                                ? AutovalidateMode.onUserInteraction
+                                : AutovalidateMode.disabled,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -138,7 +150,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   label: 'Kata Sandi',
                                   hintText: 'Masukkan kata sandi',
                                   textInputAction: TextInputAction.done,
-                                  autofillHints: const [AutofillHints.password],
                                   enabled: !_submitting,
                                   validator: validateLoginPassword,
                                   onChanged: (_) => _clearError(),
@@ -164,11 +175,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   AuthErrorBanner(message: _errorMessage!),
                                 ],
                                 SizedBox(height: spacing.lg),
-                                AppButton(
-                                  label: 'Masuk',
-                                  expand: true,
-                                  isLoading: _submitting,
-                                  onPressed: _submit,
+                                // ExcludeFocus: klik submit tidak boleh
+                                // mencuri fokus dari field. Di web, fokus
+                                // yang pindah ke tombol membuat ketikan
+                                // perbaikan sesudah validasi gagal tidak
+                                // masuk. Tombol tetap bisa diklik dan
+                                // Enter dari field tetap submit.
+                                ExcludeFocus(
+                                  child: AppButton(
+                                    label: 'Masuk',
+                                    expand: true,
+                                    isLoading: _submitting,
+                                    onPressed: _submit,
+                                  ),
                                 ),
                                 SizedBox(height: spacing.xl),
                                 const AuthDivider(label: 'atau masuk dengan'),

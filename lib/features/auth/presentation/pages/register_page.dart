@@ -31,6 +31,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _confirmFocus = FocusNode();
 
   bool _submitting = false;
+  bool _submitAttempted = false;
   String? _errorMessage;
   String? _infoMessage;
 
@@ -74,6 +75,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   Future<void> _submit() async {
     if (_submitting) return;
+    if (!_submitAttempted) {
+      setState(() => _submitAttempted = true);
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     FocusScope.of(context).unfocus();
@@ -140,6 +144,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         child: AutofillGroup(
                           child: Form(
                             key: _formKey,
+                            // Error baru tampil sesudah klik Daftar
+                            // pertama; sesudah itu validasi live saat
+                            // memperbaiki. Fokus tidak dipindah
+                            // programatik sesudah validasi gagal karena
+                            // itu memutus editing input web.
+                            autovalidateMode: _submitAttempted
+                                ? AutovalidateMode.onUserInteraction
+                                : AutovalidateMode.disabled,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -194,9 +206,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   label: 'Kata Sandi',
                                   hintText: 'Minimal 8 karakter',
                                   textInputAction: TextInputAction.next,
-                                  autofillHints: const [
-                                    AutofillHints.newPassword,
-                                  ],
                                   enabled: !_submitting,
                                   validator: validateRegisterPassword,
                                   onChanged: (_) => _clearMessages(),
@@ -213,9 +222,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   label: 'Konfirmasi Kata Sandi',
                                   hintText: 'Ulangi kata sandi',
                                   textInputAction: TextInputAction.done,
-                                  autofillHints: const [
-                                    AutofillHints.newPassword,
-                                  ],
                                   enabled: !_submitting,
                                   validator: _validateConfirm,
                                   onChanged: (_) => _clearMessages(),
@@ -230,11 +236,19 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   AuthInfoBanner(message: _infoMessage!),
                                 ],
                                 SizedBox(height: spacing.lg),
-                                AppButton(
-                                  label: 'Daftar',
-                                  expand: true,
-                                  isLoading: _submitting,
-                                  onPressed: _submit,
+                                // ExcludeFocus: klik submit tidak boleh
+                                // mencuri fokus dari field. Di web, fokus
+                                // yang pindah ke tombol membuat ketikan
+                                // perbaikan sesudah validasi gagal tidak
+                                // masuk. Tombol tetap bisa diklik dan
+                                // Enter dari field tetap submit.
+                                ExcludeFocus(
+                                  child: AppButton(
+                                    label: 'Daftar',
+                                    expand: true,
+                                    isLoading: _submitting,
+                                    onPressed: _submit,
+                                  ),
                                 ),
                                 SizedBox(height: spacing.xl),
                                 const AuthDivider(label: 'atau daftar dengan'),
