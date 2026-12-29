@@ -1,4 +1,5 @@
 // MOCK ONLY — fixture test; bukan sumber data aplikasi.
+import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/features/orders/domain/entities/placed_order.dart';
 import 'package:lokuak/features/orders/domain/entities/placed_order_item.dart';
 import 'package:lokuak/features/owner/domain/entities/owner_models.dart';
@@ -265,7 +266,12 @@ class FakeOwnerRepository implements OwnerRepository {
   OwnerOptionGroupInput? savedGroup;
   OwnerOptionInput? savedOption;
   OwnerOutletInput? savedOutlet;
+  final List<String> uploadedMenuImagePaths = [];
+  final List<String> deletedMenuImagePaths = [];
+  bool failNextSaveMenu = false;
+  bool failNextMenuImageUpload = false;
   int _nextId = 1;
+  int _nextImageId = 1;
 
   static OwnerSnapshot _copySnapshot(OwnerSnapshot source) {
     return OwnerSnapshot(
@@ -411,6 +417,37 @@ class FakeOwnerRepository implements OwnerRepository {
     savedMenuOptionIds = {...optionIds};
     final id = input.id ?? 'menu-new-${_nextId++}';
     final existing = snapshot.menuById(id);
+    if (input.id != null && existing == null) throw const NotFound();
+
+    String? uploadedPath;
+    String? finalImageUrl;
+    final draft = input.imageDraft;
+    if (draft != null) {
+      OwnerMenuImageDraft.validated(draft.bytes);
+      if (failNextMenuImageUpload) {
+        failNextMenuImageUpload = false;
+        throw const NetworkFailure();
+      }
+      uploadedPath =
+          'menus/00000000-0000-4000-8000-${(_nextImageId++).toString().padLeft(12, '0')}.${draft.extension}';
+      uploadedMenuImagePaths.add(uploadedPath);
+      finalImageUrl =
+          'https://storage.example.test/storage/v1/object/public/'
+          '$ownerMenuImageBucket/$uploadedPath';
+    } else if (input.removeImage) {
+      finalImageUrl = null;
+    } else {
+      finalImageUrl = existing?.imageUrl;
+    }
+
+    if (failNextSaveMenu) {
+      failNextSaveMenu = false;
+      if (uploadedPath != null) {
+        deletedMenuImagePaths.add(uploadedPath);
+      }
+      throw const NetworkFailure();
+    }
+
     final menu = OwnerMenu(
       id: id,
       slug:
@@ -430,7 +467,7 @@ class FakeOwnerRepository implements OwnerRepository {
       categoryId: input.categoryId,
       basePrice: input.basePrice,
       compareAtPrice: input.compareAtPrice,
-      imageUrl: input.imageUrl,
+      imageUrl: finalImageUrl,
       badge: input.badge,
       cookTimeMinutes: input.cookTimeMinutes,
       isAvailable: input.isAvailable,
@@ -451,6 +488,12 @@ class FakeOwnerRepository implements OwnerRepository {
       snapshot.menus.add(menu);
     } else {
       snapshot.menus[snapshot.menus.indexOf(existing)] = menu;
+    }
+    if (draft != null || input.removeImage) {
+      final oldPath = ownerMenuImagePathFromUrl(existing?.imageUrl);
+      if (oldPath != null && oldPath != uploadedPath) {
+        deletedMenuImagePaths.add(oldPath);
+      }
     }
     snapshot.menuGroupLinks.removeWhere((link) => link.menuId == id);
     snapshot.menuGroupLinks.addAll([

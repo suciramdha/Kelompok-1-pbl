@@ -48,9 +48,15 @@ final class ConcurrentDataConflict extends AppFailure {
 
 /// Menu tersimpan, tetapi sebagian tautan opsi belum berhasil disimpan.
 final class OwnerPartialSaveFailure extends AppFailure {
-  const OwnerPartialSaveFailure(this.menuId);
+  const OwnerPartialSaveFailure(this.menuId, {this.imageUrl});
 
   final String menuId;
+
+  /// URL foto final yang sudah tersimpan di menu, bila ada.
+  ///
+  /// Form memakainya agar menekan Simpan lagi tidak mengupload draft yang
+  /// sama untuk kedua kalinya.
+  final String? imageUrl;
 }
 
 /// RLS menolak operasi.

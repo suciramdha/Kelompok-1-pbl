@@ -208,9 +208,15 @@ dengan akun owner live, dan belum dites di HP fisik.
   script rollback `supabase/tests/outlet_operating_hours_test.sql` lulus
   tanpa data tertinggal. `preview_checkout` dan `create_order` menolak
   pesanan baru saat tutup; pesanan lama tetap diproses kasir.
-- Foto menu memakai URL + preview. Upload foto, akun staf, stok, promo,
-  refund, dan export belum termasuk karena butuh backend atau keputusan
-  tambahan.
+- Foto menu memakai upload galeri/kamera Android atau file web, preview
+  draft, ganti/hapus, dan bucket publik `menu-images` owner-only untuk
+  tulis. Migrasi `20261229035324_menu_image_storage` diterapkan ke
+  Supabase dev lewat Dashboard 29 Desember 2026; script verifikasi rollback
+  versi perbaikan dijalankan lewat Dashboard pada tanggal yang sama dan
+  sukses (`Success. No rows returned`) sesudah kegagalan delete langsung
+  `storage.objects` oleh `protect_delete` pada versi awal, tanpa objek tes
+  tertinggal. URL eksternal lama tetap tampil sampai diganti. Akun staf,
+  stok, promo, refund, dan export belum termasuk.
 
 **Acceptance lokal:** owner dapat mengelola katalog dan outlet dari aplikasi
 tanpa deploy; acceptance live baru terbukti setelah login akun owner dan

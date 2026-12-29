@@ -152,66 +152,142 @@ class SupabaseOwnerRepository implements OwnerRepository {
     required Set<String> groupIds,
     required Set<String> optionIds,
   }) async {
-    final menuId = await _guard(() async {
-      final values = <String, dynamic>{
-        'name': input.name.trim(),
-        'description': _nullIfEmpty(input.description),
-        'category_id': input.categoryId,
-        'base_price': input.basePrice,
-        'compare_at_price': input.compareAtPrice,
-        'image_url': _nullIfEmpty(input.imageUrl),
-        'badge': _nullIfEmpty(input.badge),
-        'cook_time_minutes': input.cookTimeMinutes,
-        'is_available': input.isAvailable,
-        'is_featured': input.isFeatured,
-      };
-      if (input.id == null) {
-        // Menu baru selalu paling bawah dalam kategorinya.
-        values['sort_order'] = await _nextSortOrder(
-          'menus',
-          scopeColumn: 'category_id',
-          scopeId: input.categoryId,
-        );
+    // Validasi ulang di repository: draft dari UI bukan satu-satunya jalur
+    // masuk, dan bucket server tetap batas terakhir.
+    final draft = input.imageDraft;
+    if (draft != null) {
+      try {
+        OwnerMenuImageDraft.validated(draft.bytes);
+      } on OwnerMenuImageValidationException {
+        throw const ValidationFailed();
+      }
+    }
+
+    String? existingCategoryId;
+    String? existingImageUrl;
+    if (input.id != null) {
+      final existing = await _guard(
+        () => supabaseClient
+            .from('menus')
+            .select('category_id, image_url')
+            .eq('id', input.id!)
+            .maybeSingle(),
+      );
+      if (existing == null) throw const NotFound();
+      existingCategoryId = existing['category_id'] as String;
+      existingImageUrl = existing['image_url'] as String?;
+    }
+
+    String? uploadedPath;
+    String? finalImageUrl;
+    if (draft != null) {
+      uploadedPath = ownerMenuImageStoragePath(draft.extension);
+      final path = uploadedPath;
+      await _guard(
+        () => supabaseClient.storage
+            .from(ownerMenuImageBucket)
+            .uploadBinary(
+              path,
+              draft.bytes,
+              fileOptions: FileOptions(
+                contentType: draft.contentType,
+                upsert: false,
+              ),
+            ),
+      );
+      finalImageUrl = supabaseClient.storage
+          .from(ownerMenuImageBucket)
+          .getPublicUrl(path);
+    } else if (input.removeImage) {
+      finalImageUrl = null;
+    } else {
+      // Foto existing dipertahankan dari database, bukan dari input form.
+      // Menu baru tanpa draft tidak menerima URL manual.
+      finalImageUrl = existingImageUrl;
+    }
+
+    late final String menuId;
+    try {
+      menuId = await _guard(() async {
+        final values = <String, dynamic>{
+          'name': input.name.trim(),
+          'description': _nullIfEmpty(input.description),
+          'category_id': input.categoryId,
+          'base_price': input.basePrice,
+          'compare_at_price': input.compareAtPrice,
+          'image_url': finalImageUrl,
+          'badge': _nullIfEmpty(input.badge),
+          'cook_time_minutes': input.cookTimeMinutes,
+          'is_available': input.isAvailable,
+          'is_featured': input.isFeatured,
+        };
+        if (input.id == null) {
+          // Menu baru selalu paling bawah dalam kategorinya.
+          values['sort_order'] = await _nextSortOrder(
+            'menus',
+            scopeColumn: 'category_id',
+            scopeId: input.categoryId,
+          );
+          final row = await supabaseClient
+              .from('menus')
+              .insert(values)
+              .select('id')
+              .single();
+          return row['id'] as String;
+        }
+        if (existingCategoryId != input.categoryId) {
+          // Pindah kategori masuk paling bawah tujuan. Edit kategori sama
+          // tidak mengirim sort_order sehingga urutan dipertahankan persis.
+          values['sort_order'] = await _nextSortOrder(
+            'menus',
+            scopeColumn: 'category_id',
+            scopeId: input.categoryId,
+          );
+        }
         final row = await supabaseClient
             .from('menus')
-            .insert(values)
+            .update(values)
+            .eq('id', input.id!)
             .select('id')
-            .single();
+            .maybeSingle();
+        if (row == null) throw const NotFound();
         return row['id'] as String;
+      });
+    } catch (_) {
+      // Menu gagal disimpan: file baru tidak boleh menjadi orphan.
+      if (uploadedPath != null) {
+        await _removeMenuImageBestEffort(uploadedPath);
       }
-      final existing = await supabaseClient
-          .from('menus')
-          .select('category_id')
-          .eq('id', input.id!)
-          .maybeSingle();
-      if (existing == null) throw const NotFound();
-      if (existing['category_id'] != input.categoryId) {
-        // Pindah kategori masuk paling bawah tujuan. Edit kategori sama
-        // tidak mengirim sort_order sehingga urutan dipertahankan persis.
-        values['sort_order'] = await _nextSortOrder(
-          'menus',
-          scopeColumn: 'category_id',
-          scopeId: input.categoryId,
-        );
+      rethrow;
+    }
+
+    // Menu sudah menunjuk foto final. File lama hanya dihapus bila memang
+    // milik bucket foto menu; URL eksternal lama tidak pernah disentuh.
+    if (draft != null || input.removeImage) {
+      final oldPath = ownerMenuImagePathFromUrl(existingImageUrl);
+      if (oldPath != null && oldPath != uploadedPath) {
+        await _removeMenuImageBestEffort(oldPath);
       }
-      final row = await supabaseClient
-          .from('menus')
-          .update(values)
-          .eq('id', input.id!)
-          .select('id')
-          .maybeSingle();
-      if (row == null) throw const NotFound();
-      return row['id'] as String;
-    });
+    }
 
     try {
       await _syncMenuLinks(menuId, groupIds: groupIds, optionIds: optionIds);
     } on AppFailure {
-      throw OwnerPartialSaveFailure(menuId);
+      throw OwnerPartialSaveFailure(menuId, imageUrl: finalImageUrl);
     } catch (_) {
-      throw OwnerPartialSaveFailure(menuId);
+      throw OwnerPartialSaveFailure(menuId, imageUrl: finalImageUrl);
     }
     return menuId;
+  }
+
+  Future<void> _removeMenuImageBestEffort(String path) async {
+    try {
+      await supabaseClient.storage.from(ownerMenuImageBucket).remove([path]);
+    } catch (_) {
+      // Menu sudah benar atau simpan sudah gagal dengan error aslinya.
+      // File sisa dicatat sebagai orphan untuk cleanup, bukan menggagalkan
+      // operasi owner yang sudah selesai.
+    }
   }
 
   Future<void> _syncMenuLinks(
@@ -637,6 +713,14 @@ class SupabaseOwnerRepository implements OwnerRepository {
         '23503' || '23514' || '22P02' => const ValidationFailed(),
         'PGRST116' => const NotFound(),
         _ => const UnknownFailure(),
+      };
+    } on StorageException catch (error) {
+      throw switch (error.statusCode) {
+        '400' || '409' || '413' || '415' => const ValidationFailed(),
+        '401' => const AuthRequired(),
+        '403' => const PermissionDenied(),
+        '404' => const NotFound(),
+        _ => const NetworkFailure(),
       };
     } on AppFailure {
       rethrow;

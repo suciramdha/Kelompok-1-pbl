@@ -1,9 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lokuak/app/router/app_routes.dart';
+import 'package:lokuak/core/errors/app_failure.dart';
 import 'package:lokuak/app/theme/app_radius.dart';
 import 'package:lokuak/app/theme/app_status_colors.dart';
 import 'package:lokuak/app/theme/app_theme.dart';
@@ -46,6 +50,7 @@ Future<GoRouter> _pumpOwner(
   UserRole role = UserRole.owner,
   Size size = const Size(390, 2600),
   double textScale = 1,
+  OwnerMenuImagePicker? imagePicker,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -140,6 +145,8 @@ Future<GoRouter> _pumpOwner(
     ProviderScope(
       overrides: [
         ownerRepositoryProvider.overrideWithValue(repository),
+        if (imagePicker != null)
+          ownerMenuImagePickerProvider.overrideWithValue(imagePicker),
         ownerOrdersProvider.overrideWith(
           (ref) => Stream.value(effectiveOrders),
         ),
@@ -532,6 +539,266 @@ void main() {
       expect(find.textContaining('slug'), findsNothing, reason: route);
       expect(tester.takeException(), isNull, reason: route);
     }
+  });
+
+  test('validasi foto menu dari magic bytes dan batas 2 MB', () {
+    final jpeg = OwnerMenuImageDraft.validated(
+      Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
+    );
+    expect(jpeg.contentType, 'image/jpeg');
+    expect(jpeg.extension, 'jpg');
+
+    final png = OwnerMenuImageDraft.validated(
+      Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
+    expect(png.contentType, 'image/png');
+    expect(png.extension, 'png');
+
+    final webp = OwnerMenuImageDraft.validated(
+      Uint8List.fromList('RIFFxxxxWEBP'.codeUnits),
+    );
+    expect(webp.contentType, 'image/webp');
+    expect(webp.extension, 'webp');
+
+    expect(
+      () => OwnerMenuImageDraft.validated(
+        Uint8List.fromList('<svg></svg>'.codeUnits),
+      ),
+      throwsA(isA<OwnerMenuImageValidationException>()),
+    );
+    final oversized = Uint8List(ownerMenuImageMaxBytes + 1);
+    oversized.setAll(0, [0xff, 0xd8, 0xff]);
+    expect(
+      () => OwnerMenuImageDraft.validated(oversized),
+      throwsA(isA<OwnerMenuImageValidationException>()),
+    );
+  });
+
+  test('path foto menu acak dan hanya URL bucket yang dikenali', () {
+    final path = ownerMenuImageStoragePath('jpg');
+    expect(isOwnerMenuImageStoragePath(path), isTrue);
+    expect(
+      ownerMenuImagePathFromUrl(
+        'https://project.supabase.co/storage/v1/object/public/'
+        '$ownerMenuImageBucket/$path',
+      ),
+      path,
+    );
+    expect(
+      ownerMenuImagePathFromUrl('https://images.unsplash.com/photo-1'),
+      isNull,
+    );
+    expect(
+      ownerMenuImagePathFromUrl(
+        'https://project.supabase.co/storage/v1/object/public/'
+        'bucket-lain/$path',
+      ),
+      isNull,
+    );
+  });
+
+  test('sumber foto web selalu galeri dan error picker jelas', () {
+    // Web langsung file picker; kamera tidak diteruskan ke plugin.
+    expect(
+      resolveOwnerMenuImageSource(OwnerMenuImageSource.camera, isWeb: true),
+      OwnerMenuImageSource.gallery,
+    );
+    expect(
+      resolveOwnerMenuImageSource(OwnerMenuImageSource.gallery, isWeb: true),
+      OwnerMenuImageSource.gallery,
+    );
+    // Android mempertahankan pilihan galeri/kamera owner.
+    expect(
+      resolveOwnerMenuImageSource(OwnerMenuImageSource.camera, isWeb: false),
+      OwnerMenuImageSource.camera,
+    );
+    expect(
+      resolveOwnerMenuImageSource(OwnerMenuImageSource.gallery, isWeb: false),
+      OwnerMenuImageSource.gallery,
+    );
+
+    // Error picker tidak jatuh ke pesan generik.
+    expect(
+      ownerFailureMessage(
+        const OwnerMenuImagePickerException(
+          'Pemilih foto belum tersedia di sesi ini. '
+          'Muat ulang halaman lalu coba lagi.',
+        ),
+      ),
+      'Pemilih foto belum tersedia di sesi ini. '
+      'Muat ulang halaman lalu coba lagi.',
+    );
+  });
+
+  test('fake owner upload ganti hapus dan kompensasi foto menu', () async {
+    OwnerMenuInput input({
+      String? id,
+      OwnerMenuImageDraft? draft,
+      bool removeImage = false,
+    }) => OwnerMenuInput(
+      id: id,
+      name: 'Seblak Foto',
+      description: '',
+      categoryId: 'cat-seblak',
+      basePrice: 15000,
+      isAvailable: true,
+      isFeatured: false,
+      imageDraft: draft,
+      removeImage: removeImage,
+    );
+    final jpeg = OwnerMenuImageDraft.validated(
+      Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
+    );
+    final png = OwnerMenuImageDraft.validated(
+      Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
+
+    final repository = FakeOwnerRepository();
+    final menuId = await repository.saveMenu(
+      input(draft: jpeg),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    final firstPath = repository.uploadedMenuImagePaths.single;
+    expect(
+      repository.snapshot.menuById(menuId)?.imageUrl,
+      contains('/$ownerMenuImageBucket/$firstPath'),
+    );
+    expect(repository.deletedMenuImagePaths, isEmpty);
+
+    await repository.saveMenu(
+      input(id: menuId, draft: png),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(repository.uploadedMenuImagePaths, hasLength(2));
+    expect(repository.deletedMenuImagePaths, [firstPath]);
+
+    final secondPath = repository.uploadedMenuImagePaths.last;
+    await repository.saveMenu(
+      input(id: menuId, removeImage: true),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(repository.snapshot.menuById(menuId)?.imageUrl, isNull);
+    expect(repository.deletedMenuImagePaths, [firstPath, secondPath]);
+
+    // URL eksternal lama dipertahankan saat edit biasa dan tidak dihapus
+    // dari Storage saat owner menghapus foto.
+    final base = fakeOwnerSnapshot();
+    final externalRepository = FakeOwnerRepository(
+      snapshot: OwnerSnapshot(
+        categories: base.categories,
+        menus: [
+          const OwnerMenu(
+            id: 'menu-1',
+            slug: 'seblak-original',
+            name: 'Seblak Original',
+            description: '',
+            categoryId: 'cat-seblak',
+            basePrice: 15000,
+            imageUrl: 'https://images.unsplash.com/photo-lama',
+            isAvailable: true,
+            isFeatured: false,
+            sortOrder: 10,
+          ),
+          ...base.menus.skip(1),
+        ],
+        groups: base.groups,
+        options: base.options,
+        menuGroupLinks: base.menuGroupLinks,
+        menuOptionLinks: base.menuOptionLinks,
+        outlet: base.outlet,
+      ),
+    );
+    await externalRepository.saveMenu(
+      input(id: 'menu-1'),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(
+      externalRepository.snapshot.menuById('menu-1')?.imageUrl,
+      'https://images.unsplash.com/photo-lama',
+    );
+    await externalRepository.saveMenu(
+      input(id: 'menu-1', removeImage: true),
+      groupIds: const {},
+      optionIds: const {},
+    );
+    expect(externalRepository.snapshot.menuById('menu-1')?.imageUrl, isNull);
+    expect(externalRepository.deletedMenuImagePaths, isEmpty);
+
+    final failingRepository = FakeOwnerRepository()..failNextSaveMenu = true;
+    await expectLater(
+      failingRepository.saveMenu(
+        input(draft: jpeg),
+        groupIds: const {},
+        optionIds: const {},
+      ),
+      throwsA(isA<NetworkFailure>()),
+    );
+    expect(failingRepository.uploadedMenuImagePaths, hasLength(1));
+    expect(
+      failingRepository.deletedMenuImagePaths,
+      failingRepository.uploadedMenuImagePaths,
+    );
+
+    final uploadFailingRepository = FakeOwnerRepository()
+      ..failNextMenuImageUpload = true;
+    await expectLater(
+      uploadFailingRepository.saveMenu(
+        input(draft: jpeg),
+        groupIds: const {},
+        optionIds: const {},
+      ),
+      throwsA(isA<NetworkFailure>()),
+    );
+    expect(uploadFailingRepository.uploadedMenuImagePaths, isEmpty);
+    expect(uploadFailingRepository.deletedMenuImagePaths, isEmpty);
+  });
+
+  testWidgets('form menu pilih foto tanpa field URL manual', (tester) async {
+    final repository = FakeOwnerRepository();
+    final pngBytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+    );
+    OwnerMenuImageSource? pickedSource;
+    await _pumpOwner(
+      tester,
+      repository,
+      initialLocation: AppRoutes.ownerMenuNew,
+      size: const Size(390, 3000),
+      imagePicker: (source) async {
+        pickedSource = source;
+        return OwnerMenuImageDraft.validated(pngBytes);
+      },
+    );
+
+    expect(find.text('URL gambar'), findsNothing);
+    expect(find.text('Foto menu'), findsOneWidget);
+    expect(find.text('Pilih foto'), findsOneWidget);
+    await tester.ensureVisible(find.text('Pilih foto'));
+    await tester.tap(find.text('Pilih foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih dari galeri'), findsOneWidget);
+    expect(find.text('Ambil foto'), findsOneWidget);
+    await tester.tap(find.text('Pilih dari galeri'));
+    await tester.pumpAndSettle();
+
+    expect(pickedSource, OwnerMenuImageSource.gallery);
+    expect(find.text('Ganti foto'), findsOneWidget);
+    expect(find.text('Hapus foto'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Seblak Foto Baru',
+    );
+    await tester.enterText(find.byType(TextFormField).at(2), '15000');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(repository.savedMenu?.imageDraft?.contentType, 'image/png');
+    expect(repository.uploadedMenuImagePaths, hasLength(1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('form kategori menu grup opsi tanpa Urutan tampil', (

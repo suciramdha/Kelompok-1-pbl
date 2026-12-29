@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -574,7 +575,6 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   final _description = TextEditingController();
   final _basePrice = TextEditingController();
   final _compareAtPrice = TextEditingController();
-  final _imageUrl = TextEditingController();
   final _badge = TextEditingController();
   final _cookTime = TextEditingController();
 
@@ -584,6 +584,10 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   bool _featured = false;
   bool _initialized = false;
   bool _saving = false;
+  bool _pickingImage = false;
+  String? _existingImageUrl;
+  OwnerMenuImageDraft? _imageDraft;
+  bool _removeImage = false;
   final _selectedGroupIds = <String>{};
   final _selectedOptionIds = <String>{};
 
@@ -591,22 +595,15 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   void initState() {
     super.initState();
     _menuId = widget.menuId;
-    _imageUrl.addListener(_onImageChanged);
-  }
-
-  void _onImageChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _imageUrl.removeListener(_onImageChanged);
     for (final controller in [
       _name,
       _description,
       _basePrice,
       _compareAtPrice,
-      _imageUrl,
       _badge,
       _cookTime,
     ]) {
@@ -625,7 +622,7 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       _categoryId = menu.categoryId;
       _basePrice.text = '${menu.basePrice}';
       _compareAtPrice.text = menu.compareAtPrice?.toString() ?? '';
-      _imageUrl.text = menu.imageUrl ?? '';
+      _existingImageUrl = menu.imageUrl;
       _badge.text = menu.badge ?? '';
       _cookTime.text = menu.cookTimeMinutes?.toString() ?? '';
       _available = menu.isAvailable;
@@ -651,6 +648,63 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
     }
   }
 
+  Future<void> _pickImage() async {
+    if (_saving || _pickingImage) return;
+    OwnerMenuImageSource? source;
+    if (kIsWeb) {
+      // Web memilih file lewat galeri; kamera web tidak dijanjikan.
+      source = OwnerMenuImageSource.gallery;
+    } else {
+      source = await showModalBottomSheet<OwnerMenuImageSource>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded),
+                title: const Text('Pilih dari galeri'),
+                onTap: () =>
+                    Navigator.of(sheetContext)
+                        .pop(OwnerMenuImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_rounded),
+                title: const Text('Ambil foto'),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(OwnerMenuImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (source == null || !mounted) return;
+
+    setState(() => _pickingImage = true);
+    try {
+      final draft = await ref.read(ownerMenuImagePickerProvider)(source);
+      if (!mounted || draft == null) return;
+      setState(() {
+        _imageDraft = draft;
+        _removeImage = false;
+      });
+    } catch (error) {
+      if (mounted) showOwnerMessage(context, ownerFailureMessage(error));
+    } finally {
+      if (mounted) setState(() => _pickingImage = false);
+    }
+  }
+
+  void _deleteImage() {
+    if (_saving || _pickingImage) return;
+    setState(() {
+      _imageDraft = null;
+      _removeImage = _existingImageUrl != null;
+    });
+  }
+
   Future<void> _save(OwnerSnapshot snapshot) async {
     if (_saving || !_formKey.currentState!.validate()) return;
     if (_categoryId == null) {
@@ -670,7 +724,9 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
               categoryId: _categoryId!,
               basePrice: parseOwnerInt(_basePrice.text)!,
               compareAtPrice: parseOwnerInt(_compareAtPrice.text),
-              imageUrl: _imageUrl.text.trim(),
+              imageUrl: _existingImageUrl,
+              imageDraft: _imageDraft,
+              removeImage: _removeImage,
               badge: _badge.text.trim(),
               cookTimeMinutes: parseOwnerInt(_cookTime.text),
               isAvailable: _available,
@@ -690,6 +746,9 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       }
     } on OwnerPartialSaveFailure catch (error) {
       _menuId = error.menuId;
+      _existingImageUrl = error.imageUrl;
+      _imageDraft = null;
+      _removeImage = false;
       invalidateOwnerData(ref);
       if (mounted) showOwnerMessage(context, ownerFailureMessage(error));
     } catch (error) {
@@ -815,36 +874,14 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
                       ),
                     ),
                     ownerFieldGap(context),
-                    OwnerTextField(
-                      controller: _imageUrl,
-                      label: 'URL gambar',
-                      hintText: 'https://…',
-                      helperText:
-                          'Upload foto belum tersedia; tempel URL gambar.',
-                      keyboardType: TextInputType.url,
-                      validator: (value) {
-                        final text = value?.trim() ?? '';
-                        if (text.isEmpty) return null;
-                        final uri = Uri.tryParse(text);
-                        if (uri == null ||
-                            !(uri.scheme == 'http' || uri.scheme == 'https') ||
-                            uri.host.isEmpty) {
-                          return 'URL gambar harus diawali http:// atau https://.';
-                        }
-                        return null;
-                      },
+                    _OwnerMenuImageField(
+                      existingImageUrl: _existingImageUrl,
+                      draft: _imageDraft,
+                      removed: _removeImage,
+                      busy: _saving || _pickingImage,
+                      onPick: _pickImage,
+                      onDelete: _deleteImage,
                     ),
-                    if (_imageUrl.text.trim().isNotEmpty) ...[
-                      SizedBox(height: context.spacing.md),
-                      ClipRRect(
-                        borderRadius: context.radius.lgRadius,
-                        child: AppNetworkImage(
-                          url: _imageUrl.text.trim(),
-                          height: 180,
-                          width: double.infinity,
-                        ),
-                      ),
-                    ],
                     ownerFieldGap(context),
                     OwnerTwoColumnFields(
                       first: OwnerTextField(
@@ -933,6 +970,114 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _OwnerMenuImageField extends StatelessWidget {
+  const _OwnerMenuImageField({
+    required this.existingImageUrl,
+    required this.draft,
+    required this.removed,
+    required this.busy,
+    required this.onPick,
+    required this.onDelete,
+  });
+
+  final String? existingImageUrl;
+  final OwnerMenuImageDraft? draft;
+  final bool removed;
+  final bool busy;
+  final VoidCallback onPick;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasExisting =
+        !removed &&
+        existingImageUrl != null &&
+        existingImageUrl!.trim().isNotEmpty;
+    final hasImage = draft != null || hasExisting;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Foto menu',
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: OwnerPalette.ink, fontWeight: FontWeight.w800),
+        ),
+        SizedBox(height: context.spacing.sm),
+        ClipRRect(
+          borderRadius: context.radius.lgRadius,
+          child: SizedBox(
+            height: 180,
+            width: double.infinity,
+            child: draft != null
+                ? Image.memory(
+                    draft!.bytes,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Pratinjau foto menu baru',
+                  )
+                : hasExisting
+                ? AppNetworkImage(
+                    url: existingImageUrl!.trim(),
+                    height: 180,
+                    width: double.infinity,
+                    semanticLabel: 'Foto menu saat ini',
+                  )
+                : ColoredBox(
+                    color: OwnerPalette.surfaceMuted,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.image_outlined,
+                          size: 36,
+                          color: OwnerPalette.inkMuted,
+                        ),
+                        SizedBox(height: context.spacing.sm),
+                        const Text(
+                          'Belum ada foto menu',
+                          style: TextStyle(
+                            color: OwnerPalette.inkMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Text(
+                          'Pelanggan melihat foto stok sementara.',
+                          style: TextStyle(color: OwnerPalette.inkMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+        SizedBox(height: context.spacing.sm),
+        Wrap(
+          spacing: context.spacing.sm,
+          runSpacing: context.spacing.sm,
+          children: [
+            AppButton(
+              label: hasImage ? 'Ganti foto' : 'Pilih foto',
+              icon: Icons.add_a_photo_rounded,
+              variant: AppButtonVariant.secondary,
+              onPressed: busy ? null : onPick,
+            ),
+            if (hasImage)
+              AppButton(
+                label: 'Hapus foto',
+                icon: Icons.delete_outline_rounded,
+                variant: AppButtonVariant.secondary,
+                onPressed: busy ? null : onDelete,
+              ),
+          ],
+        ),
+        SizedBox(height: context.spacing.xs),
+        const Text(
+          'JPEG, PNG, atau WebP. Foto diperkecil maksimal 1600 px dan 2 MB.',
+          style: TextStyle(color: OwnerPalette.inkMuted),
+        ),
+      ],
     );
   }
 }

@@ -1,4 +1,7 @@
 import '../../../outlet/domain/entities/outlet_hours.dart';
+import 'owner_menu_image.dart';
+
+export 'owner_menu_image.dart';
 
 /// Model master katalog dan outlet untuk layar owner.
 ///
@@ -263,6 +266,8 @@ class OwnerMenuInput {
     required this.isFeatured,
     this.compareAtPrice,
     this.imageUrl,
+    this.imageDraft,
+    this.removeImage = false,
     this.badge,
     this.cookTimeMinutes,
   });
@@ -273,7 +278,16 @@ class OwnerMenuInput {
   final String categoryId;
   final int basePrice;
   final int? compareAtPrice;
+
+  /// URL foto existing. Form owner tidak lagi menerima URL manual; nilai
+  /// ini hanya dipertahankan sampai owner mengganti atau menghapus foto.
   final String? imageUrl;
+
+  /// Foto baru yang belum diupload. Repository menguploadnya saat simpan.
+  final OwnerMenuImageDraft? imageDraft;
+
+  /// Hapus foto existing saat simpan. Bila [imageDraft] ada, draft menang.
+  final bool removeImage;
   final String? badge;
   final int? cookTimeMinutes;
   final bool isAvailable;

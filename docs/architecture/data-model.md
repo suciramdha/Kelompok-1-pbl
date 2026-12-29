@@ -110,7 +110,7 @@ angka tampil 0.
 | `category_id` | uuid FK | |
 | `base_price` | integer | ≥ 0 |
 | `compare_at_price` | integer null | harga coret |
-| `image_url` | text | remote URL |
+| `image_url` | text null | public URL bucket `menu-images` atau URL eksternal lama |
 | `badge` | text null | mis. `Best Seller #1` |
 | `cook_time_minutes` | integer null | |
 | `is_available` | boolean | default true |
@@ -118,6 +118,19 @@ angka tampil 0.
 | `sort_order` | integer | |
 
 `spice_label` tidak disimpan; diturunkan dari opsi pedas yang ditawarkan menu.
+
+Foto menu baru diupload owner ke bucket publik `menu-images` dengan path
+acak `menus/<uuid-v4>.<jpg|png|webp>`, maksimum 2 MB, MIME JPEG/PNG/WebP.
+Bucket publik hanya untuk membaca katalog; insert/update/delete/listing
+Storage hanya authenticated owner lewat `public.is_owner()`. Migrasi
+`20261229035324_menu_image_storage` diterapkan ke Supabase dev lewat
+Dashboard pada 29 Desember 2026. Script verifikasi rollback versi awal
+gagal pada delete langsung `storage.objects` karena `protect_delete`
+Supabase; versi perbaikan dijalankan lewat Dashboard pada tanggal yang sama
+dan sukses (`Success. No rows returned`), tanpa objek tes tertinggal.
+Flutter upload foto masih lokal belum commit. URL eksternal lama tetap bekerja sampai
+diganti; menghapus foto mengosongkan `image_url` dan pelanggan melihat
+fallback foto stok existing.
 
 ### `option_groups`
 
