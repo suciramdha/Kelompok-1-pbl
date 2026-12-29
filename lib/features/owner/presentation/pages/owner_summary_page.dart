@@ -262,17 +262,17 @@ class _SummaryBody extends ConsumerWidget {
                           ),
                         ),
                         OwnerBadge(
-                          label: outlet.deliveryEnabled
-                              ? 'Delivery aktif'
-                              : 'Delivery nonaktif',
-                          tone: outlet.deliveryEnabled
+                          label: outlet.status.label,
+                          tone: outlet.status.isOpen
                               ? OwnerBadgeTone.success
-                              : OwnerBadgeTone.neutral,
+                              : OwnerBadgeTone.danger,
                         ),
                       ],
                     ),
                     SizedBox(height: spacing.sm),
                     Text(
+                      '${outlet.status.detailLabel} · '
+                      '${outlet.deliveryEnabled ? 'Delivery aktif' : 'Delivery nonaktif'} · '
                       'Ongkir ${formatRupiah(outlet.deliveryFeeFlat)} · '
                       'Biaya layanan ${formatRupiah(outlet.serviceFee)}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(

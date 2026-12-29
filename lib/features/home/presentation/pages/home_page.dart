@@ -9,6 +9,7 @@ import '../../../../core/layout/app_sticky_order_bar.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../outlet/presentation/providers/outlet_providers.dart';
 import '../models/dish_model.dart';
 import '../models/home_catalog.dart';
 import '../providers/home_catalog_provider.dart';
@@ -18,6 +19,7 @@ import '../widgets/featured_card.dart';
 import '../widgets/hero_banner.dart';
 import '../widgets/home_header.dart';
 import '../widgets/menu_section.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -28,6 +30,7 @@ class HomePage extends ConsumerWidget {
     final cart = ref.watch(cartProvider).value;
     final primaryAddress = ref.watch(primaryAddressProvider);
     final catalog = ref.watch(homeCatalogProvider);
+    final outletStatus = ref.watch(outletStatusProvider);
 
     void showInfo(String message) {
       ScaffoldMessenger.of(context)
@@ -47,6 +50,8 @@ class HomePage extends ConsumerWidget {
 
     final header = HomeHeader(
       address: primaryAddress?.addressLine,
+      outletStatus: outletStatus.value,
+      outletStatusLoading: outletStatus.isLoading,
       onNotifications: () => showInfo('Belum ada notifikasi baru.'),
       onChangeAddress: () => context.push(AppRoutes.profileAddresses),
     );
@@ -102,6 +107,8 @@ class HomePage extends ConsumerWidget {
           onAddressTap: () => context.push(AppRoutes.profileAddresses),
           onNotifications: () => showInfo('Belum ada notifikasi baru.'),
           onCartTap: () => context.push(AppRoutes.cart),
+          outletStatus: outletStatus.value,
+          outletStatusLoading: outletStatus.isLoading,
         );
       },
     );
@@ -120,6 +127,8 @@ class _HomeContent extends StatelessWidget {
     required this.onAddressTap,
     required this.onNotifications,
     required this.onCartTap,
+    required this.outletStatus,
+    required this.outletStatusLoading,
   });
 
   final HomeCategory selected;
@@ -132,6 +141,8 @@ class _HomeContent extends StatelessWidget {
   final VoidCallback onAddressTap;
   final VoidCallback onNotifications;
   final VoidCallback onCartTap;
+  final OutletStatus? outletStatus;
+  final bool outletStatusLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +178,8 @@ class _HomeContent extends StatelessWidget {
       children: [
         HomeHeader(
           address: address,
+          outletStatus: outletStatus,
+          outletStatusLoading: outletStatusLoading,
           onNotifications: onNotifications,
           onChangeAddress: onAddressTap,
         ),

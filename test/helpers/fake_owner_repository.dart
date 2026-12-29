@@ -2,10 +2,11 @@
 import 'package:lokuak/features/orders/domain/entities/placed_order.dart';
 import 'package:lokuak/features/orders/domain/entities/placed_order_item.dart';
 import 'package:lokuak/features/owner/domain/entities/owner_models.dart';
+import 'package:lokuak/features/outlet/domain/entities/outlet_hours.dart';
 import 'package:lokuak/features/owner/domain/repositories/owner_repository.dart';
 
 OwnerSnapshot fakeOwnerSnapshot() {
-  return const OwnerSnapshot(
+  return OwnerSnapshot(
     categories: [
       OwnerCategory(
         id: 'cat-seblak',
@@ -168,6 +169,7 @@ OwnerSnapshot fakeOwnerSnapshot() {
       freeDeliveryMin: 50000,
       maxDeliveryKm: 8,
       isActive: true,
+      status: const OutletHours().statusAt(DateTime.utc(2026, 12, 29, 5)),
     ),
   );
 }

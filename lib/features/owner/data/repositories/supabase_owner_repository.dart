@@ -2,6 +2,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/supabase/supabase_client.dart';
+import '../../../outlet/data/repositories/supabase_outlet_repository.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
 import '../../domain/entities/owner_models.dart';
 import '../../domain/repositories/owner_repository.dart';
 
@@ -25,7 +27,8 @@ class SupabaseOwnerRepository implements OwnerRepository {
   static const _outletColumns =
       'id, name, address_line, phone, latitude, longitude, '
       'delivery_enabled, delivery_fee_flat, service_fee, '
-      'free_delivery_min, max_delivery_km, is_active';
+      'free_delivery_min, max_delivery_km, is_active, '
+      'opening_time, closing_time, temporarily_closed, timezone';
 
   @override
   Future<OwnerSnapshot> fetchSnapshot() {
@@ -64,6 +67,9 @@ class SupabaseOwnerRepository implements OwnerRepository {
           .order('created_at')
           .limit(1)
           .maybeSingle();
+      final outletStatus = outletRow == null
+          ? null
+          : await _fetchOutletStatus();
 
       return OwnerSnapshot(
         categories: [for (final row in categoryRows) _category(row)],
@@ -74,7 +80,9 @@ class SupabaseOwnerRepository implements OwnerRepository {
         menuOptionLinks: [
           for (final row in menuOptionRows) _menuOptionLink(row),
         ],
-        outlet: outletRow == null ? null : _outlet(outletRow),
+        outlet: outletRow == null || outletStatus == null
+            ? null
+            : _outlet(outletRow, outletStatus),
       );
     });
   }
@@ -465,6 +473,10 @@ class SupabaseOwnerRepository implements OwnerRepository {
             'service_fee': input.serviceFee,
             'free_delivery_min': input.freeDeliveryMin,
             'max_delivery_km': input.maxDeliveryKm,
+            'opening_time': input.openingTime.databaseValue,
+            'closing_time': input.closingTime.databaseValue,
+            'temporarily_closed': input.temporarilyClosed,
+            'timezone': 'Asia/Jakarta',
           })
           .eq('id', input.id)
           .select('id')
@@ -577,20 +589,30 @@ class SupabaseOwnerRepository implements OwnerRepository {
         descriptionOverride: row['description_override'] as String?,
       );
 
-  OwnerOutlet _outlet(Map<String, dynamic> row) => OwnerOutlet(
-    id: row['id'] as String,
-    name: row['name'] as String,
-    addressLine: row['address_line'] as String?,
-    phone: row['phone'] as String?,
-    latitude: _asDoubleOrNull(row['latitude']),
-    longitude: _asDoubleOrNull(row['longitude']),
-    deliveryEnabled: row['delivery_enabled'] as bool,
-    deliveryFeeFlat: _asInt(row['delivery_fee_flat']),
-    serviceFee: _asInt(row['service_fee']),
-    freeDeliveryMin: _asIntOrNull(row['free_delivery_min']),
-    maxDeliveryKm: _asDoubleOrNull(row['max_delivery_km']),
-    isActive: row['is_active'] as bool,
-  );
+  Future<OutletStatus> _fetchOutletStatus() async {
+    final result = await supabaseClient.rpc('outlet_status');
+    if (result is! List || result.length != 1 || result.single is! Map) {
+      throw const UnknownFailure();
+    }
+    return outletStatusFromRow((result.single as Map).cast<String, dynamic>());
+  }
+
+  OwnerOutlet _outlet(Map<String, dynamic> row, OutletStatus status) =>
+      OwnerOutlet(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        addressLine: row['address_line'] as String?,
+        phone: row['phone'] as String?,
+        latitude: _asDoubleOrNull(row['latitude']),
+        longitude: _asDoubleOrNull(row['longitude']),
+        deliveryEnabled: row['delivery_enabled'] as bool,
+        deliveryFeeFlat: _asInt(row['delivery_fee_flat']),
+        serviceFee: _asInt(row['service_fee']),
+        freeDeliveryMin: _asIntOrNull(row['free_delivery_min']),
+        maxDeliveryKm: _asDoubleOrNull(row['max_delivery_km']),
+        isActive: row['is_active'] as bool,
+        status: status,
+      );
 
   int _asInt(dynamic value) => (value as num).toInt();
 

@@ -201,9 +201,16 @@ dengan akun owner live, dan belum dites di HP fisik.
   Detail transaksi laporan baca-saja tanpa aksi pembayaran/status/WhatsApp.
 - Pengaturan outlet mengubah identitas, koordinat, delivery, ongkir,
   biaya layanan, minimum gratis ongkir, dan radius dengan konfirmasi.
-- Foto menu memakai URL + preview. Upload foto, akun staf, jam buka/tutup,
-  stok, promo, refund, dan export belum termasuk karena butuh backend atau
-  keputusan tambahan.
+- Jam operasional outlet: setiap hari 10.00–22.00 WIB, tutup lewat tengah
+  malam, buka 24 jam bila jam sama, dan Tutup sementara. Migrasi
+  `20261228182541_outlet_operating_hours.sql` dan
+  `20261228182642_outlet_checkout_gate.sql` sudah diterapkan ke Supabase dev;
+  script rollback `supabase/tests/outlet_operating_hours_test.sql` lulus
+  tanpa data tertinggal. `preview_checkout` dan `create_order` menolak
+  pesanan baru saat tutup; pesanan lama tetap diproses kasir.
+- Foto menu memakai URL + preview. Upload foto, akun staf, stok, promo,
+  refund, dan export belum termasuk karena butuh backend atau keputusan
+  tambahan.
 
 **Acceptance lokal:** owner dapat mengelola katalog dan outlet dari aplikasi
 tanpa deploy; acceptance live baru terbukti setelah login akun owner dan

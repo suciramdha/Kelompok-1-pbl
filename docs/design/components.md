@@ -43,7 +43,7 @@ sengaja tidak digunakan.
 | Kategori Owner | — (layar turunan) | `/owner/categories` | active lokal; CRUD, urutan hanya naik/turun kartu |
 | Opsi & Topping Owner | — (layar turunan) | `/owner/options` | active lokal; grup + opsi, urutan hanya naik/turun kartu |
 | Laporan Penjualan Owner | — (layar turunan) | `/owner/reports` | active lokal; detail baca-saja |
-| Pengaturan Outlet Owner | — (layar turunan) | `/owner/outlet` | active lokal; koordinat + delivery/biaya |
+| Pengaturan Outlet Owner | — (layar turunan) | `/owner/outlet` | active lokal; jam operasional + koordinat + delivery/biaya |
 | Warung Pedas Express Food Ordering | `a74e6a7b08804e1e933592c3e57e3e24` | — | hidden legacy |
 
 Kelola Alamat adalah layar turunan non-Stitch; referensi layout berasal dari
@@ -196,7 +196,7 @@ sekarang. Buat komponen saat screen pertama membutuhkannya.
 | owner | `OwnerCategoriesPage`, `OwnerCategoryFormPage` | `lib/features/owner/presentation/pages/owner_category_pages.dart` | ada lokal; cari nama, aktif/nonaktif, naik/turun, hapus hanya kosong, tanpa input/metadata slug dan tanpa input/metadata urutan; kategori baru masuk paling bawah |
 | owner | `OwnerOptionsPage`, form grup/opsi | `lib/features/owner/presentation/pages/owner_option_pages.dart` | ada lokal; cari nama, dua bagian grup dan opsi, validasi min/max/tipe, tanpa input/metadata slug dan tanpa input/metadata urutan; grup/opsi baru masuk paling bawah dalam scope-nya |
 | owner | `OwnerReportsPage`, `OwnerReportDetailPage` | `lib/features/owner/presentation/pages/owner_reports_page.dart` | ada lokal; periode, rincian lunas, terlaris, transaksi, detail baca-saja |
-| owner | `OwnerOutletPage` | `lib/features/owner/presentation/pages/owner_outlet_page.dart` | ada lokal; identitas, peta/koordinat, delivery dan biaya, konfirmasi simpan |
+| owner | `OwnerOutletPage` | `lib/features/owner/presentation/pages/owner_outlet_page.dart` | ada lokal; identitas, jam operasional/tutup sementara, peta/koordinat, delivery dan biaya, konfirmasi simpan |
 | kasir | `OwnerReturnBanner` | `lib/features/kasir/presentation/widgets/owner_return_banner.dart` | ada lokal; hanya akun owner di Mode Kasir, tombol Kembali ke Owner |
 
 Catatan: `AddressMapPickerPage` memakai tile raster OSM dengan filter

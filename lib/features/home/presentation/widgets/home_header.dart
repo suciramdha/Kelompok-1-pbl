@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_umkm_badge.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
@@ -11,6 +12,8 @@ class HomeHeader extends StatelessWidget {
     required this.onNotifications,
     required this.onChangeAddress,
     this.address,
+    this.outletStatus,
+    this.outletStatusLoading = false,
   });
 
   final VoidCallback onNotifications;
@@ -18,6 +21,10 @@ class HomeHeader extends StatelessWidget {
 
   /// Alamat pengantaran utama; `null`/kosong menampilkan ajakan mengatur.
   final String? address;
+
+  /// Status jam outlet dari server; null bila belum berhasil dimuat.
+  final OutletStatus? outletStatus;
+  final bool outletStatusLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +34,17 @@ class HomeHeader extends StatelessWidget {
     final destinationLabel = destination.isEmpty
         ? 'Atur alamat pengantaran'
         : 'Kirim ke: $destination';
+    final status = outletStatus;
+    final statusLabel =
+        status?.label ??
+        (outletStatusLoading
+            ? 'Memuat jam outlet'
+            : 'Jam outlet belum tersedia');
+    final statusColor = status == null
+        ? scheme.onSurfaceVariant
+        : status.isOpen
+        ? scheme.secondary
+        : scheme.error;
 
     return ClipRect(
       child: BackdropFilter(
@@ -95,22 +113,28 @@ class HomeHeader extends StatelessWidget {
                                   width: 7,
                                   height: 7,
                                   decoration: BoxDecoration(
-                                    color: scheme.secondaryContainer,
+                                    color: statusColor,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
                                 const SizedBox(width: 5),
-                                Text(
-                                  'Buka',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: scheme.secondary,
-                                    fontWeight: FontWeight.w700,
+                                Flexible(
+                                  child: Text(
+                                    statusLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: statusColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    '• 15–25 menit',
+                                    status?.isOpen == true
+                                        ? '• 15–25 menit'
+                                        : '• ${status?.detailLabel ?? 'Coba muat ulang'}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: textTheme.labelSmall?.copyWith(

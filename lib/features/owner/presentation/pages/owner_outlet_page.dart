@@ -6,6 +6,8 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../address/domain/entities/saved_address.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
+import '../../../outlet/presentation/providers/outlet_providers.dart';
 import '../../domain/entities/owner_models.dart';
 import '../providers/owner_providers.dart';
 import '../widgets/owner_widgets.dart';
@@ -28,7 +30,10 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
   final _serviceFee = TextEditingController(text: '0');
   final _freeDeliveryMin = TextEditingController();
   final _maxRadius = TextEditingController();
+  final _openingTime = TextEditingController(text: '10:00');
+  final _closingTime = TextEditingController(text: '22:00');
   bool _deliveryEnabled = false;
+  bool _temporarilyClosed = false;
   bool _initialized = false;
   bool _saving = false;
 
@@ -44,6 +49,8 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
       _serviceFee,
       _freeDeliveryMin,
       _maxRadius,
+      _openingTime,
+      _closingTime,
     ]) {
       controller.dispose();
     }
@@ -63,6 +70,20 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
     _serviceFee.text = '${outlet.serviceFee}';
     _freeDeliveryMin.text = outlet.freeDeliveryMin?.toString() ?? '';
     _maxRadius.text = outlet.maxDeliveryKm?.toString() ?? '';
+    _openingTime.text = _timeInput(outlet.status.hours.openingTime);
+    _closingTime.text = _timeInput(outlet.status.hours.closingTime);
+    _temporarilyClosed = outlet.status.hours.temporarilyClosed;
+  }
+
+  String _timeInput(OutletClockTime time) =>
+      '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}';
+
+  String? _timeValidator(String? value, String label) {
+    if (OutletClockTime.tryParse(value ?? '') == null) {
+      return '$label harus format 24 jam, contoh 10:00.';
+    }
+    return null;
   }
 
   double? _parseDecimal(String value) =>
@@ -108,6 +129,9 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
       serviceFee: parseOwnerInt(_serviceFee.text) ?? 0,
       freeDeliveryMin: parseOwnerInt(_freeDeliveryMin.text),
       maxDeliveryKm: _parseDecimal(_maxRadius.text),
+      openingTime: OutletClockTime.tryParse(_openingTime.text)!,
+      closingTime: OutletClockTime.tryParse(_closingTime.text)!,
+      temporarilyClosed: _temporarilyClosed,
     );
     final changes = <String>[
       if (input.deliveryEnabled != outlet.deliveryEnabled)
@@ -125,6 +149,17 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
       if (input.latitude != outlet.latitude ||
           input.longitude != outlet.longitude)
         'Titik koordinat outlet akan diubah dan memengaruhi hitungan jarak.',
+      if (input.openingTime != outlet.status.hours.openingTime ||
+          input.closingTime != outlet.status.hours.closingTime)
+        'Jam operasional berubah menjadi '
+            '${input.openingTime.label}–${input.closingTime.label} WIB '
+            'setiap hari. Checkout mengikuti jam baru ini.',
+      if (input.temporarilyClosed != outlet.status.hours.temporarilyClosed)
+        input.temporarilyClosed
+            ? 'Outlet akan ditutup sementara. Pesanan baru ditolak, '
+                  'pesanan lama tetap bisa diproses kasir.'
+            : 'Tutup sementara akan dimatikan. Outlet kembali mengikuti '
+                  'jam operasional.',
     ];
     final confirmed = await showOwnerConfirmDialog(
       context,
@@ -140,6 +175,7 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
     try {
       await ref.read(ownerRepositoryProvider).updateOutlet(input);
       invalidateOwnerData(ref);
+      ref.invalidate(outletStatusProvider);
       if (mounted) {
         showOwnerMessage(context, 'Pengaturan outlet berhasil disimpan.');
       }
@@ -277,6 +313,87 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
                 ),
                 SizedBox(height: context.spacing.lg),
                 OwnerFormSection(
+                  title: 'Jam operasional',
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          outlet.status.isOpen
+                              ? Icons.storefront_rounded
+                              : Icons.storefront_outlined,
+                          color: outlet.status.isOpen
+                              ? OwnerPalette.success
+                              : OwnerPalette.chili,
+                        ),
+                        SizedBox(width: context.spacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Status saat ini: ${outlet.status.label}',
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              SizedBox(height: context.spacing.xs),
+                              Text(
+                                '${outlet.status.detailLabel} Status dihitung '
+                                'server WIB, bukan jam perangkat.',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    ownerFieldGap(context),
+                    OwnerTwoColumnFields(
+                      first: OwnerTextField(
+                        controller: _openingTime,
+                        label: 'Jam buka',
+                        hintText: '10:00',
+                        helperText: 'Format 24 jam WIB.',
+                        keyboardType: TextInputType.datetime,
+                        validator: (value) => _timeValidator(value, 'Jam buka'),
+                      ),
+                      second: OwnerTextField(
+                        controller: _closingTime,
+                        label: 'Jam tutup',
+                        hintText: '22:00',
+                        helperText: 'Boleh lewat tengah malam.',
+                        keyboardType: TextInputType.datetime,
+                        validator: (value) =>
+                            _timeValidator(value, 'Jam tutup'),
+                      ),
+                    ),
+                    SizedBox(height: context.spacing.sm),
+                    Text(
+                      'Buka setiap hari. Bila jam buka dan tutup sama, '
+                      'outlet dianggap buka 24 jam.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    ownerFieldGap(context),
+                    OwnerSwitchTile(
+                      title: 'Tutup sementara',
+                      subtitle:
+                          'Pesanan baru ditolak sampai dimatikan lagi. '
+                          'Pesanan lama tetap bisa diproses kasir.',
+                      value: _temporarilyClosed,
+                      onChanged: (value) =>
+                          setState(() => _temporarilyClosed = value),
+                    ),
+                  ],
+                ),
+                SizedBox(height: context.spacing.lg),
+                OwnerFormSection(
                   title: 'Delivery & biaya',
                   children: [
                     OwnerSwitchTile(
@@ -358,7 +475,7 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
                 ),
                 SizedBox(height: context.spacing.md),
                 Text(
-                  'Jam buka dan QRIS tidak diubah dari halaman ini.',
+                  'QRIS tidak diubah dari halaman ini.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

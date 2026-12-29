@@ -9,6 +9,7 @@ import '../../domain/entities/cart_snapshot.dart';
 import '../../domain/entities/checkout_quote.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../../../orders/domain/entities/order_item_selection.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
 import '../../../orders/presentation/providers/orders_provider.dart';
 import '../models/cart_line_item.dart';
 import '../models/cart_payment_option.dart';
@@ -25,6 +26,7 @@ class CartState {
     this.note = '',
     this.outletName = '',
     this.deliveryEnabled = false,
+    this.outletStatus,
     this.qrisStaticPayload,
     this.quote,
     this.quoteLoading = false,
@@ -40,6 +42,9 @@ class CartState {
   final String note;
   final String outletName;
   final bool deliveryEnabled;
+
+  /// Status outlet dari server; null sebelum snapshot keranjang dimuat.
+  final OutletStatus? outletStatus;
 
   /// Payload QRIS statis dari `outlets`; null bila belum diisi owner.
   final String? qrisStaticPayload;
@@ -76,6 +81,7 @@ class CartState {
 
   bool get canCheckout =>
       !isEmpty &&
+      (outletStatus?.isOpen ?? false) &&
       quote != null &&
       !quoteLoading &&
       quoteError == null &&
@@ -96,6 +102,7 @@ class CartState {
       note: note,
       outletName: outletName,
       deliveryEnabled: deliveryEnabled,
+      outletStatus: outletStatus,
       qrisStaticPayload: qrisStaticPayload,
       quote: clearQuote ? null : (quote ?? this.quote),
       quoteLoading: quoteLoading ?? this.quoteLoading,
@@ -264,8 +271,12 @@ class CartController extends AsyncNotifier<CartState> {
   Future<String> checkout() async {
     final current = state.value;
     if (current == null || !current.canCheckout) {
-      throw const CheckoutFailed(
-        'Rincian pembayaran belum siap. Periksa keranjang lalu coba lagi.',
+      throw CheckoutFailed(
+        current?.outletStatus?.isOpen == false
+            ? 'Warung sedang tutup. Pesanan baru belum bisa dibuat, coba '
+                  'lagi saat warung buka.'
+            : 'Rincian pembayaran belum siap. Periksa keranjang lalu coba '
+                  'lagi.',
       );
     }
     final cartRepository = _repository;
@@ -421,6 +432,7 @@ class CartController extends AsyncNotifier<CartState> {
         ].join('|'),
     ]..sort();
     return [
+      snapshot.outlet.status.isOpen ? 'outlet-open' : 'outlet-closed',
       delivery ? 'delivery' : 'pickup',
       if (delivery) snapshot.addressId ?? '',
       ...items,
@@ -441,6 +453,7 @@ class CartController extends AsyncNotifier<CartState> {
       note: snapshot.note ?? '',
       outletName: snapshot.outlet.name,
       deliveryEnabled: deliveryEnabled,
+      outletStatus: snapshot.outlet.status,
       qrisStaticPayload: snapshot.outlet.qrisStaticPayload,
     );
   }

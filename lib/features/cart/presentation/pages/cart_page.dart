@@ -528,6 +528,10 @@ class _CartContent extends StatelessWidget {
             vertical: spacing.lg,
           ),
           children: [
+            if (cart.outletStatus != null) ...[
+              _OutletStatusCard(cart: cart),
+              SizedBox(height: spacing.md),
+            ],
             CartFulfillmentCard(
               mode: cart.fulfillment,
               deliveryEnabled: cart.deliveryEnabled,
@@ -649,6 +653,66 @@ class _AddressStatusCard extends StatelessWidget {
             onPressed: retry,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Status jam outlet dari server di atas checkout.
+///
+/// Tombol checkout juga nonaktif saat tutup lewat `CartState.canCheckout`;
+/// kartu ini menjelaskan alasannya, bukan satu-satunya pengaman.
+class _OutletStatusCard extends StatelessWidget {
+  const _OutletStatusCard({required this.cart});
+
+  final CartState cart;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = cart.outletStatus!;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final spacing = context.spacing;
+    final foreground = status.isOpen
+        ? scheme.onSecondaryContainer
+        : scheme.onErrorContainer;
+    return CartCardSurface(
+      child: Semantics(
+        liveRegion: true,
+        label: '${status.label}. ${status.detailLabel}',
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              status.isOpen
+                  ? Icons.storefront_rounded
+                  : Icons.storefront_outlined,
+              color: foreground,
+            ),
+            SizedBox(width: spacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    status.label,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    status.isOpen
+                        ? status.detailLabel
+                        : '${status.detailLabel} Keranjangmu tetap tersimpan.',
+                    style: textTheme.bodySmall?.copyWith(color: foreground),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

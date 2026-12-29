@@ -5,6 +5,8 @@ import '../../../../core/supabase/supabase_client.dart';
 import '../../domain/entities/cart_option.dart';
 import '../../domain/entities/cart_snapshot.dart';
 import '../../domain/entities/checkout_quote.dart';
+import '../../../outlet/data/repositories/supabase_outlet_repository.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../models/cart_dto.dart';
 
@@ -17,7 +19,8 @@ class SupabaseCartRepository implements CartRepository {
       'id, fulfillment, payment_method, address_id, note';
 
   static const _outletColumns =
-      'name, service_fee, delivery_enabled, qris_static_payload';
+      'name, service_fee, delivery_enabled, qris_static_payload, '
+      'opening_time, closing_time, temporarily_closed, timezone';
 
   static const _maxItemQuantity = 20;
 
@@ -312,6 +315,7 @@ class SupabaseCartRepository implements CartRepository {
         .limit(1)
         .maybeSingle();
     if (outletRow == null) throw const NotFound();
+    final status = await _fetchOutletStatus();
 
     final cart = CartRowDto(cartRow);
     return CartSnapshot(
@@ -321,8 +325,16 @@ class SupabaseCartRepository implements CartRepository {
       addressId: cart.addressId,
       note: cart.note,
       items: [for (final row in lineRows) CartItemDto(row).toEntity()],
-      outlet: OutletDto(outletRow).toEntity(),
+      outlet: OutletDto(outletRow, status: status).toEntity(),
     );
+  }
+
+  Future<OutletStatus> _fetchOutletStatus() async {
+    final result = await supabaseClient.rpc('outlet_status');
+    if (result is! List || result.length != 1 || result.single is! Map) {
+      throw const UnknownFailure();
+    }
+    return outletStatusFromRow((result.single as Map).cast<String, dynamic>());
   }
 
   Future<Map<String, dynamic>?> _findMergeTarget({

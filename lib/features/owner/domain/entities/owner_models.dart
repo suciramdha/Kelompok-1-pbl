@@ -1,3 +1,5 @@
+import '../../../outlet/domain/entities/outlet_hours.dart';
+
 /// Model master katalog dan outlet untuk layar owner.
 ///
 /// Berbeda dari katalog pelanggan, model ini membawa data nonaktif/habis dan
@@ -150,6 +152,7 @@ class OwnerOutlet {
     required this.deliveryFeeFlat,
     required this.serviceFee,
     required this.isActive,
+    required this.status,
     this.addressLine,
     this.phone,
     this.latitude,
@@ -170,6 +173,11 @@ class OwnerOutlet {
   final int? freeDeliveryMin;
   final double? maxDeliveryKm;
   final bool isActive;
+
+  /// Jam operasional dan status server saat snapshot dimuat.
+  ///
+  /// [isActive] tetap penanda outlet aktif di sistem, bukan buka/tutup.
+  final OutletStatus status;
 }
 
 class OwnerSnapshot {
@@ -333,6 +341,9 @@ class OwnerOutletInput {
     required this.deliveryEnabled,
     required this.deliveryFeeFlat,
     required this.serviceFee,
+    required this.openingTime,
+    required this.closingTime,
+    required this.temporarilyClosed,
     this.addressLine,
     this.phone,
     this.latitude,
@@ -352,6 +363,9 @@ class OwnerOutletInput {
   final int serviceFee;
   final int? freeDeliveryMin;
   final double? maxDeliveryKm;
+  final OutletClockTime openingTime;
+  final OutletClockTime closingTime;
+  final bool temporarilyClosed;
 }
 
 /// Nama katalog harus punya huruf/angka agar server bisa membuat slug

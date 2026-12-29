@@ -1,6 +1,7 @@
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/cart_option.dart';
 import '../../domain/entities/checkout_quote.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
 import '../../domain/entities/outlet_info.dart';
 
 class CartItemDto {
@@ -55,15 +56,17 @@ class CartRowDto {
 }
 
 class OutletDto {
-  const OutletDto(this._row);
+  const OutletDto(this._row, {required this.status});
 
   final Map<String, dynamic> _row;
+  final OutletStatus status;
 
   OutletInfo toEntity() {
     return OutletInfo(
       name: _row['name'] as String,
       serviceFee: _row['service_fee'] as int? ?? 0,
       deliveryEnabled: _row['delivery_enabled'] as bool? ?? false,
+      status: status,
       qrisStaticPayload: _row['qris_static_payload'] as String?,
     );
   }

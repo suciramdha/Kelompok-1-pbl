@@ -8,6 +8,7 @@ import 'package:lokuak/features/cart/domain/entities/cart_snapshot.dart';
 import 'package:lokuak/features/cart/domain/entities/checkout_quote.dart';
 import 'package:lokuak/features/cart/domain/entities/outlet_info.dart';
 import 'package:lokuak/features/cart/domain/repositories/cart_repository.dart';
+import 'package:lokuak/features/outlet/domain/entities/outlet_hours.dart';
 
 class _FakeLine {
   _FakeLine({
@@ -34,11 +35,15 @@ class FakeCartRepository implements CartRepository {
     this.deliveryFee = 8000,
     this.deliveryEnabled = false,
     this.qrisStaticPayload,
+    OutletStatus? outletStatus,
     this.deliveryFees = const {},
     this.distanceKm = 2.4,
     String? initialFulfillment,
     String? initialAddressId,
-  }) : _fulfillment = initialFulfillment,
+  }) : outletStatus =
+           outletStatus ??
+           const OutletHours().statusAt(DateTime.utc(2026, 12, 29, 5)),
+       _fulfillment = initialFulfillment,
        _addressId = initialAddressId;
   final Map<String, int> basePrices;
   final Map<String, int> optionDeltas;
@@ -46,6 +51,7 @@ class FakeCartRepository implements CartRepository {
   final int deliveryFee;
   final bool deliveryEnabled;
   final String? qrisStaticPayload;
+  OutletStatus outletStatus;
 
   /// Ongkir server per alamat; alamat lain memakai [deliveryFee].
   final Map<String, int> deliveryFees;
@@ -175,6 +181,9 @@ class FakeCartRepository implements CartRepository {
     if (_lines.isEmpty) {
       throw checkoutFailureForServerMessage('cart_empty')!;
     }
+    if (!outletStatus.isOpen) {
+      throw checkoutFailureForServerMessage('outlet_closed')!;
+    }
     var fee = 0;
     if (fulfillment == 'delivery') {
       if (!deliveryEnabled) {
@@ -246,6 +255,7 @@ class FakeCartRepository implements CartRepository {
         name: 'Seblak Lokuak',
         serviceFee: serviceFee,
         deliveryEnabled: deliveryEnabled,
+        status: outletStatus,
         qrisStaticPayload: qrisStaticPayload,
       ),
     );

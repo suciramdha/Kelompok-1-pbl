@@ -9,6 +9,8 @@ import '../../../../core/utils/rupiah.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../orders/domain/entities/placed_order.dart';
+import '../../../outlet/domain/entities/outlet_hours.dart';
+import '../../../outlet/presentation/providers/outlet_providers.dart';
 import '../../../profile/presentation/widgets/profile_initials.dart';
 import '../models/kasir_dashboard_data.dart';
 import '../providers/kasir_providers.dart';
@@ -309,6 +311,7 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(kasirDashboardProvider);
+    final outletStatus = ref.watch(outletStatusProvider);
     final session = ref.watch(sessionProvider);
     final displayName = _displayNameFromEmail(session?.email);
     final newOrders = dashboard.value?.stats.newOrders ?? 0;
@@ -326,7 +329,12 @@ class _KasirOrderBoardPageState extends ConsumerState<KasirOrderBoardPage> {
                   initials: profileInitials(displayName),
                   newOrders: newOrders,
                   isSigningOut: _isSigningOut,
-                  onSync: () => ref.invalidate(kasirDashboardProvider),
+                  outletStatus: outletStatus.value,
+                  outletStatusLoading: outletStatus.isLoading,
+                  onSync: () {
+                    ref.invalidate(kasirDashboardProvider);
+                    ref.invalidate(outletStatusProvider);
+                  },
                   onNotifications: _scrollToOrders,
                   onSignOut: _signOut,
                 ),
@@ -358,6 +366,8 @@ class _KasirHeader extends StatelessWidget {
     required this.displayName,
     required this.initials,
     required this.newOrders,
+    required this.outletStatus,
+    required this.outletStatusLoading,
     required this.isSigningOut,
     required this.onSync,
     required this.onNotifications,
@@ -367,6 +377,8 @@ class _KasirHeader extends StatelessWidget {
   final String displayName;
   final String initials;
   final int newOrders;
+  final OutletStatus? outletStatus;
+  final bool outletStatusLoading;
   final bool isSigningOut;
   final VoidCallback onSync;
   final VoidCallback onNotifications;
@@ -382,13 +394,58 @@ class _KasirHeader extends StatelessWidget {
     final tileSize = spacing.xl + spacing.lg;
     final iconSize = spacing.xl;
 
+    final status = outletStatus;
+    final statusLabel =
+        status?.label ??
+        (outletStatusLoading
+            ? 'Memuat jam outlet'
+            : 'Jam outlet belum tersedia');
+    final statusForeground = status == null
+        ? scheme.onSurfaceVariant
+        : status.isOpen
+        ? statusColors.onSuccessContainer
+        : scheme.onErrorContainer;
+    final statusBackground = status == null
+        ? scheme.surfaceContainer
+        : status.isOpen
+        ? statusColors.successContainer
+        : scheme.errorContainer;
+    final bannerTitle = switch (status) {
+      null =>
+        outletStatusLoading
+            ? 'Memuat status outlet'
+            : 'Status outlet belum tersedia',
+      OutletStatus(:final hours) when hours.temporarilyClosed =>
+        'Outlet tutup sementara',
+      OutletStatus(:final hours) when hours.isOpen24Hours =>
+        'Outlet buka 24 jam',
+      OutletStatus(isOpen: true) => 'Outlet buka',
+      OutletStatus() => 'Outlet tutup',
+    };
+    final bannerSubtitle = switch (status) {
+      null =>
+        outletStatusLoading
+            ? 'Memuat jam outlet dari server'
+            : 'Jam outlet belum tersedia dari server',
+      OutletStatus(:final hours) when hours.temporarilyClosed =>
+        'Pesanan baru ditolak · Pesanan lama tetap bisa diproses',
+      OutletStatus(isOpen: true, :final label) => '$label · Sinkron real-time',
+      OutletStatus(:final hours) =>
+        'Buka lagi ${hours.openingTime.label} · '
+            'Pesanan lama tetap bisa diproses',
+    };
+    final bannerStatusColor = status == null
+        ? scheme.onSurfaceVariant
+        : status.isOpen
+        ? statusColors.success
+        : scheme.error;
     final onlinePill = Container(
       padding: EdgeInsets.symmetric(
         horizontal: spacing.sm,
         vertical: spacing.xs,
       ),
       decoration: BoxDecoration(
-        color: statusColors.successContainer,
+        color: statusBackground,
         borderRadius: radius.fullRadius,
       ),
       child: Row(
@@ -398,15 +455,19 @@ class _KasirHeader extends StatelessWidget {
             child: Icon(
               Icons.circle,
               size: spacing.xs,
-              color: statusColors.onSuccessContainer,
+              color: statusForeground,
             ),
           ),
           SizedBox(width: spacing.xs),
-          Text(
-            'ONLINE',
-            style: textTheme.labelSmall?.copyWith(
-              color: statusColors.onSuccessContainer,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              statusLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelSmall?.copyWith(
+                color: statusForeground,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -568,7 +629,7 @@ class _KasirHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Kasir POS Aktif',
+                        bannerTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelLarge?.copyWith(
@@ -583,17 +644,17 @@ class _KasirHeader extends StatelessWidget {
                             child: Icon(
                               Icons.circle,
                               size: spacing.xs,
-                              color: statusColors.success,
+                              color: bannerStatusColor,
                             ),
                           ),
                           SizedBox(width: spacing.xs),
                           Flexible(
                             child: Text(
-                              'Sinkron real-time',
-                              maxLines: 1,
+                              bannerSubtitle,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.bodySmall?.copyWith(
-                                color: statusColors.success,
+                                color: bannerStatusColor,
                               ),
                             ),
                           ),

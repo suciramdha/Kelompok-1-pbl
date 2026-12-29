@@ -11,6 +11,7 @@ import 'package:lokuak/features/cart/domain/entities/checkout_quote.dart';
 import 'package:lokuak/features/cart/presentation/providers/cart_provider.dart';
 
 import 'package:lokuak/features/orders/presentation/providers/orders_provider.dart';
+import 'package:lokuak/features/outlet/domain/entities/outlet_hours.dart';
 
 import '../../helpers/fake_cart_repository.dart';
 import '../../helpers/fake_order_repository.dart';
@@ -482,5 +483,25 @@ void main() {
 
     await notifier.checkout();
     expect(orders.createCalls, 1);
+  });
+
+  test('outlet tutup memblokir quote dan checkout', () async {
+    final repository = FakeCartRepository(
+      basePrices: {'seblak': 10000},
+      outletStatus: const OutletHours(temporarilyClosed: true)
+          .statusAt(DateTime.utc(2026, 12, 29, 5)),
+    );
+    final orders = FakeOrderRepository();
+    final container = _container(repository, orders: orders);
+    final notifier = await _load(container);
+    await notifier.addItem(menuId: 'seblak', quantity: 1);
+
+    final cart = container.read(cartProvider).value!;
+    expect(cart.outletStatus?.isOpen, isFalse);
+    expect(cart.quote, isNull);
+    expect(cart.quoteError, contains('Warung sedang tutup'));
+    expect(cart.canCheckout, isFalse);
+    await expectLater(notifier.checkout(), throwsA(isA<CheckoutFailed>()));
+    expect(orders.createCalls, 0);
   });
 }

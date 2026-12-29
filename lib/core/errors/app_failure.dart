@@ -105,6 +105,10 @@ AppFailure? checkoutFailureForServerMessage(String message) {
     'delivery_disabled' => const CheckoutFailed(
       'Delivery belum tersedia. Pilih pick up untuk melanjutkan.',
     ),
+    'outlet_closed' => const CheckoutFailed(
+      'Warung sedang tutup. Pesanan baru belum bisa dibuat, coba lagi '
+      'saat warung buka.',
+    ),
     'address_required' => const CheckoutFailed(
       'Pilih alamat pengantaran terlebih dahulu.',
     ),

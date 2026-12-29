@@ -170,7 +170,18 @@ Satu baris.
 
 `id`, `name`, `address_line`, `phone`, `latitude`, `longitude`,
 `delivery_enabled` (boolean, pilot = false), `delivery_fee_flat`, `service_fee`,
-`free_delivery_min`, `max_delivery_km`, `qris_static_payload`, `is_active`.
+`free_delivery_min`, `max_delivery_km`, `qris_static_payload`, `is_active`,
+`opening_time`, `closing_time`, `temporarily_closed`, `timezone`.
+
+Jam operasional sudah diterapkan ke Supabase dev dalam dua migrasi:
+`20261228182541_outlet_operating_hours.sql` (kolom, default setiap hari
+10.00–22.00 `Asia/Jakarta`, RPC status) dan
+`20261228182642_outlet_checkout_gate.sql` (gerbang `outlet_closed` di
+`checkout_quote_internal`); script rollback
+`supabase/tests/outlet_operating_hours_test.sql` lulus tanpa data tertinggal.
+`is_active` tetap penanda outlet aktif di sistem, bukan buka/tutup. Jam tutup
+lebih kecil dari jam buka berarti lewat tengah malam; jam yang sama berarti
+buka 24 jam; `temporarily_closed` selalu menang.
 
 ---
 
@@ -300,7 +311,8 @@ kolom nominal dan identitas untuk non-owner.
 
 | Fungsi | Argumen | Perilaku |
 | --- | --- | --- |
-| `create_order` | `p_items jsonb`, `p_fulfillment`, `p_payment_method`, `p_address_id`, `p_note` | Validasi sesi, hitung harga + ongkir, tolak delivery saat nonaktif, tulis order + item + opsi + payment + history, kosongkan cart, kembalikan `order_number` |
+| `create_order` | `p_items jsonb`, `p_fulfillment`, `p_payment_method`, `p_address_id`, `p_note` | Validasi sesi, hitung harga + ongkir, tolak delivery saat nonaktif dan pesanan baru saat outlet tutup (`outlet_closed` dari `checkout_quote_internal`, migrasi jam outlet sudah diterapkan ke dev), tulis order + item + opsi + payment + history, kosongkan cart, kembalikan `order_number` |
+| `outlet_status` | `p_at timestamptz default now()` | Status buka/tutup outlet aktif dari waktu server `Asia/Jakarta`, jadwal, tutup sementara, dan perubahan berikutnya; sudah diterapkan ke Supabase dev (`20261228182541_outlet_operating_hours.sql`) |
 | `cancel_order` | `p_order_id uuid` | Hanya pemilik dan hanya saat `confirmed` |
 | `mark_payment_claimed` | `p_order_id uuid` | Hanya pemilik; hanya dari `unpaid` ke `waiting_confirmation`; raise bila bukan `unpaid` |
 | `confirm_payment` | `p_order_id uuid` | Hanya staf; jalur delivery dari `unpaid`/`waiting_confirmation` ke `paid`; insert baris `payments` (`method`/`amount` dari order, `confirmed_by = auth.uid()`) dalam satu transaksi. Pickup ditolak di jalur ini sejak migrasi Bayar diterapkan ke dev |

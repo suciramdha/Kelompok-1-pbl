@@ -1023,6 +1023,14 @@ void main() {
     );
 
     expect(find.text('Pengaturan Outlet'), findsWidgets);
+    expect(find.text('Jam operasional'), findsOneWidget);
+    expect(
+      find.textContaining('Status saat ini: Buka sampai 22.00'),
+      findsOneWidget,
+    );
+    expect(find.text('Jam buka'), findsOneWidget);
+    expect(find.text('Jam tutup'), findsOneWidget);
+    expect(find.text('Tutup sementara'), findsOneWidget);
     expect(find.text('Pilih Titik di Peta'), findsOneWidget);
     await tester.ensureVisible(find.text('Simpan Pengaturan Outlet'));
     await tester.tap(find.text('Simpan Pengaturan Outlet'));
@@ -1033,6 +1041,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.savedOutlet?.name, 'Seblak Lokuak');
+    expect(repository.savedOutlet?.openingTime.label, '10.00');
+    expect(repository.savedOutlet?.closingTime.label, '22.00');
+    expect(repository.savedOutlet?.temporarilyClosed, isFalse);
     expect(repository.actions, contains('updateOutlet'));
   });
 
