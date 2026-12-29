@@ -10,7 +10,6 @@ class ProfileData {
     required this.userId,
     required this.memberSince,
     required this.favoriteSummary,
-    required this.avatarSeed,
     required this.supportCount,
     required this.favoriteCount,
     this.avatarUrl,
@@ -18,15 +17,10 @@ class ProfileData {
 
   /// Memetakan baris `profiles` ke tampilan. Email selalu dari sesi auth.
   factory ProfileData.fromProfile(UserProfile profile, {String? email}) {
-    final username = profile.username?.trim() ?? '';
+    // Username lama yang tersimpan dengan @ ditampilkan tanpa @, sama
+    // dengan bentuk yang akan disimpan lagi.
+    final username = normalizeProfileUsername(profile.username ?? '');
     final name = profile.fullName?.trim() ?? '';
-    final seed = username.startsWith('@')
-        ? username.substring(1)
-        : [
-            username,
-            name,
-            profile.id,
-          ].firstWhere((value) => value.isNotEmpty, orElse: () => profile.id);
 
     return ProfileData(
       name: name.isEmpty ? 'Pengguna Lokuak' : name,
@@ -36,7 +30,6 @@ class ProfileData {
       userId: profile.id,
       memberSince: formatMemberSince(profile.createdAt),
       favoriteSummary: 'Belum ada menu favorit',
-      avatarSeed: seed,
       supportCount: 0,
       favoriteCount: 0,
       avatarUrl: profile.avatarUrl,
@@ -50,7 +43,6 @@ class ProfileData {
   final String userId;
   final String memberSince;
   final String favoriteSummary;
-  final String avatarSeed;
   final int supportCount;
   final int favoriteCount;
   final String? avatarUrl;
@@ -63,7 +55,6 @@ class ProfileData {
     String? userId,
     String? memberSince,
     String? favoriteSummary,
-    String? avatarSeed,
     int? supportCount,
     int? favoriteCount,
     String? avatarUrl,
@@ -76,7 +67,6 @@ class ProfileData {
       userId: userId ?? this.userId,
       memberSince: memberSince ?? this.memberSince,
       favoriteSummary: favoriteSummary ?? this.favoriteSummary,
-      avatarSeed: avatarSeed ?? this.avatarSeed,
       supportCount: supportCount ?? this.supportCount,
       favoriteCount: favoriteCount ?? this.favoriteCount,
       avatarUrl: avatarUrl ?? this.avatarUrl,

@@ -46,6 +46,7 @@ class _CartPageState extends ConsumerState<CartPage> {
   bool _hydratingNote = false;
   bool _noteHydrated = false;
   bool _phoneHydrated = false;
+  bool _submitAttempted = false;
 
   /// Pasangan alamat lama ke utama yang sudah dicoba disinkronkan, supaya
   /// kegagalan tulis tidak diulang pada setiap build.
@@ -302,7 +303,10 @@ class _CartPageState extends ConsumerState<CartPage> {
   Future<void> _checkout() async {
     if (_checkingOut) return;
     // Kunci sejak ketukan pertama, sebelum await nomor handphone apa pun.
-    setState(() => _checkingOut = true);
+    setState(() {
+      _checkingOut = true;
+      _submitAttempted = true;
+    });
     try {
       if (ref.read(sessionProvider) == null) return;
       if (!(ref.read(cartProvider).value?.canCheckout ?? false)) return;
@@ -450,6 +454,7 @@ class _CartPageState extends ConsumerState<CartPage> {
       cart: cart,
       address: address,
       formKey: _phoneFormKey,
+      submitAttempted: _submitAttempted,
       driverNoteController: _driverNoteController,
       phoneController: _phoneController,
       phoneFocusNode: _phoneFocusNode,
@@ -511,6 +516,7 @@ class _CartContent extends StatelessWidget {
     required this.cart,
     required this.address,
     required this.formKey,
+    required this.submitAttempted,
     required this.driverNoteController,
     required this.phoneController,
     required this.phoneFocusNode,
@@ -531,6 +537,7 @@ class _CartContent extends StatelessWidget {
   final CartState cart;
   final CartAddress? address;
   final GlobalKey<FormState> formKey;
+  final bool submitAttempted;
   final TextEditingController driverNoteController;
   final TextEditingController phoneController;
   final FocusNode phoneFocusNode;
@@ -556,6 +563,9 @@ class _CartContent extends StatelessWidget {
       bottom: false,
       child: Form(
         key: formKey,
+        autovalidateMode: submitAttempted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.symmetric(

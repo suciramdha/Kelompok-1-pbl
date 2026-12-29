@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../auth/domain/entities/auth_session.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../domain/entities/profile_avatar_image.dart';
+import '../../domain/entities/user_profile.dart';
 import '../models/profile_data.dart';
 
 /// Profil pengguna dari tabel `profiles` + email sesi. `null` = belum login.
@@ -31,10 +33,14 @@ class ProfileController extends AsyncNotifier<ProfileData?> {
     });
   }
 
+  /// Menyimpan profil; [avatarDraft] mengganti foto, [removeAvatar]
+  /// menghapusnya, dan tanpa keduanya foto yang ada dipertahankan.
   Future<void> saveProfile({
     required String name,
     required String username,
     required String phone,
+    ProfileAvatarImageDraft? avatarDraft,
+    bool removeAvatar = false,
   }) async {
     final session = ref.read(sessionProvider);
     if (session == null) throw const AuthRequired();
@@ -44,9 +50,10 @@ class ProfileController extends AsyncNotifier<ProfileData?> {
         .updateProfile(
           userId: session.id,
           fullName: name,
-          username: username,
+          username: normalizeProfileUsername(username),
           phone: phone,
-          avatarUrl: state.value?.avatarUrl,
+          avatarDraft: avatarDraft,
+          removeAvatar: removeAvatar,
         );
     state = AsyncData(ProfileData.fromProfile(updated, email: session.email));
   }

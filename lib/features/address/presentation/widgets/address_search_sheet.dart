@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +6,7 @@ import '../../../../core/location/geocoding_service.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../core/ui/app_text_field.dart';
 
-/// Sheet pencarian alamat lewat forward geocoding native.
+/// Sheet pencarian alamat lewat forward geocoding web/native.
 ///
 /// Pencarian hanya berjalan saat pengguna menekan `Cari`, bukan autocomplete
 /// per ketikan.
@@ -55,7 +54,7 @@ class _AddressSearchSheetState extends ConsumerState<AddressSearchSheet> {
     setState(() {
       _loading = false;
       _hasSearched = true;
-      _results = results;
+      _results = results.take(5).toList();
     });
   }
 
@@ -102,16 +101,6 @@ class _AddressSearchSheetState extends ConsumerState<AddressSearchSheet> {
                     ),
                   ),
                   SizedBox(height: spacing.lg),
-                  if (kIsWeb) ...[
-                    Text(
-                      'Pencarian alamat belum tersedia di web development. '
-                      'Tutup sheet ini lalu geser peta manual.',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    SizedBox(height: spacing.md),
-                  ],
                   AppTextField(
                     controller: _queryController,
                     label: 'Alamat',
@@ -125,6 +114,7 @@ class _AddressSearchSheetState extends ConsumerState<AddressSearchSheet> {
                         setState(() => _validation = null);
                       }
                     },
+                    onFieldSubmitted: _search,
                   ),
                   if (_validation != null) ...[
                     SizedBox(height: spacing.xs),
@@ -139,11 +129,13 @@ class _AddressSearchSheetState extends ConsumerState<AddressSearchSheet> {
                     ),
                   ],
                   SizedBox(height: spacing.md),
-                  AppButton(
-                    label: 'Cari',
-                    expand: true,
-                    isLoading: _loading,
-                    onPressed: kIsWeb ? null : _search,
+                  ExcludeFocus(
+                    child: AppButton(
+                      label: 'Cari',
+                      expand: true,
+                      isLoading: _loading,
+                      onPressed: _search,
+                    ),
                   ),
                   if (_hasSearched && !_loading) ...[
                     SizedBox(height: spacing.lg),

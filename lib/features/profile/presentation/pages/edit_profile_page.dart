@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +9,10 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../address/presentation/providers/address_provider.dart';
+import '../../domain/entities/profile_avatar_image.dart';
+import '../../domain/entities/user_profile.dart';
 import '../models/profile_data.dart';
+import '../providers/profile_avatar_picker_provider.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/edit_profile_address_card.dart';
 import '../widgets/edit_profile_avatar_section.dart';
@@ -39,13 +43,22 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   /// tertimpa saat provider memperbarui state.
   bool _fieldsSynced = false;
   bool _saving = false;
+  bool _submitAttempted = false;
+  bool _pickingPhoto = false;
+
+  /// Foto pilihan terbaru yang belum disimpan, beserta tanda hapus foto
+  /// tersimpan. Keduanya baru diterapkan saat Simpan ditekan.
+  ProfileAvatarImageDraft? _avatarDraft;
+  bool _removeAvatar = false;
 
   @override
   void initState() {
     super.initState();
     final profile = ref.read(profileProvider).value;
     _nameController = TextEditingController(text: profile?.name ?? '');
-    _usernameController = TextEditingController(text: profile?.username ?? '');
+    _usernameController = TextEditingController(
+      text: normalizeProfileUsername(profile?.username ?? ''),
+    );
     _phoneController = TextEditingController(text: profile?.phone ?? '');
     _emailController = TextEditingController(text: profile?.email ?? '');
     _userIdController = TextEditingController(text: profile?.userId ?? '');
@@ -56,7 +69,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     if (_fieldsSynced) return;
     _fieldsSynced = true;
     _nameController.text = profile.name;
-    _usernameController.text = profile.username;
+    _usernameController.text = normalizeProfileUsername(profile.username);
     _phoneController.text = profile.phone;
     _emailController.text = profile.email;
     _userIdController.text = profile.userId;
@@ -86,8 +99,94 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     }
   }
 
+  bool _hasPhoto(ProfileData profile) =>
+      _avatarDraft != null ||
+      (!_removeAvatar && (profile.avatarUrl?.trim().isNotEmpty ?? false));
+
+  Future<void> _changePhoto(ProfileData profile) async {
+    if (_saving || _pickingPhoto) return;
+    final hasPhoto = _hasPhoto(profile);
+
+    // Web tanpa foto tersimpan langsung membuka pemilih file; sheet hanya
+    // diperlukan bila ada pilihan kamera (Android) atau aksi hapus.
+    _PhotoAction? action;
+    if (kIsWeb && !hasPhoto) {
+      action = _PhotoAction.gallery;
+    } else {
+      action = await showModalBottomSheet<_PhotoAction>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded),
+                title: const Text('Pilih dari galeri'),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_PhotoAction.gallery),
+              ),
+              if (!kIsWeb)
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_rounded),
+                  title: const Text('Ambil foto'),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_PhotoAction.camera),
+                ),
+              if (hasPhoto)
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: Theme.of(sheetContext).colorScheme.error,
+                  ),
+                  title: Text(
+                    'Hapus foto',
+                    style: TextStyle(
+                      color: Theme.of(sheetContext).colorScheme.error,
+                    ),
+                  ),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_PhotoAction.remove),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (action == null || !mounted) return;
+
+    if (action == _PhotoAction.remove) {
+      setState(() {
+        _avatarDraft = null;
+        // Draft yang belum tersimpan cukup dibuang; tanda hapus hanya
+        // untuk foto yang benar-benar sudah tersimpan di profil.
+        _removeAvatar = profile.avatarUrl?.trim().isNotEmpty ?? false;
+      });
+      return;
+    }
+
+    setState(() => _pickingPhoto = true);
+    try {
+      final draft = await ref.read(profileAvatarImagePickerProvider)(
+        action == _PhotoAction.camera
+            ? ProfileAvatarImageSource.camera
+            : ProfileAvatarImageSource.gallery,
+      );
+      if (!mounted || draft == null) return;
+      setState(() {
+        _avatarDraft = draft;
+        _removeAvatar = false;
+      });
+    } catch (error) {
+      if (mounted) _showMessage(profileAvatarPickerFailureMessage(error));
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
+    setState(() => _submitAttempted = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     setState(() => _saving = true);
@@ -96,8 +195,10 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           .read(profileProvider.notifier)
           .saveProfile(
             name: _nameController.text.trim(),
-            username: _usernameController.text.trim(),
+            username: normalizeProfileUsername(_usernameController.text),
             phone: _phoneController.text.trim(),
+            avatarDraft: _avatarDraft,
+            removeAvatar: _removeAvatar,
           );
       if (!mounted) return;
       _showMessage('Perubahan profil berhasil disimpan.');
@@ -153,13 +254,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           Padding(
             padding: EdgeInsets.only(right: spacing.lg),
             child: Center(
-              child: AppButton(
-                label: 'Simpan',
-                isLoading: _saving,
-                onPressed: _saving ? null : _save,
-                padding: EdgeInsets.symmetric(
-                  horizontal: spacing.md,
-                  vertical: spacing.sm,
+              child: ExcludeFocus(
+                child: AppButton(
+                  label: 'Simpan',
+                  isLoading: _saving,
+                  onPressed: _saving ? null : _save,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: spacing.md,
+                    vertical: spacing.sm,
+                  ),
                 ),
               ),
             ),
@@ -190,6 +293,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: _submitAttempted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   child: ListView(
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
@@ -202,11 +308,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     children: [
                       EditProfileAvatarSection(
                         name: value.name,
-                        avatarSeed: value.avatarSeed,
-                        avatarUrl: value.avatarUrl,
-                        onChangePhoto: () => _showMessage(
-                          'Ubah foto profil belum tersedia di prototype.',
-                        ),
+                        avatarUrl: _removeAvatar ? null : value.avatarUrl,
+                        previewBytes: _avatarDraft?.bytes,
+                        onChangePhoto: () => _changePhoto(value),
                       ),
                       SizedBox(height: spacing.lg),
                       EditProfileDataCard(
@@ -256,12 +360,14 @@ class _ActionSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppButton(
-          label: 'Simpan Perubahan',
-          icon: Icons.check_circle_rounded,
-          labelMaxLines: 2,
-          expand: true,
-          onPressed: onSave,
+        ExcludeFocus(
+          child: AppButton(
+            label: 'Simpan Perubahan',
+            icon: Icons.check_circle_rounded,
+            labelMaxLines: 2,
+            expand: true,
+            onPressed: onSave,
+          ),
         ),
         SizedBox(height: spacing.md),
         AppButton(
@@ -275,3 +381,5 @@ class _ActionSection extends StatelessWidget {
     );
   }
 }
+
+enum _PhotoAction { gallery, camera, remove }

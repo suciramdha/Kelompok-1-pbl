@@ -1,23 +1,32 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
-import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
+import 'profile_initials.dart';
 
 /// Bagian avatar halaman Edit Profil: foto bulat, badge kamera, aksi ubah
 /// foto, dan keterangan format berkas.
+///
+/// Urutan tampil: pratinjau [previewBytes] foto yang baru dipilih, lalu
+/// [avatarUrl] tersimpan, lalu inisial nama. Foto stok tidak pernah dipakai
+/// sebagai pengganti foto pengguna.
 class EditProfileAvatarSection extends StatelessWidget {
   const EditProfileAvatarSection({
     super.key,
     required this.name,
-    required this.avatarSeed,
     required this.onChangePhoto,
     this.avatarUrl,
+    this.previewBytes,
   });
 
   final String name;
-  final String avatarSeed;
   final String? avatarUrl;
+
+  /// Bytes foto pilihan terbaru yang belum disimpan; `null` bila tidak ada
+  /// draft atau foto sedang ditandai untuk dihapus.
+  final Uint8List? previewBytes;
   final VoidCallback onChangePhoto;
 
   static const _avatarSize = 96.0;
@@ -35,9 +44,6 @@ class EditProfileAvatarSection extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final spacing = context.spacing;
     final trimmedUrl = avatarUrl?.trim() ?? '';
-    final imageUrl = trimmedUrl.isNotEmpty
-        ? trimmedUrl
-        : RemoteImages.avatar(avatarSeed, size: 240);
 
     return Column(
       children: [
@@ -56,25 +62,11 @@ class EditProfileAvatarSection extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: context.elevation.card,
                   ),
-                  child: AppNetworkImage(
-                    url: imageUrl,
-                    width: _avatarSize,
-                    height: _avatarSize,
-                    borderRadius: context.radius.fullRadius,
-                    semanticLabel: 'Foto profil $name',
-                    errorWidget: Container(
-                      width: _avatarSize,
-                      height: _avatarSize,
-                      color: scheme.surfaceContainerLow,
-                      alignment: Alignment.center,
-                      child: Text(
-                        _initialsOf(name),
-                        style: textTheme.headlineMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+                  child: _AvatarImage(
+                    name: name,
+                    avatarUrl: trimmedUrl,
+                    previewBytes: previewBytes,
+                    size: _avatarSize,
                   ),
                 ),
               ),
@@ -94,7 +86,7 @@ class EditProfileAvatarSection extends StatelessWidget {
         _ChangePhotoButton(onPressed: onChangePhoto),
         SizedBox(height: spacing.xs),
         Text(
-          'Format JPG, PNG maks. 5MB',
+          'Format JPG, PNG, atau WebP maks. 2 MB',
           textAlign: TextAlign.center,
           style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
@@ -204,15 +196,73 @@ class _ChangePhotoButton extends StatelessWidget {
   }
 }
 
-/// Inisial dua huruf dari nama lengkap; dipakai saat foto gagal dimuat.
-String _initialsOf(String name) {
-  final words = name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((word) => word.isNotEmpty)
-      .toList();
-  if (words.isEmpty) return '?';
-  if (words.length == 1) return words.first.substring(0, 1).toUpperCase();
-  return (words.first.substring(0, 1) + words.last.substring(0, 1))
-      .toUpperCase();
+/// Isi lingkaran avatar: pratinjau draft, foto tersimpan, atau inisial.
+class _AvatarImage extends StatelessWidget {
+  const _AvatarImage({
+    required this.name,
+    required this.avatarUrl,
+    required this.previewBytes,
+    required this.size,
+  });
+
+  final String name;
+  final String avatarUrl;
+  final Uint8List? previewBytes;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = previewBytes;
+    if (bytes != null) {
+      return ClipRRect(
+        borderRadius: context.radius.fullRadius,
+        child: Image.memory(
+          bytes,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          semanticLabel: 'Pratinjau foto profil $name',
+          errorBuilder: (context, error, stackTrace) =>
+              _Initials(name: name, size: size),
+        ),
+      );
+    }
+    if (avatarUrl.isEmpty) return _Initials(name: name, size: size);
+    return AppNetworkImage(
+      url: avatarUrl,
+      width: size,
+      height: size,
+      borderRadius: context.radius.fullRadius,
+      semanticLabel: 'Foto profil $name',
+      errorWidget: _Initials(name: name, size: size),
+    );
+  }
+}
+
+class _Initials extends StatelessWidget {
+  const _Initials({required this.name, required this.size});
+
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        profileInitials(name),
+        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
 }

@@ -84,7 +84,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ProfileHeader(
           onNotifications: () => _showMessage('Belum ada notifikasi baru.'),
           name: profileData?.name,
-          avatarSeed: profileData?.avatarSeed,
           avatarUrl: profileData?.avatarUrl,
         ),
         Expanded(
@@ -114,7 +113,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     name: value.name,
                     phone: value.phone,
                     email: value.email,
-                    avatarSeed: value.avatarSeed,
                     avatarUrl: value.avatarUrl,
                     supportCount: value.supportCount,
                     onEditProfile: () => context.push(AppRoutes.profileEdit),

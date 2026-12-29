@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
-import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
 import '../../../../core/ui/app_umkm_badge.dart';
 import 'profile_initials.dart';
@@ -14,7 +13,6 @@ class ProfileHeader extends StatelessWidget {
     super.key,
     required this.onNotifications,
     this.name,
-    this.avatarSeed,
     this.avatarUrl,
   });
 
@@ -22,7 +20,6 @@ class ProfileHeader extends StatelessWidget {
 
   /// Nama pemilik akun; `null` saat belum login.
   final String? name;
-  final String? avatarSeed;
   final String? avatarUrl;
 
   @override
@@ -32,9 +29,6 @@ class ProfileHeader extends StatelessWidget {
     final displayName = name?.trim() ?? '';
     final signedIn = displayName.isNotEmpty;
     final trimmedUrl = avatarUrl?.trim() ?? '';
-    final imageUrl = trimmedUrl.isNotEmpty
-        ? trimmedUrl
-        : RemoteImages.avatar(avatarSeed ?? 'siti-rahmawati', size: 120);
 
     return ClipRect(
       child: BackdropFilter(
@@ -123,30 +117,57 @@ class ProfileHeader extends StatelessWidget {
                     icon: const Icon(Icons.notifications_none_rounded),
                   ),
                   SizedBox(width: context.spacing.xs),
-                  AppNetworkImage(
-                    url: imageUrl,
-                    width: 32,
-                    height: 32,
-                    borderRadius: context.radius.fullRadius,
-                    semanticLabel: signedIn ? 'Foto profil $displayName' : null,
-                    errorWidget: Container(
+                  // Tanpa foto tersimpan tampil inisial nama, bukan foto
+                  // stok orang lain.
+                  if (trimmedUrl.isEmpty)
+                    _HeaderInitials(
+                      initials: signedIn ? profileInitials(displayName) : '?',
+                    )
+                  else
+                    AppNetworkImage(
+                      url: trimmedUrl,
                       width: 32,
                       height: 32,
-                      color: scheme.surfaceContainer,
-                      alignment: Alignment.center,
-                      child: Text(
-                        signedIn ? profileInitials(displayName) : 'SR',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      borderRadius: context.radius.fullRadius,
+                      semanticLabel: signedIn
+                          ? 'Foto profil $displayName'
+                          : null,
+                      errorWidget: _HeaderInitials(
+                        initials: signedIn ? profileInitials(displayName) : '?',
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lingkaran inisial 32 dp untuk header saat belum ada foto profil.
+class _HeaderInitials extends StatelessWidget {
+  const _HeaderInitials({required this.initials});
+
+  final String initials;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

@@ -44,6 +44,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
   bool _isPrimary = false;
   bool _primaryLocked = false;
   bool _isSaving = false;
+  bool _submitAttempted = false;
   bool _hydrated = false;
 
   bool get _isNew => widget.addressId == null;
@@ -154,6 +155,7 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
   }
 
   Future<void> _save() async {
+    setState(() => _submitAttempted = true);
     final valid = _formKey.currentState?.validate() ?? false;
     if (_location == null) {
       setState(() => _locationError = 'Pilih lokasi di peta.');
@@ -318,7 +320,9 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
             constraints: const BoxConstraints(maxWidth: _maxContentWidth),
             child: Form(
               key: _formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+              autovalidateMode: _submitAttempted
+                  ? AutovalidateMode.onUserInteraction
+                  : AutovalidateMode.disabled,
               child: ListView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
@@ -480,12 +484,14 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
             spacing.margin,
             0,
           ),
-          child: AppButton(
-            label: 'Simpan Alamat',
-            expand: true,
-            labelMaxLines: 2,
-            isLoading: _isSaving,
-            onPressed: _save,
+          child: ExcludeFocus(
+            child: AppButton(
+              label: 'Simpan Alamat',
+              expand: true,
+              labelMaxLines: 2,
+              isLoading: _isSaving,
+              onPressed: _save,
+            ),
           ),
         ),
       ),

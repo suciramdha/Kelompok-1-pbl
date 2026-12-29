@@ -48,12 +48,14 @@ class HomeSearchField extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
             suffixIcon: hasQuery
-                ? IconButton(
-                    onPressed: onClear,
-                    tooltip: 'Hapus pencarian',
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: scheme.onSurfaceVariant,
+                ? ExcludeFocus(
+                    child: IconButton(
+                      onPressed: onClear,
+                      tooltip: 'Hapus pencarian',
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   )
                 : null,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
-import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_network_image.dart';
 import 'profile_initials.dart';
 
@@ -13,7 +12,6 @@ class ProfileSummaryCard extends StatelessWidget {
     required this.name,
     required this.phone,
     required this.email,
-    required this.avatarSeed,
     required this.supportCount,
     required this.onEditProfile,
     this.avatarUrl,
@@ -23,8 +21,6 @@ class ProfileSummaryCard extends StatelessWidget {
   final String phone;
   final String email;
 
-  /// Seed avatar remote saat `avatarUrl` belum tersedia.
-  final String avatarSeed;
   final String? avatarUrl;
   final int supportCount;
   final VoidCallback onEditProfile;
@@ -34,9 +30,6 @@ class ProfileSummaryCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final trimmedUrl = avatarUrl?.trim() ?? '';
-    final imageUrl = trimmedUrl.isNotEmpty
-        ? trimmedUrl
-        : RemoteImages.avatar(avatarSeed, size: 200);
 
     return Container(
       padding: EdgeInsets.all(context.spacing.lg + context.spacing.xs),
@@ -51,26 +44,19 @@ class ProfileSummaryCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppNetworkImage(
-                url: imageUrl,
-                width: 72,
-                height: 72,
-                borderRadius: context.radius.fullRadius,
-                semanticLabel: 'Foto profil $name',
-                errorWidget: Container(
+              // Tanpa foto tersimpan tampil inisial nama, bukan foto
+              // stok orang lain.
+              if (trimmedUrl.isEmpty)
+                _SummaryInitials(name: name)
+              else
+                AppNetworkImage(
+                  url: trimmedUrl,
                   width: 72,
                   height: 72,
-                  color: scheme.surfaceContainerLow,
-                  alignment: Alignment.center,
-                  child: Text(
-                    profileInitials(name),
-                    style: textTheme.titleLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  borderRadius: context.radius.fullRadius,
+                  semanticLabel: 'Foto profil $name',
+                  errorWidget: _SummaryInitials(name: name),
                 ),
-              ),
               SizedBox(width: context.spacing.lg),
               Expanded(
                 child: Column(
@@ -208,6 +194,34 @@ class _SupportBanner extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Lingkaran inisial 72 dp untuk kartu ringkasan saat belum ada foto.
+class _SummaryInitials extends StatelessWidget {
+  const _SummaryInitials({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        profileInitials(name),
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

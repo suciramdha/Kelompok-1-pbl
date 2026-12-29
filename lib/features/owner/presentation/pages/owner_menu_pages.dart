@@ -584,6 +584,7 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   bool _featured = false;
   bool _initialized = false;
   bool _saving = false;
+  bool _submitAttempted = false;
   bool _pickingImage = false;
   String? _existingImageUrl;
   OwnerMenuImageDraft? _imageDraft;
@@ -706,7 +707,9 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   }
 
   Future<void> _save(OwnerSnapshot snapshot) async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    setState(() => _submitAttempted = true);
+    if (!_formKey.currentState!.validate()) return;
     if (_categoryId == null) {
       showOwnerMessage(context, 'Pilih kategori menu terlebih dahulu.');
       return;
@@ -788,6 +791,9 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
           }
           return Form(
             key: _formKey,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: OwnerScrollBody(
               children: [
                 OwnerFormSection(

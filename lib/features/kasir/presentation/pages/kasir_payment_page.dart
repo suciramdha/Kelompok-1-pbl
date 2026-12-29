@@ -360,13 +360,15 @@ class _KasirPaymentPageState extends ConsumerState<KasirPaymentPage> {
               leadingIcon: Icons.search_rounded,
               textInputAction: TextInputAction.search,
               suffix: _query.isNotEmpty
-                  ? IconButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _query = '');
-                      },
-                      tooltip: 'Hapus pencarian',
-                      icon: const Icon(Icons.close_rounded),
+                  ? ExcludeFocus(
+                      child: IconButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                        tooltip: 'Hapus pencarian',
+                        icon: const Icon(Icons.close_rounded),
+                      ),
                     )
                   : null,
               onChanged: (value) => setState(() => _query = value),
@@ -1081,16 +1083,20 @@ class _CashPanel extends StatelessWidget {
             spacing: spacing.sm,
             runSpacing: spacing.sm,
             children: [
-              AppButton(
-                label: 'Uang Pas',
-                variant: AppButtonVariant.neutral,
-                onPressed: enabled ? () => onQuickAmount(order.total) : null,
+              ExcludeFocus(
+                child: AppButton(
+                  label: 'Uang Pas',
+                  variant: AppButtonVariant.neutral,
+                  onPressed: enabled ? () => onQuickAmount(order.total) : null,
+                ),
               ),
               for (final amount in denominations)
-                AppButton(
-                  label: formatRupiah(amount),
-                  variant: AppButtonVariant.neutral,
-                  onPressed: enabled ? () => onQuickAmount(amount) : null,
+                ExcludeFocus(
+                  child: AppButton(
+                    label: formatRupiah(amount),
+                    variant: AppButtonVariant.neutral,
+                    onPressed: enabled ? () => onQuickAmount(amount) : null,
+                  ),
                 ),
             ],
           ),

@@ -36,7 +36,6 @@ class CartPhoneCard extends StatelessWidget {
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.telephoneNumber],
-          autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: validateIndonesianPhone,
           helperText:
               'Nomor ini dipakai penjual untuk menghubungi Anda soal pesanan.',

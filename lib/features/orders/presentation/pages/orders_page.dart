@@ -446,13 +446,15 @@ class _OrdersSearchField extends StatelessWidget {
             color: scheme.onSurfaceVariant,
           ),
           suffixIcon: showClear
-              ? IconButton(
-                  onPressed: onClear,
-                  tooltip: 'Hapus pencarian',
-                  icon: Icon(
-                    Icons.close_rounded,
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
+              ? ExcludeFocus(
+                  child: IconButton(
+                    onPressed: onClear,
+                    tooltip: 'Hapus pencarian',
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               : null,

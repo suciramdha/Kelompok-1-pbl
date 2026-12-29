@@ -24,9 +24,8 @@ void main() {
     expect(data.email, 'siti@lokuak.id');
     expect(data.phone, '081234567890');
     expect(data.userId, 'uuid-123');
-    expect(data.username, '@siti.rahmawati');
+    expect(data.username, 'siti.rahmawati');
     expect(data.avatarUrl, 'https://example.com/avatar.jpg');
-    expect(data.avatarSeed, 'siti.rahmawati');
     expect(data.memberSince, 'Maret 2026');
     expect(data.favoriteCount, 0);
     expect(data.supportCount, 0);
@@ -41,7 +40,6 @@ void main() {
     expect(data.email, '');
     expect(data.username, '');
     expect(data.avatarUrl, isNull);
-    expect(data.avatarSeed, 'uuid-456');
     expect(data.favoriteSummary, 'Belum ada menu favorit');
   });
 

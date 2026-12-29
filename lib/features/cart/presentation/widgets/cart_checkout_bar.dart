@@ -78,12 +78,14 @@ class CartCheckoutBar extends StatelessWidget {
                   ],
                 ),
               SizedBox(height: spacing.md),
-              AppButton(
-                label: 'Pesan Sekarang',
-                icon: Icons.arrow_forward_rounded,
-                expand: true,
-                isLoading: isLoading,
-                onPressed: onCheckout,
+              ExcludeFocus(
+                child: AppButton(
+                  label: 'Pesan Sekarang',
+                  icon: Icons.arrow_forward_rounded,
+                  expand: true,
+                  isLoading: isLoading,
+                  onPressed: onCheckout,
+                ),
               ),
             ],
           ),

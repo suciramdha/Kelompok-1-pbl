@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/theme_context.dart';
-import '../../../../core/ui/app_badge.dart';
 import '../../../../core/ui/app_text_field.dart';
+import '../../domain/entities/user_profile.dart';
 
 /// Kartu putih "Data Diri Pengguna": lima field dengan satu baris label utuh
 /// per field dan validasi masing-masing.
@@ -73,8 +73,7 @@ class EditProfileDataCard extends StatelessWidget {
             AppTextField(
               controller: nameController,
               label: 'Nama Lengkap',
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              hintText: 'Masukkan nama lengkap',
+              hintText: 'Nama lengkap kamu',
               leadingIcon: Icons.person_outline_rounded,
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.next,
@@ -86,13 +85,8 @@ class EditProfileDataCard extends StatelessWidget {
             AppTextField(
               controller: usernameController,
               label: 'Username',
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              labelTrailing: const AppBadge(
-                label: 'Tersedia',
-                icon: Icons.check_circle_rounded,
-                tone: AppBadgeTone.success,
-              ),
-              leadingIcon: Icons.alternate_email_rounded,
+              hintText: 'usernamekamu',
+              leadingIcon: Icons.account_circle_outlined,
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.username],
@@ -102,12 +96,7 @@ class EditProfileDataCard extends StatelessWidget {
             AppTextField(
               controller: phoneController,
               label: 'Nomor Handphone / WhatsApp',
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              labelTrailing: const AppBadge(
-                label: 'Terverifikasi',
-                icon: Icons.verified_rounded,
-                tone: AppBadgeTone.secondary,
-              ),
+              hintText: '08xxxxxxxxxx',
               leadingIcon: Icons.call_rounded,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
@@ -146,7 +135,7 @@ class EditProfileDataCard extends StatelessWidget {
   }
 }
 
-final _usernamePattern = RegExp(r'^@[a-zA-Z0-9._]{3,20}$');
+final _usernamePattern = RegExp(r'^[a-zA-Z0-9._]{3,20}$');
 final _phoneCharacters = RegExp(r'^[0-9+\-\s]+$');
 final _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
 
@@ -158,9 +147,12 @@ String? _validateName(String? value) {
 }
 
 String? _validateUsername(String? value) {
-  final username = value?.trim() ?? '';
+  // `habibir` dan `@habibir` sama-sama sah; tanda @ di awal dibuang saat
+  // disimpan, jadi tidak wajib diketik.
+  final username = normalizeProfileUsername(value ?? '');
   if (!_usernamePattern.hasMatch(username)) {
-    return 'Username diawali @ dan 3–20 karakter.';
+    return 'Username 3-20 karakter: huruf, angka, titik, atau underscore. '
+        'Tanda @ di awal boleh, tidak wajib.';
   }
   return null;
 }

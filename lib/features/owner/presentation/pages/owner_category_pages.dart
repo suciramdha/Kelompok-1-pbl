@@ -333,6 +333,7 @@ class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
   bool _active = true;
   bool _initialized = false;
   bool _saving = false;
+  bool _submitAttempted = false;
 
   @override
   void dispose() {
@@ -353,7 +354,9 @@ class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
   }
 
   Future<void> _save(OwnerSnapshot snapshot) async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    setState(() => _submitAttempted = true);
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
       await ref
@@ -408,6 +411,9 @@ class _OwnerCategoryFormPageState extends ConsumerState<OwnerCategoryFormPage> {
           }
           return Form(
             key: _formKey,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: OwnerScrollBody(
               children: [
                 OwnerFormSection(

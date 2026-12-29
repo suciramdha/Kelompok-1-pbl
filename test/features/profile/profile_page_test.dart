@@ -80,6 +80,8 @@ void main() {
     );
 
     expect(find.text('Siti Rahmawati'), findsOneWidget);
+    // Tanpa avatar_url, header dan ringkasan memakai inisial nama.
+    expect(find.text('SR'), findsNWidgets(2));
     expect(find.text('0812-3456-7890'), findsOneWidget);
     expect(find.text('siti@lokuak.id'), findsOneWidget);
 

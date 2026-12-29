@@ -80,10 +80,6 @@ abstract final class RemoteImages {
     return '$_hero?w=$width&h=$height&fit=crop&q=80&auto=format';
   }
 
-  static String avatar(String seed, {int size = 200}) {
-    return 'https://i.pravatar.cc/$size?u=lokuak-$seed';
-  }
-
   static String placeholder(String label, {int width = 600, int height = 400}) {
     final encoded = Uri.encodeComponent(label);
     return 'https://placehold.co/${width}x$height/EEEEEE/666666?text=$encoded';

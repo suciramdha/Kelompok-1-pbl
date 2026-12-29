@@ -389,10 +389,12 @@ class _KasirHistoryPageState extends ConsumerState<KasirHistoryPage> {
                           leadingIcon: Icons.search_rounded,
                           textInputAction: TextInputAction.search,
                           suffix: _query.isNotEmpty
-                              ? IconButton(
-                                  onPressed: _clearSearch,
-                                  tooltip: 'Hapus pencarian',
-                                  icon: const Icon(Icons.close_rounded),
+                              ? ExcludeFocus(
+                                  child: IconButton(
+                                    onPressed: _clearSearch,
+                                    tooltip: 'Hapus pencarian',
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
                                 )
                               : null,
                           onChanged: (value) => setState(() => _query = value),

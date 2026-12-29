@@ -685,6 +685,7 @@ class _OwnerOptionGroupFormPageState
   bool _required = false;
   bool _initialized = false;
   bool _saving = false;
+  bool _submitAttempted = false;
 
   @override
   void dispose() {
@@ -710,7 +711,9 @@ class _OwnerOptionGroupFormPageState
   }
 
   Future<void> _save(OwnerSnapshot snapshot) async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    setState(() => _submitAttempted = true);
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
       await ref
@@ -768,6 +771,9 @@ class _OwnerOptionGroupFormPageState
           }
           return Form(
             key: _formKey,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: OwnerScrollBody(
               children: [
                 OwnerFormSection(
@@ -890,6 +896,7 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
   bool _active = true;
   bool _initialized = false;
   bool _saving = false;
+  bool _submitAttempted = false;
 
   @override
   void dispose() {
@@ -931,7 +938,9 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
   }
 
   Future<void> _save(OwnerSnapshot snapshot) async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    setState(() => _submitAttempted = true);
+    if (!_formKey.currentState!.validate()) return;
     if (_groupId == null) {
       showOwnerMessage(context, 'Pilih grup opsi terlebih dahulu.');
       return;
@@ -997,6 +1006,9 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
           }
           return Form(
             key: _formKey,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: OwnerScrollBody(
               children: [
                 OwnerFormSection(

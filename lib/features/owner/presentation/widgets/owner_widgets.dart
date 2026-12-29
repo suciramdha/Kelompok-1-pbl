@@ -1566,22 +1566,24 @@ class OwnerSearchField extends StatelessWidget {
                 child: OverflowBox(
                   minHeight: OwnerControlSize.touchTarget,
                   maxHeight: OwnerControlSize.touchTarget,
-                  child: IconButton(
-                    tooltip: 'Hapus pencarian',
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: OwnerControlSize.iconSize,
-                    ),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size.square(
-                        OwnerControlSize.touchTarget,
+                  child: ExcludeFocus(
+                    child: IconButton(
+                      tooltip: 'Hapus pencarian',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: OwnerControlSize.iconSize,
                       ),
-                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(
+                          OwnerControlSize.touchTarget,
+                        ),
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () {
+                        controller.clear();
+                        onChanged('');
+                      },
                     ),
-                    onPressed: () {
-                      controller.clear();
-                      onChanged('');
-                    },
                   ),
                 ),
               ),
@@ -1880,12 +1882,14 @@ class OwnerFormScaffold extends StatelessWidget {
               heightFactor: 1,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 600),
-                child: AppButton(
-                  label: saveLabel,
-                  icon: Icons.save_rounded,
-                  expand: true,
-                  isLoading: saving,
-                  onPressed: saving ? null : onSave,
+                child: ExcludeFocus(
+                  child: AppButton(
+                    label: saveLabel,
+                    icon: Icons.save_rounded,
+                    expand: true,
+                    isLoading: saving,
+                    onPressed: saving ? null : onSave,
+                  ),
                 ),
               ),
             ),

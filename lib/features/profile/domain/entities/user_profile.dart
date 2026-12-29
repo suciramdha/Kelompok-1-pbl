@@ -20,3 +20,13 @@ class UserProfile {
   final String? phone;
   final String? avatarUrl;
 }
+
+/// Username tersimpan tanpa tanda `@`.
+///
+/// Pengguna boleh mengetik `habibir` atau `@habibir`; keduanya dinormalisasi
+/// ke bentuk yang sama sebelum disimpan dan saat disinkronkan ke form,
+/// supaya kolom `username` yang unik tidak menyimpan dua ejaan satu nama.
+String normalizeProfileUsername(String value) {
+  final trimmed = value.trim();
+  return trimmed.startsWith('@') ? trimmed.substring(1) : trimmed;
+}

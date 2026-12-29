@@ -36,6 +36,7 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
   bool _temporarilyClosed = false;
   bool _initialized = false;
   bool _saving = false;
+  bool _submitAttempted = false;
 
   @override
   void dispose() {
@@ -114,9 +115,9 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
 
   Future<void> _save(OwnerSnapshot snapshot) async {
     final outlet = snapshot.outlet;
-    if (outlet == null || _saving || !_formKey.currentState!.validate()) {
-      return;
-    }
+    if (outlet == null || _saving) return;
+    setState(() => _submitAttempted = true);
+    if (!_formKey.currentState!.validate()) return;
     final input = OwnerOutletInput(
       id: outlet.id,
       name: _name.text.trim(),
@@ -216,6 +217,9 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
           }
           return Form(
             key: _formKey,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: OwnerScrollBody(
               onRefresh: () async {
                 ref.invalidate(ownerSnapshotProvider);
@@ -466,12 +470,14 @@ class _OwnerOutletPageState extends ConsumerState<OwnerOutletPage> {
                   ],
                 ),
                 SizedBox(height: context.spacing.lg),
-                AppButton(
-                  label: 'Simpan Pengaturan Outlet',
-                  icon: Icons.save_rounded,
-                  expand: true,
-                  isLoading: _saving,
-                  onPressed: _saving ? null : () => _save(data),
+                ExcludeFocus(
+                  child: AppButton(
+                    label: 'Simpan Pengaturan Outlet',
+                    icon: Icons.save_rounded,
+                    expand: true,
+                    isLoading: _saving,
+                    onPressed: _saving ? null : () => _save(data),
+                  ),
                 ),
                 SizedBox(height: context.spacing.md),
                 Text(

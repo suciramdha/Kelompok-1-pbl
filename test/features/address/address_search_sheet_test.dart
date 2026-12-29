@@ -29,6 +29,17 @@ class _FakeGeocodingService implements GeocodingService {
     if (query.trim().toLowerCase() == 'bandung') {
       return const [result];
     }
+    if (query.trim().toLowerCase() == 'pasar') {
+      return List.generate(
+        7,
+        (index) => GeocodedAddress(
+          latitude: -0.46 - index / 1000,
+          longitude: 100.4 + index / 1000,
+          label: 'Pasar ${index + 1}',
+          address: 'Alamat pasar ${index + 1}',
+        ),
+      );
+    }
     return const [];
   }
 }
@@ -82,5 +93,26 @@ void main() {
     expect(find.text(_FakeGeocodingService.result.label), findsWidgets);
     expect(find.text(_FakeGeocodingService.result.address), findsOneWidget);
     expect(find.text('Ketik minimal 3 karakter.'), findsNothing);
+  });
+
+  testWidgets('sheet tidak menampilkan gate web dan hasil dibatasi 5', (
+    tester,
+  ) async {
+    final service = _FakeGeocodingService();
+    await pumpSearchSheet(tester, service);
+
+    expect(
+      find.textContaining('Pencarian alamat belum tersedia di web'),
+      findsNothing,
+    );
+
+    await tester.enterText(find.byType(TextField), 'Pasar');
+    await tester.tap(find.text('Cari'));
+    await tester.pumpAndSettle();
+
+    expect(service.searchCount, 1);
+    expect(find.text('Pasar 1'), findsOneWidget);
+    expect(find.text('Pasar 5'), findsOneWidget);
+    expect(find.text('Pasar 6'), findsNothing);
   });
 }

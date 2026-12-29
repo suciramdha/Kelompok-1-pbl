@@ -3,45 +3,10 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geocoding/geocoding.dart';
 
-/// Alamat hasil reverse geocoding atau pencarian yang siap ditampilkan.
-class GeocodedAddress {
-  const GeocodedAddress({
-    required this.latitude,
-    required this.longitude,
-    required this.label,
-    required this.address,
-  });
+import 'geocoding_types.dart';
+import 'web_geocoding_service.dart';
 
-  final double latitude;
-  final double longitude;
-  final String label;
-  final String address;
-}
-
-/// Kontrak geocoding agar UI tidak bergantung langsung pada plugin native.
-abstract interface class GeocodingService {
-  Future<GeocodedAddress?> reverseGeocode(double latitude, double longitude);
-
-  Future<List<GeocodedAddress>> search(String query);
-}
-
-/// Geocoding native tidak tersedia di web development.
-///
-/// Peta dan pemilihan titik manual tetap berjalan; pencarian alamat dan
-/// reverse geocoding mengembalikan hasil kosong sampai ada keputusan layanan
-/// geocoding web tersendiri.
-class UnsupportedGeocodingService implements GeocodingService {
-  const UnsupportedGeocodingService();
-
-  @override
-  Future<GeocodedAddress?> reverseGeocode(
-    double latitude,
-    double longitude,
-  ) async => null;
-
-  @override
-  Future<List<GeocodedAddress>> search(String query) async => const [];
-}
+export 'geocoding_types.dart';
 
 class NativeGeocodingService implements GeocodingService {
   const NativeGeocodingService();
@@ -168,7 +133,5 @@ class NativeGeocodingService implements GeocodingService {
 }
 
 final geocodingServiceProvider = Provider<GeocodingService>(
-  (ref) => kIsWeb
-      ? const UnsupportedGeocodingService()
-      : const NativeGeocodingService(),
+  (ref) => kIsWeb ? WebGeocodingService() : const NativeGeocodingService(),
 );
