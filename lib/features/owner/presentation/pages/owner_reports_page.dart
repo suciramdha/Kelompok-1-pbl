@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/theme_context.dart';
 import '../../../../core/utils/rupiah.dart';
+import '../../../../core/utils/wib_time.dart';
 import '../../../kasir/presentation/pages/kasir_order_detail_page.dart';
 import '../../../orders/domain/entities/placed_order.dart';
 import '../models/owner_stats.dart';
@@ -602,8 +603,4 @@ String _dateLabel(DateTime date) {
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
-String _dateTimeLabel(DateTime date) {
-  final hour = date.hour.toString().padLeft(2, '0');
-  final minute = date.minute.toString().padLeft(2, '0');
-  return '${_dateLabel(date)}, $hour.$minute';
-}
+String _dateTimeLabel(DateTime date) => formatWibDateTimeLabel(date);

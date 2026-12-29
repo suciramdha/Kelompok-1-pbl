@@ -90,6 +90,7 @@ Future<void> pumpQrisPage(
   WidgetTester tester, {
   required QrisGenerator generator,
   FakeOrderRepository? orderRepository,
+  bool orderDetailPending = false,
   Size size = const Size(390, 844),
   double textScale = 1,
 }) async {
@@ -106,6 +107,9 @@ Future<void> pumpQrisPage(
         orderRepositoryProvider.overrideWithValue(
           orderRepository ?? FakeOrderRepository(seed: [_orderFixture]),
         ),
+        if (orderDetailPending)
+          placedOrderDetailProvider('SLK-TEST-001')
+              .overrideWith((ref) => const Stream<PlacedOrder>.empty()),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -142,6 +146,18 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('Saya Sudah Bayar'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('total belum termuat tidak tampil sebagai Rp0', (tester) async {
+    await pumpQrisPage(
+      tester,
+      generator: _FakeQrisGenerator(),
+      orderDetailPending: true,
+    );
+
+    expect(find.textContaining('Rp 0'), findsNothing);
+    expect(find.text('Memuat…'), findsOneWidget);
+    expect(find.text('Menyiapkan kode QRIS...'), findsOneWidget);
   });
 
   testWidgets('error menampilkan pesan dan Coba Lagi memuat ulang', (

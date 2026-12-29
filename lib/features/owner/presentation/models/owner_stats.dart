@@ -1,3 +1,4 @@
+import '../../../../core/utils/wib_time.dart';
 import '../../../orders/domain/entities/placed_order.dart';
 
 enum OwnerReportPeriod {
@@ -11,8 +12,11 @@ enum OwnerReportPeriod {
   final String label;
 
   ({DateTime start, DateTime end}) range(DateTime now) {
-    final local = now.toLocal();
-    final today = DateTime(local.year, local.month, local.day);
+    // Batas hari laporan mengikuti WIB, sama dengan label transaksinya.
+    // Nilai start/end adalah jam dinding WIB yang disimpan sebagai UTC
+    // agar bisa dibandingkan langsung dengan hasil toWib().
+    final wib = toWib(now);
+    final today = DateTime.utc(wib.year, wib.month, wib.day);
     return switch (this) {
       OwnerReportPeriod.today => (
         start: today,
@@ -123,7 +127,7 @@ class OwnerReportStats {
   }) {
     final range = period.range(now ?? DateTime.now());
     final orders = allOrders.where((order) {
-      final created = order.createdAt.toLocal();
+      final created = toWib(order.createdAt);
       return !created.isBefore(range.start) && created.isBefore(range.end);
     }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final paid = orders.where((order) => order.isPaid).toList(growable: false);
@@ -164,7 +168,7 @@ class OwnerReportStats {
       final next = day.add(const Duration(days: 1));
       final omzet = paid
           .where((order) {
-            final created = order.createdAt.toLocal();
+            final created = toWib(order.createdAt);
             return !created.isBefore(day) && created.isBefore(next);
           })
           .fold<int>(0, (sum, order) => sum + order.total);

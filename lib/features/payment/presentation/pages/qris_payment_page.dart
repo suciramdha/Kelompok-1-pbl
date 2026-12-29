@@ -84,7 +84,7 @@ class _QrisPaymentPageState extends ConsumerState<QrisPaymentPage> {
       placedOrderDetailProvider(widget.orderNumber),
     );
     final order = detailAsync.value;
-    final amount = order?.total ?? 0;
+    final amount = order?.total;
     final payload = ref.watch(cartProvider).value?.qrisStaticPayload;
     final claimed = order != null && order.paymentStatus != 'unpaid';
 
@@ -103,7 +103,7 @@ class _QrisPaymentPageState extends ConsumerState<QrisPaymentPage> {
         StackTrace.current,
       );
     } else {
-      request = (staticPayload: payload, amountRupiah: amount);
+      request = (staticPayload: payload, amountRupiah: amount!);
       result = ref.watch(qrisResultProvider(request));
     }
 
@@ -168,12 +168,14 @@ class _QrisPaymentPageState extends ConsumerState<QrisPaymentPage> {
   (Widget, Widget?) _buildState(
     BuildContext context,
     AsyncValue<QrisResult> result,
-    int amount, {
+    int? amount, {
     required bool claimed,
     required VoidCallback onRetry,
   }) {
     final spacing = context.spacing;
-    final amountLabel = formatRupiah(amount);
+    // Total pesanan belum termuat bukan berarti Rp0; jangan tampilkan
+    // angka yang bisa disalahbaca sebagai tagihan.
+    final amountLabel = amount == null ? 'Memuat…' : formatRupiah(amount);
 
     if (claimed) {
       return (

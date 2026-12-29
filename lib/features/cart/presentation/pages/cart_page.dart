@@ -12,6 +12,7 @@ import '../../../address/domain/entities/saved_address.dart';
 import '../../../address/presentation/providers/address_provider.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../orders/presentation/providers/orders_provider.dart';
+import '../../../outlet/presentation/providers/outlet_providers.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../models/cart_address.dart';
 import '../models/cart_line_item.dart';
@@ -54,6 +55,25 @@ class _CartPageState extends ConsumerState<CartPage> {
   void initState() {
     super.initState();
     _driverNoteController.addListener(_scheduleNoteSave);
+    // Checkout yang baru tampil tidak boleh memakai status outlet/quote
+    // basi dari snapshot keranjang lama.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refreshCartSilently();
+    });
+  }
+
+  bool _refreshingCart = false;
+
+  void _refreshCartSilently() {
+    if (_refreshingCart) return;
+    _refreshingCart = true;
+    unawaited(
+      ref
+          .read(cartProvider.notifier)
+          .refresh()
+          .catchError((_) {})
+          .whenComplete(() => _refreshingCart = false),
+    );
   }
 
   @override
@@ -322,6 +342,21 @@ class _CartPageState extends ConsumerState<CartPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Bila owner menutup/membuka outlet saat checkout sedang tampil,
+    // segarkan snapshot keranjang agar banner dan tombol checkout ikut
+    // berubah tanpa reload. Server tetap gerbang terakhir.
+    ref.listen(outletStatusProvider, (previous, next) {
+      final status = next.value;
+      final cartStatus = ref.read(cartProvider).value?.outletStatus;
+      if (status == null || cartStatus == null) return;
+      if (status.isOpen == cartStatus.isOpen &&
+          status.label == cartStatus.label) {
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshCartSilently();
+      });
+    });
     final cartAsync = ref.watch(cartProvider);
     final cart = cartAsync.value;
     if (cart != null) _hydrateNote(cart.note);

@@ -5,6 +5,7 @@ import '../../../../app/theme/theme_context.dart';
 import '../../../../core/constants/remote_images.dart';
 import '../../../../core/ui/app_button.dart';
 import '../../../../core/utils/rupiah.dart';
+import '../../../../core/utils/wib_time.dart';
 import '../../../../shared/widgets/order_item_row.dart';
 import '../../../orders/domain/entities/placed_order.dart';
 import '../../../orders/domain/entities/placed_order_item.dart';
@@ -23,21 +24,6 @@ String kasirOrderStatusLabel(PlacedOrder order) {
   };
 }
 
-const _monthShortNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
 /// Waktu relatif singkat; pesanan kemarin atau lebih lama memakai tanggal
 /// absolut agar riwayat lintas hari mudah dibedakan.
 String kasirRelativeTimeLabel(DateTime createdAt) {
@@ -48,13 +34,8 @@ String kasirRelativeTimeLabel(DateTime createdAt) {
   return kasirAbsoluteTimeLabel(createdAt);
 }
 
-/// Tanggal dan jam lokal untuk catatan riwayat.
-String kasirAbsoluteTimeLabel(DateTime value) {
-  final local = value.toLocal();
-  final hour = local.hour.toString().padLeft(2, '0');
-  final minute = local.minute.toString().padLeft(2, '0');
-  return '${local.day} ${_monthShortNames[local.month - 1]} ${local.year}, $hour.$minute';
-}
+/// Tanggal dan jam WIB untuk catatan riwayat.
+String kasirAbsoluteTimeLabel(DateTime value) => formatWibDateTimeLabel(value);
 
 bool kasirCanConfirmPayment(PlacedOrder order) {
   return order.status != 'cancelled' &&

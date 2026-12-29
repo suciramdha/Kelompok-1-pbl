@@ -44,7 +44,9 @@ class QrisLoadingState extends StatelessWidget {
             ),
             SizedBox(height: spacing.xs),
             Text(
-              'Nominal $amountLabel',
+              amountLabel == 'Memuat…'
+                  ? 'Memuat total pesanan…'
+                  : 'Nominal $amountLabel',
               textAlign: TextAlign.center,
               style: textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,

@@ -53,7 +53,12 @@ class MenuDetailModel {
       name: menu.name,
       description: menu.description,
       price: menu.basePrice,
-      originalPrice: menu.compareAtPrice,
+      // Data lama bisa punya harga coret sama/lebih kecil dari harga
+      // jual; itu bukan diskon dan tidak boleh tampil dicoret.
+      originalPrice:
+          menu.compareAtPrice != null && menu.compareAtPrice! > menu.basePrice
+          ? menu.compareAtPrice
+          : null,
       imageSeed: menu.imageUrl ?? menu.slug,
       heroBadges: [
         if (menu.badge != null)

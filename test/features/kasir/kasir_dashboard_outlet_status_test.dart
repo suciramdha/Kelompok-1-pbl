@@ -30,7 +30,7 @@ Future<void> _pumpDashboard(
         kasirDashboardProvider.overrideWith(
           (ref) => Stream.value(KasirDashboardData.fromOrders(const [])),
         ),
-        outletStatusProvider.overrideWith((ref) async => status),
+        outletStatusProvider.overrideWith((ref) => Stream.value(status)),
         sessionProvider.overrideWithValue(
           const AuthSession(
             id: 'uuid-kasir',
