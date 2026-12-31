@@ -61,6 +61,7 @@ class DishModel {
     this.badge,
     this.isAvailable = true,
     this.isCustomizable = false,
+    this.stockLabel,
   });
 
   final String id;
@@ -74,4 +75,5 @@ class DishModel {
   final String? badge;
   final bool isAvailable;
   final bool isCustomizable;
+  final String? stockLabel;
 }

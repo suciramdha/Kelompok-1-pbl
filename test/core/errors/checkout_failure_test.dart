@@ -18,6 +18,8 @@ void main() {
       'invalid_option',
       'option_not_available',
       'invalid_option_quantity',
+      'menu_stock_insufficient',
+      'topping_stock_insufficient',
     ];
 
     for (final message in messages) {
@@ -38,6 +40,8 @@ void main() {
     expect(copyOf('delivery_disabled'), contains('pick up'));
     expect(copyOf('address_required'), contains('alamat'));
     expect(copyOf('location_missing'), contains('ongkir'));
+    expect(copyOf('menu_stock_insufficient'), contains('Stok menu'));
+    expect(copyOf('topping_stock_insufficient'), contains('Stok topping'));
   });
 
   test(

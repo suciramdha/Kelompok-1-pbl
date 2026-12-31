@@ -18,6 +18,7 @@ class AppDishGridCard extends StatelessWidget {
     this.spiceLevel,
     this.spiceLabel,
     this.isAvailable = true,
+    this.stockLabel,
   });
 
   final String name;
@@ -28,6 +29,7 @@ class AppDishGridCard extends StatelessWidget {
   final int? spiceLevel;
   final String? spiceLabel;
   final bool isAvailable;
+  final String? stockLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +70,15 @@ class AppDishGridCard extends StatelessWidget {
                           child: AppBadge(
                             label: 'Habis',
                             tone: AppBadgeTone.danger,
+                          ),
+                        )
+                      else if (stockLabel != null)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: AppBadge(
+                            label: stockLabel!,
+                            tone: AppBadgeTone.secondary,
                           ),
                         ),
                     ],

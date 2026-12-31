@@ -11,6 +11,8 @@ class AppToppingTile extends StatelessWidget {
     required this.price,
     required this.value,
     required this.onChanged,
+    this.stockLabel,
+    this.enabled = true,
   });
 
   final String title;
@@ -18,6 +20,8 @@ class AppToppingTile extends StatelessWidget {
   final int price;
   final bool value;
   final ValueChanged<bool> onChanged;
+  final String? stockLabel;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +56,16 @@ class AppToppingTile extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              if (stockLabel != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  stockLabel!,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: enabled ? scheme.secondary : scheme.error,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -62,8 +76,9 @@ class AppToppingTile extends StatelessWidget {
     return Semantics(
       button: true,
       checked: value,
-      label: '$title. $description. $priceLabel',
-      onTap: () => onChanged(!value),
+      label:
+          '$title. $description. $priceLabel${stockLabel == null ? '' : '. $stockLabel'}',
+      onTap: enabled ? () => onChanged(!value) : null,
       excludeSemantics: true,
       child: Material(
         color: value ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
@@ -73,7 +88,7 @@ class AppToppingTile extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => onChanged(!value),
+          onTap: enabled ? () => onChanged(!value) : null,
           child: Padding(
             padding: EdgeInsets.all(context.spacing.lg),
             child: largeText

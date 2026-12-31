@@ -9,15 +9,21 @@ import '../../domain/repositories/owner_repository.dart';
 
 class SupabaseOwnerRepository implements OwnerRepository {
   static const _categoryColumns = 'id, slug, name, sort_order, is_active';
-  static const _menuColumns =
+  static const _legacyMenuColumns =
       'id, slug, name, description, category_id, base_price, '
       'compare_at_price, image_url, badge, cook_time_minutes, '
       'is_available, is_featured, sort_order';
+  static const _menuColumns =
+      '$_legacyMenuColumns, track_stock, stock_quantity, '
+      'stock_low_threshold';
   static const _groupColumns =
       'id, slug, name, type, is_required, min_select, max_select, sort_order';
-  static const _optionColumns =
+  static const _legacyOptionColumns =
       'id, group_id, slug, name, description, price_delta, icon_key, '
       'is_recommended, max_qty, sort_order, is_active, tag';
+  static const _optionColumns = '$_legacyOptionColumns, stock_item_id';
+  static const _stockItemColumns =
+      'id, name, track_stock, quantity, low_threshold';
   static const _menuGroupColumns =
       'menu_id, group_id, sort_order, is_required_override, '
       'min_select_override, max_select_override';
@@ -33,58 +39,73 @@ class SupabaseOwnerRepository implements OwnerRepository {
   @override
   Future<OwnerSnapshot> fetchSnapshot() {
     return _guard(() async {
-      final categoryRows = await supabaseClient
-          .from('categories')
-          .select(_categoryColumns)
-          .order('sort_order')
-          .order('name');
-      final menuRows = await supabaseClient
-          .from('menus')
-          .select(_menuColumns)
-          .order('sort_order')
-          .order('name');
-      final groupRows = await supabaseClient
-          .from('option_groups')
-          .select(_groupColumns)
-          .order('sort_order')
-          .order('name');
-      final optionRows = await supabaseClient
-          .from('options')
-          .select(_optionColumns)
-          .order('sort_order')
-          .order('name');
-      final menuGroupRows = await supabaseClient
-          .from('menu_option_groups')
-          .select(_menuGroupColumns)
-          .order('sort_order');
-      final menuOptionRows = await supabaseClient
-          .from('menu_options')
-          .select(_menuOptionColumns)
-          .order('sort_order');
-      final outletRow = await supabaseClient
-          .from('outlets')
-          .select(_outletColumns)
-          .order('created_at')
-          .limit(1)
-          .maybeSingle();
-      final outletStatus = outletRow == null
-          ? null
-          : await _fetchOutletStatus();
-
-      return OwnerSnapshot(
-        categories: [for (final row in categoryRows) _category(row)],
-        menus: [for (final row in menuRows) _menu(row)],
-        groups: [for (final row in groupRows) _group(row)],
-        options: [for (final row in optionRows) _option(row)],
-        menuGroupLinks: [for (final row in menuGroupRows) _menuGroupLink(row)],
-        menuOptionLinks: [
-          for (final row in menuOptionRows) _menuOptionLink(row),
-        ],
-        outlet: outletRow == null || outletStatus == null
-            ? null
-            : _outlet(outletRow, outletStatus),
-      );
+      try {
+        return await _fetchSnapshot(stockSchema: true);
+      } on PostgrestException catch (error) {
+        if (!_isMissingStockSchema(error)) rethrow;
+        // Sebelum migrasi stok, owner katalog lama tetap jalan. Halaman
+        // Stok membaca stockSchemaAvailable=false sebagai gerbang migrasi.
+        return _fetchSnapshot(stockSchema: false);
+      }
     });
+  }
+
+  Future<OwnerSnapshot> _fetchSnapshot({required bool stockSchema}) async {
+    final categoryRows = await supabaseClient
+        .from('categories')
+        .select(_categoryColumns)
+        .order('sort_order')
+        .order('name');
+    final menuRows = await supabaseClient
+        .from('menus')
+        .select(stockSchema ? _menuColumns : _legacyMenuColumns)
+        .order('sort_order')
+        .order('name');
+    final groupRows = await supabaseClient
+        .from('option_groups')
+        .select(_groupColumns)
+        .order('sort_order')
+        .order('name');
+    final optionRows = await supabaseClient
+        .from('options')
+        .select(stockSchema ? _optionColumns : _legacyOptionColumns)
+        .order('sort_order')
+        .order('name');
+    final stockRows = stockSchema
+        ? await supabaseClient
+              .from('stock_items')
+              .select(_stockItemColumns)
+              .order('name')
+        : const <Map<String, dynamic>>[];
+    final menuGroupRows = await supabaseClient
+        .from('menu_option_groups')
+        .select(_menuGroupColumns)
+        .order('sort_order');
+    final menuOptionRows = await supabaseClient
+        .from('menu_options')
+        .select(_menuOptionColumns)
+        .order('sort_order');
+    final outletRow = await supabaseClient
+        .from('outlets')
+        .select(_outletColumns)
+        .order('created_at')
+        .limit(1)
+        .maybeSingle();
+    final outletStatus = outletRow == null ? null : await _fetchOutletStatus();
+
+    return OwnerSnapshot(
+      categories: [for (final row in categoryRows) _category(row)],
+      menus: [for (final row in menuRows) _menu(row)],
+      groups: [for (final row in groupRows) _group(row)],
+      options: [for (final row in optionRows) _option(row)],
+      menuGroupLinks: [for (final row in menuGroupRows) _menuGroupLink(row)],
+      menuOptionLinks: [for (final row in menuOptionRows) _menuOptionLink(row)],
+      stockItems: [for (final row in stockRows) _stockItem(row)],
+      stockSchemaAvailable: stockSchema,
+      outlet: outletRow == null || outletStatus == null
+          ? null
+          : _outlet(outletRow, outletStatus),
+    );
   }
 
   @override
@@ -259,6 +280,20 @@ class SupabaseOwnerRepository implements OwnerRepository {
         await _removeMenuImageBestEffort(uploadedPath);
       }
       rethrow;
+    }
+
+    if (input.trackStock != null) {
+      try {
+        await saveMenuStock(
+          menuId: menuId,
+          trackStock: input.trackStock!,
+          quantity: input.stockQuantity ?? 0,
+          lowThreshold: input.stockLowThreshold ?? 5,
+          expectedQuantity: input.expectedStockQuantity,
+        );
+      } on AppFailure {
+        throw OwnerPartialSaveFailure(menuId, imageUrl: finalImageUrl);
+      }
     }
 
     // Menu sudah menunjuk foto final. File lama hanya dihapus bila memang
@@ -470,43 +505,86 @@ class SupabaseOwnerRepository implements OwnerRepository {
   }
 
   @override
-  Future<String> saveOption(OwnerOptionInput input) {
-    return _guard(() async {
-      final values = <String, dynamic>{
-        'group_id': input.groupId,
-        'name': input.name.trim(),
-        'description': _nullIfEmpty(input.description),
-        'price_delta': input.priceDelta,
-        'icon_key': _nullIfEmpty(input.iconKey),
-        'is_recommended': input.isRecommended,
-        'max_qty': input.maxQty,
-        'is_active': input.isActive,
-        'tag': _nullIfEmpty(input.tag),
-      };
-      if (input.id == null) {
-        // Opsi baru selalu paling bawah dalam grupnya. Edit tidak mengirim
-        // sort_order sehingga urutan existing dipertahankan persis.
-        values['sort_order'] = await _nextSortOrder(
-          'options',
-          scopeColumn: 'group_id',
-          scopeId: input.groupId,
-        );
+  Future<String> saveOption(OwnerOptionInput input) async {
+    String? stockItemId = input.stockItemId;
+    String? createdStockItemId;
+    if (input.createStockItem) {
+      createdStockItemId = await saveToppingStock(
+        OwnerStockInput(
+          name: input.stockName ?? input.name,
+          trackStock: input.trackStock ?? false,
+          quantity: input.stockQuantity ?? 0,
+          lowThreshold: input.stockLowThreshold ?? 5,
+        ),
+      );
+      stockItemId = createdStockItemId;
+    } else if (stockItemId != null && input.trackStock != null) {
+      await _guard(
+        () => supabaseClient.rpc(
+          'owner_set_topping_stock',
+          params: {
+            'p_stock_item_id': stockItemId,
+            'p_name': input.stockName ?? input.name,
+            'p_track_stock': input.trackStock,
+            'p_quantity': input.stockQuantity ?? 0,
+            'p_low_threshold': input.stockLowThreshold ?? 5,
+            'p_expected_quantity': input.expectedStockQuantity,
+          },
+        ),
+      );
+    }
+    try {
+      return await _guard(() async {
+        final values = <String, dynamic>{
+          'group_id': input.groupId,
+          'name': input.name.trim(),
+          'description': _nullIfEmpty(input.description),
+          'price_delta': input.priceDelta,
+          'icon_key': _nullIfEmpty(input.iconKey),
+          'is_recommended': input.isRecommended,
+          'max_qty': input.maxQty,
+          'is_active': input.isActive,
+          'tag': _nullIfEmpty(input.tag),
+          if (input.updateStockLink || input.createStockItem)
+            'stock_item_id': stockItemId,
+        };
+        if (input.id == null) {
+          // Opsi baru selalu paling bawah dalam grupnya. Edit tidak mengirim
+          // sort_order sehingga urutan existing dipertahankan persis.
+          values['sort_order'] = await _nextSortOrder(
+            'options',
+            scopeColumn: 'group_id',
+            scopeId: input.groupId,
+          );
+          final row = await supabaseClient
+              .from('options')
+              .insert(values)
+              .select('id')
+              .single();
+          return row['id'] as String;
+        }
         final row = await supabaseClient
             .from('options')
-            .insert(values)
+            .update(values)
+            .eq('id', input.id!)
             .select('id')
-            .single();
+            .maybeSingle();
+        if (row == null) throw const NotFound();
         return row['id'] as String;
+      });
+    } catch (_) {
+      if (createdStockItemId != null) {
+        try {
+          await supabaseClient
+              .from('stock_items')
+              .delete()
+              .eq('id', createdStockItemId);
+        } catch (_) {
+          // Stok baru belum tertaut; error simpan opsi asli tetap dilempar.
+        }
       }
-      final row = await supabaseClient
-          .from('options')
-          .update(values)
-          .eq('id', input.id!)
-          .select('id')
-          .maybeSingle();
-      if (row == null) throw const NotFound();
-      return row['id'] as String;
-    });
+      rethrow;
+    }
   }
 
   @override
@@ -531,6 +609,79 @@ class SupabaseOwnerRepository implements OwnerRepository {
     return _guard(() async {
       await supabaseClient.from('options').delete().eq('id', id);
     });
+  }
+
+  @override
+  Future<void> adjustMenuStock(String id, int delta) {
+    return _guard(
+      () => supabaseClient.rpc(
+        'owner_adjust_menu_stock',
+        params: {'p_menu_id': id, 'p_delta': delta},
+      ),
+    );
+  }
+
+  @override
+  Future<void> adjustToppingStock(String id, int delta) {
+    return _guard(
+      () => supabaseClient.rpc(
+        'owner_adjust_topping_stock',
+        params: {'p_stock_item_id': id, 'p_delta': delta},
+      ),
+    );
+  }
+
+  @override
+  Future<String> saveToppingStock(OwnerStockInput input) {
+    return _guard(() async {
+      if (input.id == null) {
+        final row = await supabaseClient
+            .from('stock_items')
+            .insert({
+              'name': input.name.trim(),
+              'track_stock': input.trackStock,
+              'quantity': input.quantity,
+              'low_threshold': input.lowThreshold,
+            })
+            .select('id')
+            .single();
+        return row['id'] as String;
+      }
+      await supabaseClient.rpc(
+        'owner_set_topping_stock',
+        params: {
+          'p_stock_item_id': input.id,
+          'p_name': input.name.trim(),
+          'p_track_stock': input.trackStock,
+          'p_quantity': input.quantity,
+          'p_low_threshold': input.lowThreshold,
+          'p_expected_quantity': input.expectedQuantity,
+        },
+      );
+      return input.id!;
+    });
+  }
+
+  @override
+  Future<void> saveMenuStock({
+    required String menuId,
+    required bool trackStock,
+    required int quantity,
+    required int lowThreshold,
+    int? expectedQuantity,
+  }) {
+    return _guard(
+      () => supabaseClient.rpc(
+        'owner_set_menu_stock',
+        params: {
+          'p_menu_id': menuId,
+          'p_track_stock': trackStock,
+          'p_quantity': quantity,
+          'p_low_threshold': lowThreshold,
+          'p_expected_quantity': expectedQuantity,
+        },
+      ),
+    );
   }
 
   @override
@@ -617,6 +768,9 @@ class SupabaseOwnerRepository implements OwnerRepository {
     isAvailable: row['is_available'] as bool,
     isFeatured: row['is_featured'] as bool,
     sortOrder: _asInt(row['sort_order']),
+    trackStock: row['track_stock'] as bool? ?? false,
+    stockQuantity: _asIntOrNull(row['stock_quantity']) ?? 0,
+    stockLowThreshold: _asIntOrNull(row['stock_low_threshold']) ?? 5,
   );
 
   OwnerOptionGroup _group(Map<String, dynamic> row) => OwnerOptionGroup(
@@ -643,6 +797,15 @@ class SupabaseOwnerRepository implements OwnerRepository {
     sortOrder: _asInt(row['sort_order']),
     isActive: row['is_active'] as bool,
     tag: row['tag'] as String?,
+    stockItemId: row['stock_item_id'] as String?,
+  );
+
+  OwnerStockItem _stockItem(Map<String, dynamic> row) => OwnerStockItem(
+    id: row['id'] as String,
+    name: row['name'] as String,
+    trackStock: row['track_stock'] as bool? ?? false,
+    quantity: _asIntOrNull(row['quantity']) ?? 0,
+    lowThreshold: _asIntOrNull(row['low_threshold']) ?? 5,
   );
 
   OwnerMenuGroupLink _menuGroupLink(Map<String, dynamic> row) =>
@@ -703,10 +866,32 @@ class SupabaseOwnerRepository implements OwnerRepository {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  bool _isMissingStockSchema(PostgrestException error) {
+    final text = '${error.code} ${error.message} ${error.details}'
+        .toLowerCase();
+    return (error.code == '42703' ||
+            error.code == 'PGRST200' ||
+            error.code == 'PGRST204' ||
+            error.code == '42P01') &&
+        (text.contains('track_stock') ||
+            text.contains('stock_quantity') ||
+            text.contains('stock_low_threshold') ||
+            text.contains('stock_item_id') ||
+            text.contains('stock_items'));
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
     } on PostgrestException catch (error) {
+      if (error.message == 'stock_changed') {
+        throw const ConcurrentDataConflict();
+      }
+      if (error.message == 'stock_not_adjustable' ||
+          error.message == 'invalid_stock' ||
+          error.message == 'invalid_stock_delta') {
+        throw const ValidationFailed();
+      }
       throw switch (error.code) {
         '42501' => const PermissionDenied(),
         '23505' => const ConcurrentDataConflict(),

@@ -11,6 +11,8 @@ class ToppingOption {
     required this.name,
     required this.description,
     required this.price,
+    this.stockLabel,
+    this.isStockOut = false,
   });
 
   /// Slug opsi; dipakai untuk hidrasi item keranjang.
@@ -21,6 +23,8 @@ class ToppingOption {
   final String name;
   final String description;
   final int price;
+  final String? stockLabel;
+  final bool isStockOut;
 }
 
 class MenuDetailModel {
@@ -42,6 +46,8 @@ class MenuDetailModel {
     this.noteMaxLength = 120,
     this.isAvailable = true,
     this.isCustomizable = false,
+    this.stockLabel,
+    this.stockQuantity,
   });
 
   /// Memetakan detail katalog ke model layar Detail Menu.
@@ -92,6 +98,8 @@ class MenuDetailModel {
             name: option.displayName,
             description: option.displayDescription,
             price: option.effectivePrice,
+            stockLabel: option.stockLabel,
+            isStockOut: option.isStockOut,
           ),
       ],
       temperatureOptions: [
@@ -100,7 +108,9 @@ class MenuDetailModel {
       temperatureOptionIds: {
         for (final option in detail.temperatureOptions) option.name: option.id,
       },
-      isAvailable: menu.isAvailable,
+      isAvailable: menu.isEffectivelyAvailable,
+      stockLabel: menu.stockLabel,
+      stockQuantity: menu.trackStock ? menu.stockQuantity : null,
       isCustomizable: detail.isCustomizable,
     );
   }
@@ -128,6 +138,8 @@ class MenuDetailModel {
   final int noteMaxLength;
   final bool isAvailable;
   final bool isCustomizable;
+  final String? stockLabel;
+  final int? stockQuantity;
 }
 
 /// Waktu masak dibulatkan ke rentang 5 menit agar copy desain tetap sama.

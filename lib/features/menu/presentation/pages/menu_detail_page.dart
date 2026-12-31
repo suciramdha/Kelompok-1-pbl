@@ -160,6 +160,16 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
   }
 
   String? _validationMessage(MenuDetailModel detail) {
+    if (detail.stockQuantity != null && _quantity > detail.stockQuantity!) {
+      return 'Stok menu hanya tersisa ${detail.stockQuantity}. Kurangi jumlahnya ya.';
+    }
+    final soldOutSelected = detail.toppings.where(
+      (topping) =>
+          topping.isStockOut && _selectedToppingIds.contains(topping.id),
+    );
+    if (soldOutSelected.isNotEmpty) {
+      return 'Topping ${soldOutSelected.first.name} sedang habis. Hapus pilihan itu ya.';
+    }
     if (detail.spiceOptions.isNotEmpty && _selectedSpiceLevel == null) {
       return 'Pilih tingkat kepedasan dulu ya.';
     }
@@ -385,6 +395,12 @@ class _MenuDetailPageState extends ConsumerState<MenuDetailPage> {
                           value: _selectedToppingIds.contains(
                             detail.toppings[index].id,
                           ),
+                          stockLabel: detail.toppings[index].stockLabel,
+                          enabled:
+                              !detail.toppings[index].isStockOut ||
+                              _selectedToppingIds.contains(
+                                detail.toppings[index].id,
+                              ),
                           onChanged: (_) =>
                               _toggleTopping(detail.toppings[index].id),
                         ),

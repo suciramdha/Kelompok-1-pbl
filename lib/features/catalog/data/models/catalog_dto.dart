@@ -69,6 +69,9 @@ class MenuDto {
     this.imageUrl,
     this.badge,
     this.cookTimeMinutes,
+    this.trackStock = false,
+    this.stockQuantity = 0,
+    this.stockLowThreshold = 5,
   });
 
   factory MenuDto.fromRow(Map<String, dynamic> row) {
@@ -86,6 +89,9 @@ class MenuDto {
       isAvailable: row['is_available'] as bool,
       isFeatured: row['is_featured'] as bool,
       sortOrder: _asInt(row['sort_order']),
+      trackStock: row['track_stock'] as bool? ?? false,
+      stockQuantity: _asIntOrNull(row['stock_quantity']) ?? 0,
+      stockLowThreshold: _asIntOrNull(row['stock_low_threshold']) ?? 5,
     );
   }
 
@@ -102,6 +108,9 @@ class MenuDto {
   final String? imageUrl;
   final String? badge;
   final int? cookTimeMinutes;
+  final bool trackStock;
+  final int stockQuantity;
+  final int stockLowThreshold;
 
   CatalogMenu toEntity() => CatalogMenu(
     id: id,
@@ -117,6 +126,9 @@ class MenuDto {
     isAvailable: isAvailable,
     isFeatured: isFeatured,
     sortOrder: sortOrder,
+    trackStock: trackStock,
+    stockQuantity: stockQuantity,
+    stockLowThreshold: stockLowThreshold,
   );
 
   Map<String, dynamic> toMap() => {
@@ -133,6 +145,9 @@ class MenuDto {
     'is_available': isAvailable,
     'is_featured': isFeatured,
     'sort_order': sortOrder,
+    'track_stock': trackStock,
+    'stock_quantity': stockQuantity,
+    'stock_low_threshold': stockLowThreshold,
   };
 }
 
@@ -190,12 +205,20 @@ class MenuOptionDto {
     this.nameOverride,
     this.descriptionOverride,
     this.priceDeltaOverride,
+    this.stockItemId,
+    this.stockName,
+    this.trackStock = false,
+    this.stockQuantity = 0,
+    this.stockLowThreshold = 5,
   });
 
   /// [row] adalah baris `menu_options`; nama/deskripsi override melekat di sana.
   factory MenuOptionDto.fromRow(Map<String, dynamic> row) {
     final option = _asMap(row['options']);
     final group = _asMap(option['option_groups']);
+    final stock = option['stock_items'] is Map
+        ? _asMap(option['stock_items'])
+        : null;
     return MenuOptionDto(
       id: option['id'] as String,
       groupId: option['group_id'] as String,
@@ -216,6 +239,11 @@ class MenuOptionDto {
       nameOverride: _asStringOrNull(row['name_override']),
       descriptionOverride: _asStringOrNull(row['description_override']),
       priceDeltaOverride: _asIntOrNull(row['price_delta_override']),
+      stockItemId: _asStringOrNull(option['stock_item_id']),
+      stockName: stock == null ? null : _asStringOrNull(stock['name']),
+      trackStock: stock?['track_stock'] as bool? ?? false,
+      stockQuantity: _asIntOrNull(stock?['quantity']) ?? 0,
+      stockLowThreshold: _asIntOrNull(stock?['low_threshold']) ?? 5,
     );
   }
 
@@ -238,6 +266,11 @@ class MenuOptionDto {
   final String? nameOverride;
   final String? descriptionOverride;
   final int? priceDeltaOverride;
+  final String? stockItemId;
+  final String? stockName;
+  final bool trackStock;
+  final int stockQuantity;
+  final int stockLowThreshold;
 
   CatalogOption toEntity() => CatalogOption(
     id: id,
@@ -259,6 +292,11 @@ class MenuOptionDto {
     nameOverride: nameOverride,
     descriptionOverride: descriptionOverride,
     priceDeltaOverride: priceDeltaOverride,
+    stockItemId: stockItemId,
+    stockName: stockName,
+    trackStock: trackStock,
+    stockQuantity: stockQuantity,
+    stockLowThreshold: stockLowThreshold,
   );
 
   Map<String, dynamic> toMap() => {

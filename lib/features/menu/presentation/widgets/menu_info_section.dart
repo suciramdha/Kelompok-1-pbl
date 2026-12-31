@@ -53,6 +53,9 @@ class MenuInfoSection extends StatelessWidget {
         if (!isAvailable) ...[
           const AppBadge(label: 'Habis', tone: AppBadgeTone.danger),
           SizedBox(height: context.spacing.xs),
+        ] else if (detail.stockLabel != null) ...[
+          AppBadge(label: detail.stockLabel!, tone: AppBadgeTone.secondary),
+          SizedBox(height: context.spacing.xs),
         ],
         if (detail.originalPrice != null)
           Text(

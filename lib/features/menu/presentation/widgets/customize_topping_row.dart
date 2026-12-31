@@ -109,6 +109,18 @@ class CustomizeToppingRow extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                    if (topping.stockLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        topping.stockLabel!,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: topping.isStockOut
+                              ? scheme.error
+                              : scheme.secondary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                     SizedBox(height: context.spacing.xs),
                     priceAndCounter,
                   ],

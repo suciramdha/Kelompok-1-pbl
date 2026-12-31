@@ -168,6 +168,15 @@ class _MenuCustomizePageState extends ConsumerState<MenuCustomizePage> {
     if (state.unitCount == 0) {
       return 'Pilih minimal 1 topping prasmanan dulu ya.';
     }
+    for (final group in state.product.toppingGroups) {
+      for (final topping in group.toppings) {
+        if (state.quantityOf(topping.id) > topping.maxQty) {
+          return topping.isStockOut
+              ? 'Topping ${topping.name} sedang habis. Kurangi pilihan itu ya.'
+              : 'Stok topping ${topping.name} tidak cukup. Kurangi jumlahnya ya.';
+        }
+      }
+    }
     return null;
   }
 

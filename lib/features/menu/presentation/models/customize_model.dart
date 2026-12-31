@@ -51,6 +51,8 @@ class CustomizeTopping {
     required this.price,
     required this.imageSeed,
     this.maxQty = 20,
+    this.stockLabel,
+    this.isStockOut = false,
   });
 
   /// Slug opsi.
@@ -63,6 +65,8 @@ class CustomizeTopping {
   final int price;
   final String imageSeed;
   final int maxQty;
+  final String? stockLabel;
+  final bool isStockOut;
 }
 
 class CustomizeToppingGroup {
@@ -115,7 +119,13 @@ class CustomizeModel {
                 description: option.displayDescription,
                 price: option.effectivePrice,
                 imageSeed: option.slug,
-                maxQty: option.maxQty,
+                maxQty: option.trackStock
+                    ? (option.maxQty < option.stockQuantity
+                          ? option.maxQty
+                          : option.stockQuantity)
+                    : option.maxQty,
+                stockLabel: option.stockLabel,
+                isStockOut: option.isStockOut,
               ),
           ],
         ),
@@ -152,7 +162,7 @@ class CustomizeModel {
             ),
       ],
       toppingGroups: groups,
-      isAvailable: menu.isAvailable,
+      isAvailable: menu.isEffectivelyAvailable,
     );
   }
 

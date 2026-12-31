@@ -38,6 +38,9 @@ class OwnerMenu {
     this.imageUrl,
     this.badge,
     this.cookTimeMinutes,
+    this.trackStock = false,
+    this.stockQuantity = 0,
+    this.stockLowThreshold = 5,
   });
 
   final String id;
@@ -53,6 +56,13 @@ class OwnerMenu {
   final bool isAvailable;
   final bool isFeatured;
   final int sortOrder;
+  final bool trackStock;
+  final int stockQuantity;
+  final int stockLowThreshold;
+
+  bool get isStockOut => trackStock && stockQuantity <= 0;
+  bool get isStockLow =>
+      trackStock && stockQuantity > 0 && stockQuantity <= stockLowThreshold;
 }
 
 class OwnerOptionGroup {
@@ -95,6 +105,7 @@ class OwnerOption {
     required this.isActive,
     this.iconKey,
     this.tag,
+    this.stockItemId,
   });
 
   final String id;
@@ -109,6 +120,27 @@ class OwnerOption {
   final int sortOrder;
   final bool isActive;
   final String? tag;
+  final String? stockItemId;
+}
+
+/// Entitas stok topping bersama. Banyak opsi dapat menunjuk id yang sama.
+class OwnerStockItem {
+  const OwnerStockItem({
+    required this.id,
+    required this.name,
+    required this.trackStock,
+    required this.quantity,
+    required this.lowThreshold,
+  });
+
+  final String id;
+  final String name;
+  final bool trackStock;
+  final int quantity;
+  final int lowThreshold;
+
+  bool get isOut => trackStock && quantity <= 0;
+  bool get isLow => trackStock && quantity > 0 && quantity <= lowThreshold;
 }
 
 class OwnerMenuGroupLink {
@@ -191,6 +223,8 @@ class OwnerSnapshot {
     required this.options,
     required this.menuGroupLinks,
     required this.menuOptionLinks,
+    this.stockItems = const [],
+    this.stockSchemaAvailable = true,
     this.outlet,
   });
 
@@ -200,6 +234,11 @@ class OwnerSnapshot {
   final List<OwnerOption> options;
   final List<OwnerMenuGroupLink> menuGroupLinks;
   final List<OwnerMenuOptionLink> menuOptionLinks;
+  final List<OwnerStockItem> stockItems;
+
+  /// False sebelum migrasi stok diterapkan; UI stok menampilkan gerbang
+  /// migrasi dan form katalog lama tetap bisa disimpan tanpa kolom stok.
+  final bool stockSchemaAvailable;
   final OwnerOutlet? outlet;
 
   OwnerCategory? categoryById(String id) {
@@ -212,6 +251,14 @@ class OwnerSnapshot {
   OwnerMenu? menuById(String id) {
     for (final menu in menus) {
       if (menu.id == id) return menu;
+    }
+    return null;
+  }
+
+  OwnerStockItem? stockItemById(String? id) {
+    if (id == null) return null;
+    for (final item in stockItems) {
+      if (item.id == id) return item;
     }
     return null;
   }
@@ -270,6 +317,10 @@ class OwnerMenuInput {
     this.removeImage = false,
     this.badge,
     this.cookTimeMinutes,
+    this.trackStock,
+    this.stockQuantity,
+    this.stockLowThreshold,
+    this.expectedStockQuantity,
   });
 
   final String? id;
@@ -292,6 +343,12 @@ class OwnerMenuInput {
   final int? cookTimeMinutes;
   final bool isAvailable;
   final bool isFeatured;
+
+  /// Null berarti form tidak mengubah stok, misalnya sebelum migrasi.
+  final bool? trackStock;
+  final int? stockQuantity;
+  final int? stockLowThreshold;
+  final int? expectedStockQuantity;
 }
 
 /// Draft grup opsi owner.
@@ -334,6 +391,14 @@ class OwnerOptionInput {
     required this.isActive,
     this.iconKey,
     this.tag,
+    this.stockItemId,
+    this.updateStockLink = false,
+    this.createStockItem = false,
+    this.stockName,
+    this.trackStock,
+    this.stockQuantity,
+    this.stockLowThreshold,
+    this.expectedStockQuantity,
   });
 
   final String? id;
@@ -346,6 +411,35 @@ class OwnerOptionInput {
   final int maxQty;
   final bool isActive;
   final String? tag;
+
+  /// Tautan stok bersama. [updateStockLink] membedakan tidak mengubah
+  /// tautan dari sengaja melepas tautan dengan [stockItemId] null.
+  final String? stockItemId;
+  final bool updateStockLink;
+  final bool createStockItem;
+  final String? stockName;
+  final bool? trackStock;
+  final int? stockQuantity;
+  final int? stockLowThreshold;
+  final int? expectedStockQuantity;
+}
+
+class OwnerStockInput {
+  const OwnerStockInput({
+    this.id,
+    required this.name,
+    required this.trackStock,
+    required this.quantity,
+    required this.lowThreshold,
+    this.expectedQuantity,
+  });
+
+  final String? id;
+  final String name;
+  final bool trackStock;
+  final int quantity;
+  final int lowThreshold;
+  final int? expectedQuantity;
 }
 
 class OwnerOutletInput {

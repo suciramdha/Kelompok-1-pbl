@@ -590,6 +590,7 @@ enum OwnerSection {
   menu('Menu', AppRoutes.ownerMenu, Icons.restaurant_menu_rounded),
   categories('Kategori', AppRoutes.ownerCategories, Icons.category_rounded),
   options('Opsi & Topping', AppRoutes.ownerOptions, Icons.tune_rounded),
+  stock('Stok', AppRoutes.ownerStock, Icons.inventory_2_rounded),
   reports('Laporan Penjualan', AppRoutes.ownerReports, Icons.bar_chart_rounded),
   outlet('Pengaturan Outlet', AppRoutes.ownerOutlet, Icons.storefront_rounded);
 
@@ -763,6 +764,10 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
                       _DrawerItem(
                         section: OwnerSection.options,
                         selected: widget.section == OwnerSection.options,
+                      ),
+                      _DrawerItem(
+                        section: OwnerSection.stock,
+                        selected: widget.section == OwnerSection.stock,
                       ),
                       const _DrawerGroupLabel('Bisnis'),
                       _DrawerItem(

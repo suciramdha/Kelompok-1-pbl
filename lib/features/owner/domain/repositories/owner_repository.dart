@@ -32,5 +32,16 @@ abstract interface class OwnerRepository {
   Future<void> reorderOptions(List<String> orderedIds);
   Future<void> deleteOption(String id);
 
+  Future<void> adjustMenuStock(String id, int delta);
+  Future<void> adjustToppingStock(String id, int delta);
+  Future<String> saveToppingStock(OwnerStockInput input);
+  Future<void> saveMenuStock({
+    required String menuId,
+    required bool trackStock,
+    required int quantity,
+    required int lowThreshold,
+    int? expectedQuantity,
+  });
+
   Future<void> updateOutlet(OwnerOutletInput input);
 }

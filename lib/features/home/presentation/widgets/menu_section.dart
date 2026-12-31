@@ -110,6 +110,7 @@ class _DishList extends StatelessWidget {
           spiceLabel: dish.spiceLabel,
           badge: dish.badge,
           isAvailable: dish.isAvailable,
+          stockLabel: dish.stockLabel,
           onTap: () => onDishTap(dish),
         );
       },
@@ -173,6 +174,7 @@ class _SnackGrid extends StatelessWidget {
                     spiceLevel: dish.spiceLevel,
                     spiceLabel: dish.spiceLabel,
                     isAvailable: dish.isAvailable,
+                    stockLabel: dish.stockLabel,
                     onTap: () => onDishTap(dish),
                   );
                 },
@@ -191,6 +193,7 @@ class _SnackGrid extends StatelessWidget {
                     spiceLabel: dish.spiceLabel,
                     badge: dish.badge,
                     isAvailable: dish.isAvailable,
+                    stockLabel: dish.stockLabel,
                     onTap: () => onDishTap(dish),
                   );
                 },

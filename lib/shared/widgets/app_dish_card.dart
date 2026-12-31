@@ -19,6 +19,7 @@ class AppDishCard extends StatelessWidget {
     this.spiceLabel,
     this.badge,
     this.isAvailable = true,
+    this.stockLabel,
   });
 
   final String name;
@@ -30,6 +31,7 @@ class AppDishCard extends StatelessWidget {
   final String? spiceLabel;
   final String? badge;
   final bool isAvailable;
+  final String? stockLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +88,12 @@ class AppDishCard extends StatelessWidget {
                               const AppBadge(
                                 label: 'Habis',
                                 tone: AppBadgeTone.danger,
+                              ),
+                              const SizedBox(height: 4),
+                            ] else if (stockLabel != null) ...[
+                              AppBadge(
+                                label: stockLabel!,
+                                tone: AppBadgeTone.secondary,
                               ),
                               const SizedBox(height: 4),
                             ] else if (badge != null) ...[

@@ -31,6 +31,7 @@ import '../../features/owner/presentation/pages/owner_menu_pages.dart';
 import '../../features/owner/presentation/pages/owner_option_pages.dart';
 import '../../features/owner/presentation/pages/owner_outlet_page.dart';
 import '../../features/owner/presentation/pages/owner_reports_page.dart';
+import '../../features/owner/presentation/pages/owner_stock_page.dart';
 import '../../features/owner/presentation/pages/owner_summary_page.dart';
 import '../../features/owner/presentation/widgets/owner_widgets.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
@@ -163,6 +164,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.ownerOptions,
         builder: (context, state) => const OwnerOptionsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ownerStock,
+        builder: (context, state) => const OwnerStockPage(),
       ),
       GoRoute(
         path: AppRoutes.ownerReportDetail,

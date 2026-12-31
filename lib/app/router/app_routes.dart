@@ -26,6 +26,7 @@ abstract final class AppRoutes {
   static const ownerOptionGroupEdit = '/owner/options/groups/:id/edit';
   static const ownerOptionNew = '/owner/options/new';
   static const ownerOptionEdit = '/owner/options/:id/edit';
+  static const ownerStock = '/owner/stock';
   static const ownerReports = '/owner/reports';
   static const ownerReportDetail = '/owner/reports/:id';
   static const ownerOutlet = '/owner/outlet';

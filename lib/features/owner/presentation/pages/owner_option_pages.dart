@@ -365,6 +365,7 @@ class _OwnerOptionsPageState extends ConsumerState<OwnerOptionsPage> {
                 for (final option in options) ...[
                   _OptionRow(
                     option: option,
+                    stockItem: snapshot.stockItemById(option.stockItemId),
                     groupName:
                         snapshot.groupById(option.groupId)?.name ?? 'Grup',
                     busy: _busyIds.contains(option.id),
@@ -500,6 +501,7 @@ class _GroupRow extends StatelessWidget {
 class _OptionRow extends StatelessWidget {
   const _OptionRow({
     required this.option,
+    required this.stockItem,
     required this.groupName,
     required this.busy,
     required this.canMoveUp,
@@ -512,6 +514,7 @@ class _OptionRow extends StatelessWidget {
   });
 
   final OwnerOption option;
+  final OwnerStockItem? stockItem;
   final String groupName;
   final bool busy;
   final bool canMoveUp;
@@ -621,6 +624,21 @@ class _OptionRow extends StatelessWidget {
                         const OwnerBadge(
                           label: 'Rekomendasi',
                           tone: OwnerBadgeTone.brand,
+                        ),
+                      if (stockItem != null)
+                        OwnerBadge(
+                          label: !stockItem!.trackStock
+                              ? 'Stok bersama · Tanpa lacak'
+                              : stockItem!.isOut
+                              ? 'Stok bersama · Habis'
+                              : 'Stok bersama · Sisa ${stockItem!.quantity}',
+                          tone: !stockItem!.trackStock
+                              ? OwnerBadgeTone.neutral
+                              : stockItem!.isOut
+                              ? OwnerBadgeTone.danger
+                              : stockItem!.isLow
+                              ? OwnerBadgeTone.brand
+                              : OwnerBadgeTone.success,
                         ),
                     ],
                   ),
@@ -891,9 +909,15 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
   final _maxQty = TextEditingController(text: '1');
   final _tag = TextEditingController();
   final _iconKey = TextEditingController();
+  final _stockName = TextEditingController();
+  final _stockQuantity = TextEditingController(text: '0');
+  final _stockLowThreshold = TextEditingController(text: '5');
   String? _groupId;
   bool _recommended = false;
   bool _active = true;
+  String _stockChoice = '__none';
+  bool _trackStock = false;
+  int? _expectedStockQuantity;
   bool _initialized = false;
   bool _saving = false;
   bool _submitAttempted = false;
@@ -907,6 +931,9 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
       _maxQty,
       _tag,
       _iconKey,
+      _stockName,
+      _stockQuantity,
+      _stockLowThreshold,
     ]) {
       controller.dispose();
     }
@@ -932,8 +959,20 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
       _iconKey.text = option.iconKey ?? '';
       _recommended = option.isRecommended;
       _active = option.isActive;
+      final stock = snapshot.stockItemById(option.stockItemId);
+      if (stock != null) {
+        _stockChoice = stock.id;
+        _stockName.text = stock.name;
+        _trackStock = stock.trackStock;
+        _stockQuantity.text = '${stock.quantity}';
+        _stockLowThreshold.text = '${stock.lowThreshold}';
+        _expectedStockQuantity = stock.quantity;
+      }
     } else if (snapshot.groups.isNotEmpty) {
       _groupId = snapshot.groups.first.id;
+      if (snapshot.groups.first.slug.startsWith('topping-')) {
+        _stockChoice = '__create';
+      }
     }
   }
 
@@ -961,6 +1000,23 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
               iconKey: _iconKey.text.trim(),
               isRecommended: _recommended,
               isActive: _active,
+              stockItemId:
+                  _stockChoice == '__none' || _stockChoice == '__create'
+                  ? null
+                  : _stockChoice,
+              updateStockLink: snapshot.stockSchemaAvailable,
+              createStockItem:
+                  snapshot.stockSchemaAvailable && _stockChoice == '__create',
+              stockName: _stockName.text.trim().isEmpty
+                  ? _name.text.trim()
+                  : _stockName.text.trim(),
+              trackStock:
+                  snapshot.stockSchemaAvailable && _stockChoice != '__none'
+                  ? _trackStock
+                  : null,
+              stockQuantity: parseOwnerInt(_stockQuantity.text) ?? 0,
+              stockLowThreshold: parseOwnerInt(_stockLowThreshold.text) ?? 5,
+              expectedStockQuantity: _expectedStockQuantity,
             ),
           );
       invalidateOwnerData(ref);
@@ -1104,6 +1160,108 @@ class _OwnerOptionFormPageState extends ConsumerState<OwnerOptionFormPage> {
                       value: _active,
                       onChanged: (value) => setState(() => _active = value),
                     ),
+                  ],
+                ),
+                SizedBox(height: context.spacing.lg),
+                OwnerFormSection(
+                  title: 'Stok topping bersama',
+                  subtitle:
+                      'Tautkan topping yang sama ke satu stok, misalnya '
+                      'Ceker di Prasmanan dan Topping Tambahan. Level '
+                      'pedas tidak perlu dilacak.',
+                  children: [
+                    if (!data.stockSchemaAvailable)
+                      const Text(
+                        'Stok belum aktif di database. Opsi tetap bisa '
+                        'disimpan; terapkan migrasi stok dulu untuk '
+                        'menautkan stok topping.',
+                      )
+                    else ...[
+                      OwnerDropdownField<String>(
+                        label: 'Stok bersama',
+                        value: _stockChoice,
+                        items: [
+                          '__none',
+                          '__create',
+                          ...data.stockItems.map((item) => item.id),
+                        ],
+                        labelFor: (value) => switch (value) {
+                          '__none' => 'Tanpa stok',
+                          '__create' => 'Buat stok topping baru',
+                          _ =>
+                            data.stockItemById(value)?.name ?? 'Stok topping',
+                        },
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() {
+                            _stockChoice = value;
+                            final stock = data.stockItemById(value);
+                            if (stock != null) {
+                              _stockName.text = stock.name;
+                              _trackStock = stock.trackStock;
+                              _stockQuantity.text = '${stock.quantity}';
+                              _stockLowThreshold.text = '${stock.lowThreshold}';
+                              _expectedStockQuantity = stock.quantity;
+                            } else if (value == '__create') {
+                              _stockName.text = _name.text.trim();
+                              _trackStock = false;
+                              _stockQuantity.text = '0';
+                              _stockLowThreshold.text = '5';
+                              _expectedStockQuantity = null;
+                            }
+                          });
+                        },
+                      ),
+                      if (_stockChoice != '__none') ...[
+                        SizedBox(height: context.spacing.md),
+                        OwnerTextField(
+                          controller: _stockName,
+                          label: 'Nama stok bersama',
+                          hintText: 'Contoh: Ceker',
+                          validator: (value) =>
+                              _stockChoice == '__create' &&
+                                  (value == null || value.trim().isEmpty)
+                              ? null
+                              : ownerCatalogNameValidator(
+                                  value,
+                                  'Nama stok bersama',
+                                ),
+                        ),
+                        SizedBox(height: context.spacing.md),
+                        OwnerSwitchTile(
+                          title: 'Lacak stok topping',
+                          subtitle:
+                              'Topping habis tidak bisa dipilih dan stok '
+                              'berkurang saat pesanan dibuat.',
+                          value: _trackStock,
+                          onChanged: (value) =>
+                              setState(() => _trackStock = value),
+                        ),
+                        SizedBox(height: context.spacing.md),
+                        OwnerTwoColumnFields(
+                          first: OwnerTextField(
+                            controller: _stockQuantity,
+                            label: 'Jumlah stok',
+                            keyboardType: TextInputType.number,
+                            validator: (value) => ownerIntValidator(
+                              value,
+                              label: 'Jumlah stok',
+                              min: 0,
+                            ),
+                          ),
+                          second: OwnerTextField(
+                            controller: _stockLowThreshold,
+                            label: 'Peringatan menipis',
+                            keyboardType: TextInputType.number,
+                            validator: (value) => ownerIntValidator(
+                              value,
+                              label: 'Peringatan menipis',
+                              min: 0,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ],
                 ),
               ],

@@ -423,6 +423,17 @@ class _OwnerMenuRow extends StatelessWidget {
                             label: 'Unggulan',
                             tone: OwnerBadgeTone.brand,
                           ),
+                        if (menu.trackStock)
+                          OwnerBadge(
+                            label: menu.isStockOut
+                                ? 'Stok porsi habis'
+                                : 'Stok porsi sisa ${menu.stockQuantity}',
+                            tone: menu.isStockOut
+                                ? OwnerBadgeTone.danger
+                                : menu.isStockLow
+                                ? OwnerBadgeTone.brand
+                                : OwnerBadgeTone.success,
+                          ),
                       ],
                     ),
                   ],
@@ -577,11 +588,15 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
   final _compareAtPrice = TextEditingController();
   final _badge = TextEditingController();
   final _cookTime = TextEditingController();
+  final _stockQuantity = TextEditingController(text: '0');
+  final _stockLowThreshold = TextEditingController(text: '5');
 
   String? _menuId;
   String? _categoryId;
   bool _available = true;
   bool _featured = false;
+  bool _trackStock = false;
+  int? _expectedStockQuantity;
   bool _initialized = false;
   bool _saving = false;
   bool _submitAttempted = false;
@@ -607,6 +622,8 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       _compareAtPrice,
       _badge,
       _cookTime,
+      _stockQuantity,
+      _stockLowThreshold,
     ]) {
       controller.dispose();
     }
@@ -628,6 +645,10 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
       _cookTime.text = menu.cookTimeMinutes?.toString() ?? '';
       _available = menu.isAvailable;
       _featured = menu.isFeatured;
+      _trackStock = menu.trackStock;
+      _stockQuantity.text = '${menu.stockQuantity}';
+      _stockLowThreshold.text = '${menu.stockLowThreshold}';
+      _expectedStockQuantity = menu.stockQuantity;
       _selectedGroupIds.addAll(
         snapshot.menuGroupLinks
             .where((link) => link.menuId == menu.id)
@@ -734,6 +755,14 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
               cookTimeMinutes: parseOwnerInt(_cookTime.text),
               isAvailable: _available,
               isFeatured: _featured,
+              trackStock: snapshot.stockSchemaAvailable ? _trackStock : null,
+              stockQuantity: snapshot.stockSchemaAvailable
+                  ? parseOwnerInt(_stockQuantity.text) ?? 0
+                  : null,
+              stockLowThreshold: snapshot.stockSchemaAvailable
+                  ? parseOwnerInt(_stockLowThreshold.text) ?? 5
+                  : null,
+              expectedStockQuantity: _expectedStockQuantity,
             ),
             groupIds: {..._selectedGroupIds},
             optionIds: {..._selectedOptionIds},
@@ -920,6 +949,55 @@ class _OwnerMenuFormPageState extends ConsumerState<OwnerMenuFormPage> {
                       value: _featured,
                       onChanged: (value) => setState(() => _featured = value),
                     ),
+                  ],
+                ),
+                SizedBox(height: context.spacing.lg),
+                OwnerFormSection(
+                  title: 'Stok porsi tetap',
+                  subtitle:
+                      'Hanya untuk menu paket tetap. Seblak Prasmanan '
+                      'biarkan mati, stoknya diatur lewat topping.',
+                  children: [
+                    if (!data.stockSchemaAvailable)
+                      const Text(
+                        'Stok belum aktif di database. Menu tetap bisa '
+                        'disimpan; terapkan migrasi stok dulu untuk '
+                        'mengaktifkan lacak stok.',
+                      )
+                    else ...[
+                      OwnerSwitchTile(
+                        title: 'Lacak stok porsi',
+                        subtitle:
+                            'Menu habis otomatis saat stok nol dan '
+                            'berkurang saat pesanan dibuat.',
+                        value: _trackStock,
+                        onChanged: (value) =>
+                            setState(() => _trackStock = value),
+                      ),
+                      SizedBox(height: context.spacing.md),
+                      OwnerTwoColumnFields(
+                        first: OwnerTextField(
+                          controller: _stockQuantity,
+                          label: 'Jumlah stok',
+                          keyboardType: TextInputType.number,
+                          validator: (value) => ownerIntValidator(
+                            value,
+                            label: 'Jumlah stok',
+                            min: 0,
+                          ),
+                        ),
+                        second: OwnerTextField(
+                          controller: _stockLowThreshold,
+                          label: 'Peringatan menipis',
+                          keyboardType: TextInputType.number,
+                          validator: (value) => ownerIntValidator(
+                            value,
+                            label: 'Peringatan menipis',
+                            min: 0,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 SizedBox(height: context.spacing.lg),

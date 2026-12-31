@@ -23,6 +23,11 @@ class CatalogOption {
     this.nameOverride,
     this.descriptionOverride,
     this.priceDeltaOverride,
+    this.stockItemId,
+    this.stockName,
+    this.trackStock = false,
+    this.stockQuantity = 0,
+    this.stockLowThreshold = 5,
   });
 
   final String id;
@@ -44,8 +49,20 @@ class CatalogOption {
   final String? nameOverride;
   final String? descriptionOverride;
   final int? priceDeltaOverride;
+  final String? stockItemId;
+  final String? stockName;
+  final bool trackStock;
+  final int stockQuantity;
+  final int stockLowThreshold;
 
   int get effectivePrice => priceDeltaOverride ?? priceDelta;
+
+  bool get isStockOut => trackStock && stockQuantity <= 0;
+  String? get stockLabel {
+    if (!trackStock) return null;
+    if (stockQuantity <= 0) return 'Habis';
+    return 'Sisa $stockQuantity';
+  }
 
   String get displayName => nameOverride ?? name;
 

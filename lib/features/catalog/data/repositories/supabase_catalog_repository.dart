@@ -11,20 +11,33 @@ import '../models/catalog_dto.dart';
 class SupabaseCatalogRepository implements CatalogRepository {
   static const _categoryColumns = 'id, slug, name, sort_order';
 
-  static const _menuColumns =
+  static const _legacyMenuColumns =
       'id, slug, name, description, category_id, base_price, '
       'compare_at_price, image_url, badge, cook_time_minutes, '
       'is_available, is_featured, sort_order';
 
+  static const _menuColumns =
+      '$_legacyMenuColumns, track_stock, stock_quantity, '
+      'stock_low_threshold';
+
   static const _menuOptionLinkColumns =
       'menu_id, options!inner(slug, is_active, option_groups!inner(slug))';
+
+  static const _legacyMenuDetailColumns =
+      '$_legacyMenuColumns, menu_options('
+      'sort_order, price_delta_override, name_override, description_override, '
+      'options!inner('
+      'id, group_id, slug, name, description, price_delta, icon_key, tag, '
+      'is_recommended, max_qty, sort_order, is_active, '
+      'option_groups!inner(id, slug, name, type, sort_order)))';
 
   static const _menuDetailColumns =
       '$_menuColumns, menu_options('
       'sort_order, price_delta_override, name_override, description_override, '
       'options!inner('
       'id, group_id, slug, name, description, price_delta, icon_key, tag, '
-      'is_recommended, max_qty, sort_order, is_active, '
+      'is_recommended, max_qty, sort_order, is_active, stock_item_id, '
+      'stock_items(id, name, track_stock, quantity, low_threshold), '
       'option_groups!inner(id, slug, name, type, sort_order)))';
 
   @override
@@ -36,10 +49,16 @@ class SupabaseCatalogRepository implements CatalogRepository {
           .eq('is_active', true)
           .order('sort_order');
 
-      final menuRows = await supabaseClient
-          .from('menus')
-          .select(_menuColumns)
-          .order('sort_order');
+      final menuRows = await _withStockFallback(
+        () => supabaseClient
+            .from('menus')
+            .select(_menuColumns)
+            .order('sort_order'),
+        () => supabaseClient
+            .from('menus')
+            .select(_legacyMenuColumns)
+            .order('sort_order'),
+      );
 
       final linkRows = await supabaseClient
           .from('menu_options')
@@ -126,13 +145,48 @@ class SupabaseCatalogRepository implements CatalogRepository {
   @override
   Future<MenuDetail?> fetchMenuBySlug(String slug) {
     return _guard(() async {
-      final row = await supabaseClient
-          .from('menus')
-          .select(_menuDetailColumns)
-          .eq('slug', slug)
-          .maybeSingle();
+      final row = await _withStockFallback(
+        () => supabaseClient
+            .from('menus')
+            .select(_menuDetailColumns)
+            .eq('slug', slug)
+            .maybeSingle(),
+        () => supabaseClient
+            .from('menus')
+            .select(_legacyMenuDetailColumns)
+            .eq('slug', slug)
+            .maybeSingle(),
+      );
       return row == null ? null : MenuDetailDto.fromRow(row).toEntity();
     });
+  }
+
+  /// Sebelum migrasi stok diterapkan, katalog tetap bisa dibaca dengan
+  /// kolom lama dan semua stok dianggap tidak dilacak. Hanya error skema
+  /// stok yang dikenal yang memicu fallback; error lain tetap dilempar.
+  Future<T> _withStockFallback<T>(
+    Future<T> Function() withStock,
+    Future<T> Function() legacy,
+  ) async {
+    try {
+      return await withStock();
+    } on PostgrestException catch (error) {
+      if (!_isMissingStockSchema(error)) rethrow;
+      return legacy();
+    }
+  }
+
+  bool _isMissingStockSchema(PostgrestException error) {
+    final text = '${error.code} ${error.message} ${error.details}'
+        .toLowerCase();
+    return (error.code == '42703' ||
+            error.code == 'PGRST200' ||
+            error.code == 'PGRST204') &&
+        (text.contains('track_stock') ||
+            text.contains('stock_quantity') ||
+            text.contains('stock_low_threshold') ||
+            text.contains('stock_item_id') ||
+            text.contains('stock_items'));
   }
 
   int _categoryOrder(List<CategoryDto> categories, String categoryId) {

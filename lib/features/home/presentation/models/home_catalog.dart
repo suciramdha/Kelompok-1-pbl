@@ -86,7 +86,8 @@ class HomeCatalog {
       spiceLevel: summary.maxSpiceLevel,
       spiceLabel: spiceLabelFor(summary.spiceLevels),
       badge: menu.badge,
-      isAvailable: menu.isAvailable,
+      isAvailable: menu.isEffectivelyAvailable,
+      stockLabel: menu.stockLabel,
       isCustomizable: summary.isCustomizable,
     );
   }

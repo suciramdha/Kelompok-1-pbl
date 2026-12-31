@@ -147,6 +147,13 @@ AppFailure? checkoutFailureForServerMessage(String message) {
       'Ada pilihan menu yang sedang tidak tersedia. Periksa kembali '
       'keranjangmu.',
     ),
+    'menu_stock_insufficient' => const CheckoutFailed(
+      'Stok menu di keranjang tidak cukup. Kurangi jumlahnya atau hapus '
+      'menu tersebut lalu coba lagi.',
+    ),
+    'topping_stock_insufficient' => const CheckoutFailed(
+      'Stok topping tidak cukup. Ubah pilihan topping lalu coba lagi.',
+    ),
     'invalid_option_quantity' => const CheckoutFailed(
       'Jumlah pilihan menu tidak valid. Periksa kembali keranjangmu.',
     ),

@@ -73,6 +73,15 @@ class FeaturedCard extends StatelessWidget {
                   right: 12,
                   top: 12,
                   child: AppBadge(label: 'Habis', tone: AppBadgeTone.danger),
+                )
+              else if (dish.stockLabel != null)
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: AppBadge(
+                    label: dish.stockLabel!,
+                    tone: AppBadgeTone.secondary,
+                  ),
                 ),
             ],
           ),

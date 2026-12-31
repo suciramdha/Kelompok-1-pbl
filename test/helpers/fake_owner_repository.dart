@@ -66,6 +66,9 @@ OwnerSnapshot fakeOwnerSnapshot() {
         isAvailable: true,
         isFeatured: false,
         sortOrder: 10,
+        trackStock: true,
+        stockQuantity: 8,
+        stockLowThreshold: 5,
       ),
     ],
     groups: [
@@ -114,6 +117,7 @@ OwnerSnapshot fakeOwnerSnapshot() {
         sortOrder: 10,
         isActive: true,
         tag: 'Favorit',
+        stockItemId: 'stock-telur',
       ),
       OwnerOption(
         id: 'option-off',
@@ -155,6 +159,22 @@ OwnerSnapshot fakeOwnerSnapshot() {
         menuId: 'menu-1',
         optionId: 'option-off',
         sortOrder: 30,
+      ),
+    ],
+    stockItems: [
+      OwnerStockItem(
+        id: 'stock-telur',
+        name: 'Telur',
+        trackStock: true,
+        quantity: 3,
+        lowThreshold: 5,
+      ),
+      OwnerStockItem(
+        id: 'stock-ceker',
+        name: 'Ceker',
+        trackStock: false,
+        quantity: 0,
+        lowThreshold: 5,
       ),
     ],
     outlet: OwnerOutlet(
@@ -281,6 +301,8 @@ class FakeOwnerRepository implements OwnerRepository {
       options: [...source.options],
       menuGroupLinks: [...source.menuGroupLinks],
       menuOptionLinks: [...source.menuOptionLinks],
+      stockItems: [...source.stockItems],
+      stockSchemaAvailable: source.stockSchemaAvailable,
       outlet: source.outlet,
     );
   }
@@ -472,6 +494,10 @@ class FakeOwnerRepository implements OwnerRepository {
       cookTimeMinutes: input.cookTimeMinutes,
       isAvailable: input.isAvailable,
       isFeatured: input.isFeatured,
+      trackStock: input.trackStock ?? existing?.trackStock ?? false,
+      stockQuantity: input.stockQuantity ?? existing?.stockQuantity ?? 0,
+      stockLowThreshold:
+          input.stockLowThreshold ?? existing?.stockLowThreshold ?? 5,
       sortOrder: existing != null && existing.categoryId == input.categoryId
           ? existing.sortOrder
           : _nextSortOrder(
@@ -537,6 +563,9 @@ class FakeOwnerRepository implements OwnerRepository {
         cookTimeMinutes: existing.cookTimeMinutes,
         isAvailable: existing.isAvailable,
         isFeatured: existing.isFeatured,
+        trackStock: existing.trackStock,
+        stockQuantity: existing.stockQuantity,
+        stockLowThreshold: existing.stockLowThreshold,
         sortOrder: (index + 1) * 10,
       );
     }
@@ -610,6 +639,33 @@ class FakeOwnerRepository implements OwnerRepository {
       if (option.id == id) existing = option;
     }
     final parentGroup = snapshot.groupById(input.groupId);
+    var stockItemId = input.updateStockLink
+        ? input.stockItemId
+        : existing?.stockItemId;
+    if (input.createStockItem) {
+      stockItemId = await saveToppingStock(
+        OwnerStockInput(
+          name: input.stockName ?? input.name,
+          trackStock: input.trackStock ?? false,
+          quantity: input.stockQuantity ?? 0,
+          lowThreshold: input.stockLowThreshold ?? 5,
+        ),
+      );
+    } else if (stockItemId != null && input.trackStock != null) {
+      final stock = snapshot.stockItemById(stockItemId);
+      if (stock != null) {
+        await saveToppingStock(
+          OwnerStockInput(
+            id: stock.id,
+            name: input.stockName ?? stock.name,
+            trackStock: input.trackStock!,
+            quantity: input.stockQuantity ?? stock.quantity,
+            lowThreshold: input.stockLowThreshold ?? stock.lowThreshold,
+            expectedQuantity: input.expectedStockQuantity,
+          ),
+        );
+      }
+    }
     final option = OwnerOption(
       id: id,
       groupId: input.groupId,
@@ -638,6 +694,7 @@ class FakeOwnerRepository implements OwnerRepository {
           ),
       isActive: input.isActive,
       tag: input.tag,
+      stockItemId: stockItemId,
     );
     if (existing == null) {
       snapshot.options.add(option);
@@ -674,6 +731,7 @@ class FakeOwnerRepository implements OwnerRepository {
         sortOrder: (index + 1) * 10,
         isActive: existing.isActive,
         tag: existing.tag,
+        stockItemId: existing.stockItemId,
       );
     }
   }
@@ -681,6 +739,108 @@ class FakeOwnerRepository implements OwnerRepository {
   @override
   Future<void> deleteOption(String id) async {
     actions.add('deleteOption:$id');
+  }
+
+  @override
+  Future<void> adjustMenuStock(String id, int delta) async {
+    actions.add('adjustMenuStock:$id:$delta');
+    final menu = snapshot.menuById(id);
+    if (menu == null || !menu.trackStock || menu.stockQuantity + delta < 0) {
+      throw const ValidationFailed();
+    }
+    snapshot.menus[snapshot.menus.indexOf(menu)] = OwnerMenu(
+      id: menu.id,
+      slug: menu.slug,
+      name: menu.name,
+      description: menu.description,
+      categoryId: menu.categoryId,
+      basePrice: menu.basePrice,
+      compareAtPrice: menu.compareAtPrice,
+      imageUrl: menu.imageUrl,
+      badge: menu.badge,
+      cookTimeMinutes: menu.cookTimeMinutes,
+      isAvailable: menu.isAvailable,
+      isFeatured: menu.isFeatured,
+      trackStock: menu.trackStock,
+      stockQuantity: menu.stockQuantity + delta,
+      stockLowThreshold: menu.stockLowThreshold,
+      sortOrder: menu.sortOrder,
+    );
+  }
+
+  @override
+  Future<void> adjustToppingStock(String id, int delta) async {
+    actions.add('adjustToppingStock:$id:$delta');
+    final item = snapshot.stockItemById(id);
+    if (item == null || !item.trackStock || item.quantity + delta < 0) {
+      throw const ValidationFailed();
+    }
+    snapshot.stockItems[snapshot.stockItems.indexOf(item)] = OwnerStockItem(
+      id: item.id,
+      name: item.name,
+      trackStock: item.trackStock,
+      quantity: item.quantity + delta,
+      lowThreshold: item.lowThreshold,
+    );
+  }
+
+  @override
+  Future<String> saveToppingStock(OwnerStockInput input) async {
+    actions.add('saveToppingStock');
+    final id = input.id ?? 'stock-new-${_nextId++}';
+    final existing = snapshot.stockItemById(id);
+    if (input.expectedQuantity != null &&
+        existing != null &&
+        existing.quantity != input.expectedQuantity) {
+      throw const ConcurrentDataConflict();
+    }
+    final item = OwnerStockItem(
+      id: id,
+      name: input.name.trim(),
+      trackStock: input.trackStock,
+      quantity: input.quantity,
+      lowThreshold: input.lowThreshold,
+    );
+    if (existing == null) {
+      snapshot.stockItems.add(item);
+    } else {
+      snapshot.stockItems[snapshot.stockItems.indexOf(existing)] = item;
+    }
+    return id;
+  }
+
+  @override
+  Future<void> saveMenuStock({
+    required String menuId,
+    required bool trackStock,
+    required int quantity,
+    required int lowThreshold,
+    int? expectedQuantity,
+  }) async {
+    actions.add('saveMenuStock:$menuId');
+    final menu = snapshot.menuById(menuId);
+    if (menu == null) throw const NotFound();
+    if (expectedQuantity != null && menu.stockQuantity != expectedQuantity) {
+      throw const ConcurrentDataConflict();
+    }
+    snapshot.menus[snapshot.menus.indexOf(menu)] = OwnerMenu(
+      id: menu.id,
+      slug: menu.slug,
+      name: menu.name,
+      description: menu.description,
+      categoryId: menu.categoryId,
+      basePrice: menu.basePrice,
+      compareAtPrice: menu.compareAtPrice,
+      imageUrl: menu.imageUrl,
+      badge: menu.badge,
+      cookTimeMinutes: menu.cookTimeMinutes,
+      isAvailable: menu.isAvailable,
+      isFeatured: menu.isFeatured,
+      trackStock: trackStock,
+      stockQuantity: quantity,
+      stockLowThreshold: lowThreshold,
+      sortOrder: menu.sortOrder,
+    );
   }
 
   @override

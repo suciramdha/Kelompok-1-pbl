@@ -13,6 +13,9 @@ class CatalogMenu {
     this.imageUrl,
     this.badge,
     this.cookTimeMinutes,
+    this.trackStock = false,
+    this.stockQuantity = 0,
+    this.stockLowThreshold = 5,
   });
 
   final String id;
@@ -28,4 +31,15 @@ class CatalogMenu {
   final String? imageUrl;
   final String? badge;
   final int? cookTimeMinutes;
+  final bool trackStock;
+  final int stockQuantity;
+  final int stockLowThreshold;
+
+  bool get isStockOut => trackStock && stockQuantity <= 0;
+  bool get isEffectivelyAvailable => isAvailable && !isStockOut;
+  String? get stockLabel {
+    if (!trackStock) return null;
+    if (stockQuantity <= 0) return 'Habis';
+    return 'Sisa $stockQuantity';
+  }
 }
