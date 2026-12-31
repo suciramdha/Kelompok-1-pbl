@@ -157,6 +157,13 @@ AppFailure? checkoutFailureForServerMessage(String message) {
     'invalid_option_quantity' => const CheckoutFailed(
       'Jumlah pilihan menu tidak valid. Periksa kembali keranjangmu.',
     ),
+    'checkout_idempotency_conflict' => const CheckoutFailed(
+      'Checkout ini sudah pernah dikirim dengan isi berbeda. Periksa '
+      'pesananmu sebelum mencoba lagi.',
+    ),
+    'client_request_id_required' => const CheckoutFailed(
+      'Checkout belum bisa diproses. Muat ulang halaman lalu coba lagi.',
+    ),
     _ => null,
   };
 }

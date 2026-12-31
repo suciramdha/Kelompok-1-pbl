@@ -328,7 +328,9 @@ class _CartPageState extends ConsumerState<CartPage> {
       final paymentMethodId =
           ref.read(cartProvider).value?.paymentMethodId ??
           cartDefaultPaymentMethodId;
-      final orderNumber = await ref.read(cartProvider.notifier).checkout();
+      final orderNumber = await ref
+          .read(cartProvider.notifier)
+          .checkout(phone: phone);
       ref.invalidate(ordersProvider);
       if (!mounted) return;
       if (paymentMethodId == 'qris') {

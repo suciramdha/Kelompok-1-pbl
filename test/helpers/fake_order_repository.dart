@@ -2,6 +2,8 @@
 import 'dart:async';
 
 import 'package:lokuak/core/errors/app_failure.dart';
+import 'package:lokuak/features/orders/domain/entities/checkout_idempotency.dart';
+import 'package:lokuak/features/orders/domain/entities/checkout_order_result.dart';
 import 'package:lokuak/features/orders/domain/entities/order_item_selection.dart';
 import 'package:lokuak/features/orders/domain/entities/order_status_change.dart';
 import 'package:lokuak/features/orders/domain/entities/placed_order.dart';
@@ -20,6 +22,21 @@ class FakeOrderRepository implements OrderRepository {
   String? lastFulfillment;
   String? lastAddressId;
   String? lastPaymentMethod;
+  final List<String> createClientRequestIds = [];
+  final Map<String, ({String signature, String orderNumber})>
+  _idempotentOrders = {};
+
+  /// Error yang dilempar pada create berikutnya, lalu dibersihkan.
+  Object? nextCreateError;
+
+  /// Bila true, pesanan dicatat dulu baru error dilempar: meniru respons
+  /// hilang sesudah server sebenarnya membuat pesanan.
+  bool throwAfterRecording = false;
+
+  /// Gerbang untuk menahan createOrder saat test guard bersamaan.
+  Completer<void>? createGate;
+
+  bool idempotencyApplied = true;
 
   PlacedOrder _find(String orderId) {
     for (final order in _orders) {
@@ -62,22 +79,59 @@ class FakeOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<String> createOrder({
+  Future<CheckoutOrderResult> createOrder({
     required List<OrderItemSelection> items,
     required String fulfillment,
     required String paymentMethod,
+    required String clientRequestId,
     String? addressId,
     String? note,
   }) async {
     createCalls += 1;
+    createClientRequestIds.add(clientRequestId);
     lastFulfillment = fulfillment;
     lastAddressId = addressId;
     lastPaymentMethod = paymentMethod;
-    final orderNumber = 'SLK-TEST-${createCalls.toString().padLeft(3, '0')}';
+    final gate = createGate;
+    if (gate != null) await gate.future;
+
+    final signature = checkoutRequestSignature(
+      items: items,
+      fulfillment: fulfillment,
+      paymentMethod: paymentMethod,
+      addressId: addressId,
+      note: note,
+    );
+    final existing = _idempotentOrders[clientRequestId];
+    if (existing != null) {
+      if (existing.signature != signature) {
+        throw const CheckoutFailed(
+          'Checkout ini sudah pernah dikirim dengan isi berbeda. Periksa '
+          'pesananmu sebelum mencoba lagi.',
+        );
+      }
+      return CheckoutOrderResult(
+        orderNumber: existing.orderNumber,
+        idempotencyApplied: idempotencyApplied,
+      );
+    }
+
+    final error = nextCreateError;
+    if (error != null && !throwAfterRecording) {
+      nextCreateError = null;
+      throw error;
+    }
+
+    final orderNumber =
+        'SLK-TEST-${(_orders.length + 1).toString().padLeft(3, '0')}';
+    _idempotentOrders[clientRequestId] = (
+      signature: signature,
+      orderNumber: orderNumber,
+    );
     _orders.insert(
       0,
       PlacedOrder(
-        id: 'uuid-created-$createCalls',
+        id: 'uuid-created-${_orders.length + 1}',
         orderNumber: orderNumber,
         status: 'confirmed',
         paymentStatus: 'unpaid',
@@ -92,7 +146,15 @@ class FakeOrderRepository implements OrderRepository {
         updatedAt: DateTime(2026, 12, 9),
       ),
     );
-    return orderNumber;
+    if (error != null && throwAfterRecording) {
+      nextCreateError = null;
+      throwAfterRecording = false;
+      throw error;
+    }
+    return CheckoutOrderResult(
+      orderNumber: orderNumber,
+      idempotencyApplied: idempotencyApplied,
+    );
   }
 
   @override

@@ -20,6 +20,8 @@ void main() {
       'invalid_option_quantity',
       'menu_stock_insufficient',
       'topping_stock_insufficient',
+      'checkout_idempotency_conflict',
+      'client_request_id_required',
     ];
 
     for (final message in messages) {

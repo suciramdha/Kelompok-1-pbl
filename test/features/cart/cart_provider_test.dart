@@ -19,11 +19,17 @@ import '../../helpers/fake_order_repository.dart';
 ProviderContainer _container(
   FakeCartRepository repository, {
   FakeOrderRepository? orders,
+  List<String>? requestIds,
 }) {
+  var requestIdIndex = 0;
   final container = ProviderContainer.test(
     overrides: [
       cartRepositoryProvider.overrideWithValue(repository),
       if (orders != null) orderRepositoryProvider.overrideWithValue(orders),
+      if (requestIds != null)
+        checkoutRequestIdGeneratorProvider.overrideWithValue(
+          () => requestIds[requestIdIndex++],
+        ),
       sessionProvider.overrideWithValue(
         const AuthSession(id: 'test-user', role: UserRole.user),
       ),
@@ -504,4 +510,122 @@ void main() {
     await expectLater(notifier.checkout(), throwsA(isA<CheckoutFailed>()));
     expect(orders.createCalls, 0);
   });
+
+  test('checkout bersamaan di provider bergabung ke satu request', () async {
+    final repository = FakeCartRepository(basePrices: {'seblak': 10000});
+    final orders = FakeOrderRepository()..createGate = Completer<void>();
+    final container = _container(
+      repository,
+      orders: orders,
+      requestIds: ['key-1', 'key-2'],
+    );
+    final notifier = await _load(container);
+    await notifier.addItem(menuId: 'seblak', quantity: 1);
+
+    final first = notifier.checkout(phone: '081234567890');
+    final second = notifier.checkout(phone: '081234567890');
+    await pumpEventQueue();
+    expect(orders.createCalls, 1);
+    expect(orders.createClientRequestIds, ['key-1']);
+
+    orders.createGate!.complete();
+    expect(await first, await second);
+    expect(orders.createCalls, 1);
+    expect(notifier.lastCheckoutIdempotencyApplied, isTrue);
+  });
+
+  test(
+    'respons hilang lalu retry isi sama memakai kunci dan pesanan sama',
+    () async {
+      final repository = FakeCartRepository(basePrices: {'seblak': 10000});
+      final orders = FakeOrderRepository()
+        ..nextCreateError = const NetworkFailure()
+        ..throwAfterRecording = true;
+      final container = _container(
+        repository,
+        orders: orders,
+        requestIds: ['key-1', 'key-2'],
+      );
+      final notifier = await _load(container);
+      await notifier.addItem(menuId: 'seblak', quantity: 1);
+
+      await expectLater(
+        notifier.checkout(phone: '081234567890'),
+        throwsA(isA<NetworkFailure>()),
+      );
+      final orderNumber = await notifier.checkout(phone: '081234567890');
+
+      expect(orderNumber, 'SLK-TEST-001');
+      expect(orders.createCalls, 2);
+      expect(orders.createClientRequestIds, ['key-1', 'key-1']);
+      expect(await orders.listOrders(), hasLength(1));
+    },
+  );
+
+  test('isi berubah sesudah hasil tidak pasti mengganti kunci', () async {
+    final repository = FakeCartRepository(basePrices: {'seblak': 10000});
+    final orders = FakeOrderRepository()
+      ..nextCreateError = const NetworkFailure();
+    final container = _container(
+      repository,
+      orders: orders,
+      requestIds: ['key-1', 'key-2'],
+    );
+    final notifier = await _load(container);
+    await notifier.addItem(menuId: 'seblak', quantity: 1);
+    await expectLater(
+      notifier.checkout(phone: '081234567890'),
+      throwsA(isA<NetworkFailure>()),
+    );
+
+    final id = container.read(cartProvider).value!.items.single.id;
+    await notifier.setQuantity(id, 2);
+    await notifier.checkout(phone: '081234567890');
+
+    expect(orders.createClientRequestIds, ['key-1', 'key-2']);
+  });
+
+  test('penolakan bisnis membuang kunci untuk percobaan berikutnya', () async {
+    final repository = FakeCartRepository(basePrices: {'seblak': 10000});
+    final orders = FakeOrderRepository()
+      ..nextCreateError = checkoutFailureForServerMessage(
+        'menu_stock_insufficient',
+      );
+    final container = _container(
+      repository,
+      orders: orders,
+      requestIds: ['key-1', 'key-2'],
+    );
+    final notifier = await _load(container);
+    await notifier.addItem(menuId: 'seblak', quantity: 1);
+
+    await expectLater(
+      notifier.checkout(phone: '081234567890'),
+      throwsA(isA<CheckoutFailed>()),
+    );
+    await notifier.checkout(phone: '081234567890');
+
+    expect(orders.createClientRequestIds, ['key-1', 'key-2']);
+  });
+
+  test(
+    'sukses membuang kunci dan hasil RPC lama tidak diklaim idempoten',
+    () async {
+      final repository = FakeCartRepository(basePrices: {'seblak': 10000});
+      final orders = FakeOrderRepository()..idempotencyApplied = false;
+      final container = _container(
+        repository,
+        orders: orders,
+        requestIds: ['key-1', 'key-2'],
+      );
+      final notifier = await _load(container);
+      await notifier.addItem(menuId: 'seblak', quantity: 1);
+
+      await notifier.checkout(phone: '081234567890');
+      expect(notifier.lastCheckoutIdempotencyApplied, isFalse);
+      await notifier.checkout(phone: '081234567890');
+
+      expect(orders.createClientRequestIds, ['key-1', 'key-2']);
+    },
+  );
 }

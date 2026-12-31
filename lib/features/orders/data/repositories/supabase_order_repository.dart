@@ -4,12 +4,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/supabase/supabase_client.dart';
+import '../../domain/entities/checkout_order_result.dart';
 import '../../domain/entities/order_item_selection.dart';
 import '../../domain/entities/placed_order.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../models/order_dto.dart';
 
+typedef OrderRpcCaller = Future<dynamic> Function(
+  String function,
+  Map<String, dynamic> params,
+);
+
 class SupabaseOrderRepository implements OrderRepository {
+  SupabaseOrderRepository({this._rpcCaller, this._currentUserId});
+
+  final OrderRpcCaller? _rpcCaller;
+  final String? Function()? _currentUserId;
+
   static const _orderColumns =
       'id, order_number, status, payment_status, payment_method, '
       'fulfillment, note, subtotal, delivery_fee, service_fee, total, '
@@ -33,10 +44,11 @@ class SupabaseOrderRepository implements OrderRepository {
   static const _listColumns = '$_orderColumns, order_items($_itemColumns)';
 
   @override
-  Future<String> createOrder({
+  Future<CheckoutOrderResult> createOrder({
     required List<OrderItemSelection> items,
     required String fulfillment,
     required String paymentMethod,
+    required String clientRequestId,
     String? addressId,
     String? note,
   }) {
@@ -49,33 +61,82 @@ class SupabaseOrderRepository implements OrderRepository {
       if (paymentMethod != 'qris' && paymentMethod != 'cash') {
         throw const ValidationFailed();
       }
-
-      final result = await supabaseClient.rpc(
-        'create_order',
-        params: {
-          'p_items': [
-            for (final item in items)
-              {
-                'menu_id': item.menuId,
-                'quantity': item.quantity,
-                'note': item.note,
-                'options': [
-                  for (final option in item.options)
-                    {'option_id': option.optionId, 'quantity': option.quantity},
-                ],
-              },
-          ],
-          'p_fulfillment': fulfillment,
-          'p_payment_method': paymentMethod,
-          'p_address_id': addressId,
-          'p_note': _nullIfEmpty(note),
-        },
-      );
-      if (result is! String || result.trim().isEmpty) {
-        throw const UnknownFailure();
+      if (clientRequestId.trim().isEmpty) {
+        throw const ValidationFailed();
       }
-      return result;
+
+      final params = <String, dynamic>{
+        'p_items': [
+          for (final item in items)
+            {
+              'menu_id': item.menuId,
+              'quantity': item.quantity,
+              'note': _nullIfEmpty(item.note),
+              'options': [
+                for (final option in item.options)
+                  {'option_id': option.optionId, 'quantity': option.quantity},
+              ],
+            },
+        ],
+        'p_fulfillment': fulfillment,
+        'p_payment_method': paymentMethod,
+        'p_address_id': addressId,
+        'p_note': _nullIfEmpty(note),
+      };
+
+      try {
+        final result = await _rpc('create_order', {
+          ...params,
+          'p_client_request_id': clientRequestId,
+        });
+        return CheckoutOrderResult(
+          orderNumber: _orderNumber(result),
+          idempotencyApplied: true,
+        );
+      } on PostgrestException catch (error) {
+        // Kompatibilitas sebelum migrasi idempotency diterapkan: hanya
+        // error yang membuktikan signature RPC baru belum ada yang boleh
+        // jatuh ke RPC lama. Error bisnis/jaringan tidak pernah diulang
+        // diam-diam karena request pertama mungkin sudah sampai server.
+        if (!_isMissingIdempotentCreateOrder(error)) rethrow;
+        final result = await _rpc('create_order', params);
+        return CheckoutOrderResult(
+          orderNumber: _orderNumber(result),
+          idempotencyApplied: false,
+        );
+      }
     });
+  }
+
+  Future<dynamic> _rpc(String function, Map<String, dynamic> params) {
+    final caller = _rpcCaller;
+    if (caller != null) return caller(function, params);
+    return supabaseClient.rpc(function, params: params);
+  }
+
+  String _orderNumber(dynamic result) {
+    if (result is! String || result.trim().isEmpty) {
+      throw const UnknownFailure();
+    }
+    return result;
+  }
+
+  bool _isMissingIdempotentCreateOrder(PostgrestException error) {
+    final message = error.message.toLowerCase();
+    final details = error.details?.toString().toLowerCase() ?? '';
+    final hint = error.hint?.toString().toLowerCase() ?? '';
+    final text = '$message $details $hint';
+    final mentionsNewSignature =
+        text.contains('p_client_request_id') ||
+        (text.contains('create_order') &&
+            (text.contains('could not find') ||
+                text.contains('does not exist') ||
+                text.contains('schema cache')));
+    return mentionsNewSignature &&
+        (error.code == 'PGRST202' ||
+            error.code == '42883' ||
+            text.contains('could not find') ||
+            text.contains('does not exist'));
   }
 
   @override
@@ -178,9 +239,10 @@ class SupabaseOrderRepository implements OrderRepository {
   }
 
   String _requireUserId() {
-    final user = supabaseClient.auth.currentUser;
-    if (user == null) throw const AuthRequired();
-    return user.id;
+    final userId =
+        _currentUserId?.call() ?? supabaseClient.auth.currentUser?.id;
+    if (userId == null) throw const AuthRequired();
+    return userId;
   }
 
   String? _nullIfEmpty(String? value) {

@@ -1,3 +1,4 @@
+import '../entities/checkout_order_result.dart';
 import '../entities/order_item_selection.dart';
 import '../entities/placed_order.dart';
 
@@ -6,11 +7,17 @@ import '../entities/placed_order.dart';
 /// Seluruh nominal berasal dari server lewat RPC `create_order`; client
 /// tidak pernah mengirim nominal final.
 abstract interface class OrderRepository {
-  /// Membuat pesanan dari item keranjang dan mengembalikan `order_number`.
-  Future<String> createOrder({
+  /// Membuat pesanan dari item keranjang.
+  ///
+  /// [clientRequestId] mewakili satu niat checkout. Retry dengan kunci dan
+  /// isi yang sama harus mengembalikan pesanan lama, bukan membuat pesanan
+  /// baru. Hasil menandai apakah server benar-benar menerapkan
+  /// idempotency atau client memakai RPC lama sebelum migrasi.
+  Future<CheckoutOrderResult> createOrder({
     required List<OrderItemSelection> items,
     required String fulfillment,
     required String paymentMethod,
+    required String clientRequestId,
     String? addressId,
     String? note,
   });

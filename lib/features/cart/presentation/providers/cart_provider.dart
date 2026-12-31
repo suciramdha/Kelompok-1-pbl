@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_failure.dart';
@@ -8,6 +10,7 @@ import '../../domain/entities/cart_option.dart';
 import '../../domain/entities/cart_snapshot.dart';
 import '../../domain/entities/checkout_quote.dart';
 import '../../domain/repositories/cart_repository.dart';
+import '../../../orders/domain/entities/checkout_idempotency.dart';
 import '../../../orders/domain/entities/order_item_selection.dart';
 import '../../../outlet/domain/entities/outlet_hours.dart';
 import '../../../orders/presentation/providers/orders_provider.dart';
@@ -128,6 +131,35 @@ final cartRepositoryProvider = Provider<CartRepository>(
   (ref) => SupabaseCartRepository(),
 );
 
+/// Pembuat kunci idempotency checkout; diganti di test agar deterministik.
+final checkoutRequestIdGeneratorProvider = Provider<String Function()>(
+  (ref) => newCheckoutRequestId,
+);
+
+class _PendingCheckout {
+  const _PendingCheckout({
+    required this.clientRequestId,
+    required this.signature,
+    required this.items,
+    required this.fulfillment,
+    required this.paymentMethod,
+    required this.addressId,
+    required this.note,
+    required this.phone,
+    required this.userId,
+  });
+
+  final String clientRequestId;
+  final String signature;
+  final List<OrderItemSelection> items;
+  final String fulfillment;
+  final String paymentMethod;
+  final String? addressId;
+  final String? note;
+  final String? phone;
+  final String? userId;
+}
+
 class CartController extends AsyncNotifier<CartState> {
   CartRepository get _repository => ref.read(cartRepositoryProvider);
 
@@ -138,10 +170,31 @@ class CartController extends AsyncNotifier<CartState> {
   /// Kombinasi keranjang yang dibuktikan quote saat ini.
   String? _quotedSignature;
 
+  /// Checkout yang sedang berjalan di provider. Pemanggil bersamaan
+  /// bergabung ke future yang sama, bukan mengirim request kedua.
+  Future<String>? _checkoutInFlight;
+
+  /// Satu niat checkout terakhir yang hasilnya belum pasti, misalnya
+  /// timeout sesudah request mungkin sampai server. Kunci dan payload-nya
+  /// dipertahankan untuk retry isi yang sama.
+  _PendingCheckout? _pendingCheckout;
+
+  bool? _lastCheckoutIdempotencyApplied;
+
+  /// Apakah checkout sukses terakhir benar-benar memakai idempotency
+  /// server. `false` berarti RPC lama dipakai sebelum migrasi diterapkan.
+  bool? get lastCheckoutIdempotencyApplied => _lastCheckoutIdempotencyApplied;
+
   @override
   Future<CartState> build() async {
     _quotedSignature = null;
+    _lastCheckoutIdempotencyApplied = null;
     final session = ref.watch(sessionProvider);
+    // Pending hanya milik sesi yang membuatnya. Sesi kosong sesaat tidak
+    // membuangnya; login sebagai user berbeda membuangnya.
+    if (session != null && _pendingCheckout?.userId != session.id) {
+      _pendingCheckout = null;
+    }
     if (session == null) return const CartState(items: <CartLineItem>[]);
     final snapshot = await ref.watch(cartRepositoryProvider).fetchCart();
     final sequence = ++_quoteSequence;
@@ -268,8 +321,51 @@ class CartController extends AsyncNotifier<CartState> {
   /// yang belum dipilih tetap berarti `pickup`, seperti sebelumnya, dan
   /// alamat tidak pernah ikut untuk pick up. Mengembalikan `order_number`
   /// dari respons RPC.
-  Future<String> checkout() async {
+  ///
+  /// Provider adalah penjaga klik dobel, bukan hanya tombol di halaman:
+  /// pemanggil bersamaan menerima future checkout yang sama. Satu kunci
+  /// idempotency mewakili satu niat checkout dan dipertahankan saat retry
+  /// isi yang sama sesudah hasil tidak pasti; isi berubah berarti kunci
+  /// baru. Kegagalan bisnis server membuang kunci agar percobaan sah
+  /// berikutnya tidak terkunci.
+  Future<String> checkout({String? phone}) {
+    final inFlight = _checkoutInFlight;
+    if (inFlight != null) return inFlight;
+
+    late final Future<String> future;
+    future = () async {
+      try {
+        return await _checkoutOnce(phone: phone);
+      } finally {
+        if (identical(_checkoutInFlight, future)) {
+          _checkoutInFlight = null;
+        }
+      }
+    }();
+    _checkoutInFlight = future;
+    return future;
+  }
+
+  Future<String> _checkoutOnce({String? phone}) async {
+    final pending = _pendingCheckout;
     final current = state.value;
+
+    // Hasil checkout sebelumnya tidak pasti dan keranjang server mungkin
+    // sudah kosong karena pesanan sebenarnya tercipta. Kirim ulang payload
+    // dan kunci yang sama; server mengembalikan pesanan lama tanpa
+    // mengurangi stok lagi. Nomor berubah berarti niat berubah, jadi
+    // pending lama dibuang dan alur normal menilai keranjang kini.
+    if (pending != null &&
+        (current == null || current.isEmpty) &&
+        _normalizedPhone(phone) == pending.phone) {
+      return _submitCheckout(pending);
+    }
+    if (pending != null &&
+        (current == null || current.isEmpty) &&
+        _normalizedPhone(phone) != pending.phone) {
+      _pendingCheckout = null;
+    }
+
     if (current == null || !current.canCheckout) {
       throw CheckoutFailed(
         current?.outletStatus?.isOpen == false
@@ -282,6 +378,11 @@ class CartController extends AsyncNotifier<CartState> {
     final cartRepository = _repository;
     final snapshot = await cartRepository.fetchCart();
     if (snapshot.items.isEmpty) {
+      final retry = _pendingCheckout;
+      if (retry != null && _normalizedPhone(phone) == retry.phone) {
+        return _submitCheckout(retry);
+      }
+      if (retry != null) _pendingCheckout = null;
       throw const CheckoutFailed(
         'Keranjang masih kosong. Pilih menu terlebih dahulu.',
       );
@@ -293,38 +394,110 @@ class CartController extends AsyncNotifier<CartState> {
       );
     }
 
-    final orderNumber = await ref
-        .read(orderRepositoryProvider)
-        .createOrder(
-          items: [
-            for (final item in snapshot.items)
-              OrderItemSelection(
-                menuId: item.menuId,
-                quantity: item.quantity,
-                note: item.note,
-                options: [
-                  for (final option in item.options)
-                    OrderOptionSelection(
-                      optionId: option.optionId,
-                      quantity: option.quantity,
-                    ),
-                ],
+    final items = [
+      for (final item in snapshot.items)
+        OrderItemSelection(
+          menuId: item.menuId,
+          quantity: item.quantity,
+          note: _normalizedNote(item.note),
+          options: [
+            for (final option in item.options)
+              OrderOptionSelection(
+                optionId: option.optionId,
+                quantity: option.quantity,
               ),
           ],
-          fulfillment: current.isDelivery ? 'delivery' : 'pickup',
-          paymentMethod: snapshot.paymentMethod ?? cartDefaultPaymentMethodId,
-          addressId: current.isDelivery ? snapshot.addressId : null,
-          note: snapshot.note,
-        );
+        ),
+    ];
+    final fulfillment = current.isDelivery ? 'delivery' : 'pickup';
+    final paymentMethod = snapshot.paymentMethod ?? cartDefaultPaymentMethodId;
+    final addressId = current.isDelivery ? snapshot.addressId : null;
+    final note = _normalizedNote(snapshot.note);
+    final normalizedPhone = _normalizedPhone(phone);
+    final signature = checkoutRequestSignature(
+      items: items,
+      fulfillment: fulfillment,
+      paymentMethod: paymentMethod,
+      addressId: addressId,
+      note: note,
+      phone: normalizedPhone,
+    );
+
+    final previous = _pendingCheckout;
+    final attempt = previous != null && previous.signature == signature
+        ? previous
+        : _PendingCheckout(
+            clientRequestId: ref.read(checkoutRequestIdGeneratorProvider)(),
+            signature: signature,
+            items: items,
+            fulfillment: fulfillment,
+            paymentMethod: paymentMethod,
+            addressId: addressId,
+            note: note,
+            phone: normalizedPhone,
+            userId: ref.read(sessionProvider)?.id,
+          );
+    return _submitCheckout(attempt);
+  }
+
+  Future<String> _submitCheckout(_PendingCheckout attempt) async {
+    _pendingCheckout = attempt;
+    final result = await () async {
+      try {
+        return await ref
+            .read(orderRepositoryProvider)
+            .createOrder(
+              items: attempt.items,
+              fulfillment: attempt.fulfillment,
+              paymentMethod: attempt.paymentMethod,
+              clientRequestId: attempt.clientRequestId,
+              addressId: attempt.addressId,
+              note: attempt.note,
+            );
+      } on CheckoutFailed {
+        // Penolakan bisnis berarti server menilai request ini dan tidak
+        // membuat pesanan: stok habis, outlet tutup, konflik kunci, dan
+        // sejenisnya. Kunci dibuang supaya perbaikan isi atau percobaan
+        // sah berikutnya memakai niat baru.
+        if (identical(_pendingCheckout, attempt)) {
+          _pendingCheckout = null;
+        }
+        rethrow;
+      } on ValidationFailed {
+        if (identical(_pendingCheckout, attempt)) {
+          _pendingCheckout = null;
+        }
+        rethrow;
+      } on PermissionDenied {
+        if (identical(_pendingCheckout, attempt)) {
+          _pendingCheckout = null;
+        }
+        rethrow;
+      }
+      // NetworkFailure/UnknownFailure/AuthRequired mempertahankan pending:
+      // hasil request belum pasti atau sesi perlu dipulihkan, jadi retry
+      // isi yang sama wajib memakai kunci yang sama.
+    }();
+
+    _pendingCheckout = null;
+    _lastCheckoutIdempotencyApplied = result.idempotencyApplied;
 
     // Order sudah dibuat; gagal refresh cart tidak boleh menggagalkan checkout.
     try {
-      await _publishSnapshot(await cartRepository.fetchCart());
+      await _publishSnapshot(await _repository.fetchCart());
     } catch (_) {}
-    return orderNumber;
+    return result.orderNumber;
   }
 
+  String? _normalizedNote(String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  String? _normalizedPhone(String? value) => _normalizedNote(value);
+
   Future<void> clear() async {
+    _pendingCheckout = null;
     _invalidateQuote();
     await _repository.clear();
     if (!ref.mounted) return;
