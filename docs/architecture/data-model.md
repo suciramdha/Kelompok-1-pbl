@@ -333,6 +333,11 @@ kolom nominal dan identitas untuk non-owner.
 | `update_order_status` | `p_order_id uuid`, `p_status order_status` | Hanya staf; trigger tetap memvalidasi transisi |
 | `next_order_number` | — | Internal; counter harian |
 | `menu_unit_price` | `p_menu_id uuid`, `p_options jsonb` | `base_price` + Σ(delta opsi × qty); memakai override `menu_options`; raise bila menu/opsi tidak valid |
+| `reserve_stock_for_order` | `p_items jsonb` | Internal, revoke-only dari `public`/`anon`/`authenticated`; dipanggil `create_order`; reservasi atomik stok menu dan topping bersama, gagal total bila kurang |
+| `owner_adjust_menu_stock` | `p_menu_id uuid`, `p_delta integer` | Hanya owner (`is_owner()`); sesuaikan `menus.stock_quantity` untuk menu `track_stock`, kembalikan kuantitas baru |
+| `owner_adjust_topping_stock` | `p_stock_item_id uuid`, `p_delta integer` | Hanya owner (`is_owner()`); sesuaikan `stock_items.quantity` untuk item `track_stock`, kembalikan kuantitas baru |
+| `owner_set_menu_stock` | `p_menu_id uuid`, `p_track_stock boolean`, `p_quantity integer`, `p_low_threshold integer`, `p_expected_quantity integer default null` | Hanya owner (`is_owner()`); atur ulang stok menu; raise `stock_changed` bila kuantitas harapan basi |
+| `owner_set_topping_stock` | `p_stock_item_id uuid`, `p_name text`, `p_track_stock boolean`, `p_quantity integer`, `p_low_threshold integer`, `p_expected_quantity integer default null` | Hanya owner (`is_owner()`); atur ulang nama dan stok topping; raise `stock_changed` bila kuantitas harapan basi |
 
 `p_items` berbentuk
 `[{"menu_id","quantity","note","options":[{"option_id","quantity"}]}]`. Harga
@@ -359,6 +364,8 @@ sendiri.
 | `addresses_enforce_single_primary` | `addresses` | Before insert/update: alamat pertama jadi utama, primary baru menurunkan primary lain |
 | `addresses_promote_primary` | `addresses` | After delete: promosikan alamat tertua bila tidak ada primary |
 | `set_updated_at` | tabel ber-`updated_at` | Perbarui timestamp |
+| `stock_items_touch_updated_at` | `stock_items` | Before update: set `updated_at` (`touch_stock_item_updated_at()`, security invoker, `search_path = pg_catalog`) |
+| `orders_release_stock_on_cancel` | `orders` | Kembalikan reservasi stok saat `confirmed → cancelled` (`release_stock_on_order_cancel()`) |
 
 Transisi sah: pickup `confirmed → cooking → ready → completed`
 (`ready` hanya untuk `fulfillment = pickup`), delivery

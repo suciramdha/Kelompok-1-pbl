@@ -216,7 +216,7 @@ dengan akun owner live, dan belum dites di HP fisik.
   sukses (`Success. No rows returned`) sesudah kegagalan delete langsung
   `storage.objects` oleh `protect_delete` pada versi awal, tanpa objek tes
   tertinggal. URL eksternal lama tetap tampil sampai diganti. Akun staf,
-  stok, promo, refund, dan export belum termasuk.
+  promo dan refund belum termasuk.
 
 **Acceptance lokal:** owner dapat mengelola katalog dan outlet dari aplikasi
 tanpa deploy; acceptance live baru terbukti setelah login akun owner dan

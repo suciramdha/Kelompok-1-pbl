@@ -1,5 +1,6 @@
-﻿-- Verifikasi stok hybrid sesudah migrasi 20261230160000_hybrid_stock.sql dan
--- 20261230163000_hybrid_stock_trigger_privileges.sql diterapkan lewat
+﻿-- Verifikasi stok hybrid sesudah migrasi 20261230160000_hybrid_stock.sql,
+-- 20261230163000_hybrid_stock_trigger_privileges.sql, dan
+-- 20261231200000_hybrid_stock_trigger_hardening.sql diterapkan lewat
 -- Dashboard. Jalankan utuh; transaksi selalu rollback.
 --
 -- Prasyarat: ada profil owner, profil user, dan outlet aktif di dev.
@@ -38,6 +39,21 @@ begin
      or has_function_privilege('authenticated', 'public.touch_stock_item_updated_at()', 'EXECUTE') then
     raise exception 'touch_stock_item_updated_at EXECUTE exposed to anon/authenticated';
   end if;
+  if exists (
+    select 1
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'touch_stock_item_updated_at'
+      and (p.prosecdef
+           or not exists (
+             select 1
+             from pg_catalog.unnest(coalesce(p.proconfig, array[]::text[])) as cfg
+             where cfg = 'search_path=pg_catalog'
+           ))
+  ) then
+    raise exception 'touch_stock_item_updated_at must be security invoker with search_path=pg_catalog';
+  end if;
   if has_function_privilege('anon', 'public.release_stock_on_order_cancel()', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.release_stock_on_order_cancel()', 'EXECUTE') then
     raise exception 'release_stock_on_order_cancel EXECUTE exposed to anon/authenticated';
@@ -57,6 +73,14 @@ begin
   if not has_function_privilege('authenticated', 'public.owner_set_topping_stock(uuid, text, boolean, integer, integer, integer)', 'EXECUTE')
      or has_function_privilege('anon', 'public.owner_set_topping_stock(uuid, text, boolean, integer, integer, integer)', 'EXECUTE') then
     raise exception 'owner_set_topping_stock EXECUTE must be authenticated-only';
+  end if;
+  if not has_function_privilege('authenticated', 'public.owner_adjust_menu_stock(uuid, integer)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.owner_adjust_menu_stock(uuid, integer)', 'EXECUTE') then
+    raise exception 'owner_adjust_menu_stock EXECUTE must be authenticated-only';
+  end if;
+  if not has_function_privilege('authenticated', 'public.owner_set_menu_stock(uuid, boolean, integer, integer, integer)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.owner_set_menu_stock(uuid, boolean, integer, integer, integer)', 'EXECUTE') then
+    raise exception 'owner_set_menu_stock EXECUTE must be authenticated-only';
   end if;
 
   insert into public.categories (name, sort_order)
