@@ -8,7 +8,9 @@ import '../../../../core/utils/rupiah.dart';
 import '../../../../core/utils/wib_time.dart';
 import '../../../kasir/presentation/pages/kasir_order_detail_page.dart';
 import '../../../orders/domain/entities/placed_order.dart';
+import '../models/owner_report_csv.dart';
 import '../models/owner_stats.dart';
+import '../services/owner_report_exporter.dart';
 import '../providers/owner_providers.dart';
 import '../widgets/owner_widgets.dart';
 
@@ -51,6 +53,7 @@ class _OwnerReportsPageState extends ConsumerState<OwnerReportsPage> {
   String? _status;
   _PaymentFilter _payment = _PaymentFilter.all;
   _FulfillmentFilter _fulfillment = _FulfillmentFilter.all;
+  bool _exporting = false;
 
   @override
   void dispose() {
@@ -293,6 +296,37 @@ class _OwnerReportsPageState extends ConsumerState<OwnerReportsPage> {
                   }
                 },
               ),
+              SizedBox(height: context.spacing.md),
+              ExcludeFocus(
+                child: FilledButton.icon(
+                  onPressed: _exporting || transactions.isEmpty
+                      ? null
+                      : () => _exportCsv(transactions),
+                  icon: _exporting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_rounded),
+                  label: Text(
+                    _exporting
+                        ? 'Menyiapkan CSV...'
+                        : transactions.isEmpty
+                        ? 'Export CSV'
+                        : 'Export CSV \u00b7 ${transactions.length} transaksi',
+                  ),
+                ),
+              ),
+              SizedBox(height: context.spacing.xs),
+              Text(
+                transactions.isEmpty
+                    ? 'Tidak ada transaksi pada periode ini. '
+                          'Coba ubah periode, pencarian, atau filter.'
+                    : 'Mengikuti periode dan filter yang dipilih.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
               SizedBox(height: context.spacing.lg),
               if (transactions.isEmpty)
                 const OwnerEmptyCard(
@@ -314,6 +348,31 @@ class _OwnerReportsPageState extends ConsumerState<OwnerReportsPage> {
         },
       ),
     );
+  }
+
+  Future<void> _exportCsv(List<PlacedOrder> transactions) async {
+    if (_exporting || transactions.isEmpty) return;
+    setState(() => _exporting = true);
+    try {
+      final csv = buildOwnerReportCsv(orders: transactions, period: _period);
+      final result = await ref.read(ownerReportCsvExporterProvider)(csv);
+      if (!mounted) return;
+      final message = switch (result) {
+        OwnerReportCsvExportResult.downloaded => 'CSV terunduh.',
+        OwnerReportCsvExportResult.shared => 'CSV berhasil dibagikan.',
+        OwnerReportCsvExportResult.dismissed => 'Export CSV dibatalkan.',
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Export CSV gagal. Coba lagi.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   int _maxDaily(OwnerReportStats stats) {

@@ -36,7 +36,9 @@ import 'package:lokuak/features/owner/presentation/pages/owner_option_pages.dart
 import 'package:lokuak/features/owner/presentation/pages/owner_outlet_page.dart';
 import 'package:lokuak/features/owner/presentation/pages/owner_reports_page.dart';
 import 'package:lokuak/features/owner/presentation/pages/owner_summary_page.dart';
+import 'package:lokuak/features/owner/presentation/models/owner_report_csv.dart';
 import 'package:lokuak/features/owner/presentation/providers/owner_providers.dart';
+import 'package:lokuak/features/owner/presentation/services/owner_report_exporter.dart';
 import 'package:lokuak/features/owner/presentation/widgets/owner_widgets.dart';
 
 import '../../helpers/fake_owner_repository.dart';
@@ -51,6 +53,7 @@ Future<GoRouter> _pumpOwner(
   Size size = const Size(390, 2600),
   double textScale = 1,
   OwnerMenuImagePicker? imagePicker,
+  OwnerReportCsvExporter? csvExporter,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -147,6 +150,8 @@ Future<GoRouter> _pumpOwner(
         ownerRepositoryProvider.overrideWithValue(repository),
         if (imagePicker != null)
           ownerMenuImagePickerProvider.overrideWithValue(imagePicker),
+        if (csvExporter != null)
+          ownerReportCsvExporterProvider.overrideWithValue(csvExporter),
         ownerOrdersProvider.overrideWith(
           (ref) => Stream.value(effectiveOrders),
         ),
@@ -1211,6 +1216,84 @@ void main() {
     expect(find.text('Rincian penjualan lunas'), findsOneWidget);
     expect(find.text('SLK-001'), findsOneWidget);
     expect(find.text('Transaksi'), findsOneWidget);
+    expect(find.text('Export CSV \u00b7 2 transaksi'), findsOneWidget);
+    expect(
+      find.text('Mengikuti periode dan filter yang dipilih.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('klik Export CSV menyerahkan file laporan ke exporter', (
+    tester,
+  ) async {
+    OwnerReportCsv? exported;
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerReports,
+      csvExporter: (csv) async {
+        exported = csv;
+        return OwnerReportCsvExportResult.downloaded;
+      },
+    );
+
+    await tester.ensureVisible(find.text('Export CSV \u00b7 2 transaksi'));
+    await tester.tap(find.text('Export CSV \u00b7 2 transaksi'));
+    await tester.pumpAndSettle();
+
+    expect(exported, isNotNull);
+    expect(exported!.fileName, startsWith('laporan-lokuak-'));
+    expect(exported!.fileName, endsWith('.csv'));
+    expect(utf8.decode(exported!.bytes), contains('SLK-001'));
+    expect(find.text('CSV terunduh.'), findsOneWidget);
+    expect(find.text('Export CSV \u00b7 2 transaksi'), findsOneWidget);
+  });
+
+  testWidgets('export CSV nonaktif dan jelas saat transaksi kosong', (
+    tester,
+  ) async {
+    var exportCalls = 0;
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerReports,
+      orders: const [],
+      csvExporter: (csv) async {
+        exportCalls++;
+        return OwnerReportCsvExportResult.downloaded;
+      },
+    );
+
+    final button = find.widgetWithText(FilledButton, 'Export CSV');
+    await tester.ensureVisible(button);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(
+      find.textContaining('Tidak ada transaksi pada periode ini.'),
+      findsOneWidget,
+    );
+    await tester.tap(button, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(exportCalls, 0);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('export CSV Android tidak mengklaim file terunduh', (
+    tester,
+  ) async {
+    await _pumpOwner(
+      tester,
+      FakeOwnerRepository(),
+      initialLocation: AppRoutes.ownerReports,
+      csvExporter: (csv) async => OwnerReportCsvExportResult.shared,
+    );
+
+    final label = find.text('Export CSV \u00b7 2 transaksi');
+    await tester.ensureVisible(label);
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+
+    expect(find.text('CSV berhasil dibagikan.'), findsOneWidget);
+    expect(find.text('CSV terunduh.'), findsNothing);
   });
 
   testWidgets('chip terpilih owner kontras sejak frame pertama', (
